@@ -1,0 +1,32 @@
+{
+  "plugins": [],
+  "categories": {
+    "correctness": "off"
+  },
+  "jsPlugins": [
+    {
+      "name": "landmines",
+      "specifier": "@interfere/landmines"
+    }
+  ],
+  "rules": {
+    "landmines/no-clipboard-read-text": "warn",
+    "landmines/no-cold-import-in-test": "warn",
+    "landmines/no-cold-start-in-test": "warn",
+    "landmines/no-conditional-expect": "warn",
+    "landmines/no-elapsed-time-bound": "warn",
+    "landmines/no-fixed-sleep": "warn",
+    "landmines/no-flake-masking": "warn",
+    "landmines/no-imported-mutation": "warn",
+    "landmines/no-parameter-branch": "warn",
+    "landmines/no-project-max-workers": "warn",
+    "landmines/no-self-container-query": "warn",
+    "landmines/no-shared-signal": "warn",
+    "landmines/no-silent-catch": "warn",
+    "landmines/no-stale-render-assertion": "warn",
+    "landmines/no-styling-class-assertion": "warn",
+    "landmines/no-test-doubles": "warn",
+    "landmines/no-unsignaled-poll": "warn",
+    "landmines/strict-msw": "warn"
+  }
+}
