@@ -39,16 +39,12 @@ async function authenticateWithUI(
 
       // Navigate to homepage to verify session
       await page.goto(BASE_URL);
-      await page.waitForLoadState('networkidle');
 
-      // Check if we're authenticated by looking for a sign-out option or user email
-      const isAuthenticated = await Promise.race([
-        page.getByText(email).isVisible().then((visible) => visible),
-        page.getByRole('button', { name: email }).isVisible().then((visible) => visible),
-        page.getByText('Sign out').isVisible().then((visible) => visible),
-        page.getByRole('button', { name: 'Sign out' }).isVisible().then((visible) => visible),
-        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
-      ]);
+      // Signed in means the navbar shows the user's email as the account menu button.
+      // isVisible() doesn't wait, so wait for the button and treat a timeout as "signed out".
+      const isAuthenticated = await page.getByRole('button', { name: email })
+        .waitFor({ state: 'visible', timeout: 3000 })
+        .then(() => true, () => false);
 
       if (isAuthenticated) {
         console.log(`✓ Restored session for ${email}`);
@@ -67,23 +63,11 @@ async function authenticateWithUI(
 
     // Navigate to login page
     await page.goto(`${BASE_URL}/auth/signin`);
-    await page.waitForLoadState('networkidle');
 
-    // Fill in credentials with retry logic
-    await fillFormWithRetry(page, [
-      { selector: 'input[name="email"]', value: email },
-      { selector: 'input[name="password"]', value: password },
-    ]);
-
-    // Click submit button and wait for navigation
-    const submitButton = page.getByRole('button', { name: /sign[ -]?in/i });
-    if (!await submitButton.isVisible({ timeout: 1000 })) {
-      // Try alternative selector if the first one doesn't work
-      await page.getByRole('button', { name: /log[ -]?in/i }).click();
-    } else {
-      await submitButton.click();
-    }
-
+    // fill() and click() wait for the elements themselves, so no extra waits or retries.
+    await page.locator('input[name="email"]').fill(email);
+    await page.locator('input[name="password"]').fill(password);
+    await page.getByRole('button', { name: /sign[ -]?in/i }).click();
 
     // Wait for a clear post-login indicator (user button or sign out button)
     const userButton = page.getByRole('button', { name: email });
@@ -101,36 +85,6 @@ async function authenticateWithUI(
     console.error(`× Authentication failed for ${email}:`, error);
 
     throw new Error(`Authentication failed: ${error}`);
-  }
-}
-
-/**
- * Helper to fill form fields with retry logic
- */
-async function fillFormWithRetry(
-  page: Page,
-  fields: Array<{ selector: string; value: string }>
-): Promise<void> {
-  for (const field of fields) {
-    let attempts = 0;
-    const maxAttempts = 3;
-
-    while (attempts < maxAttempts) {
-      try {
-        const element = page.locator(field.selector);
-        await element.waitFor({ state: 'visible', timeout: 2000 });
-        await element.clear();
-        await element.fill(field.value);
-        await element.evaluate((el) => el.blur()); // Trigger blur event
-        break;
-      } catch {
-        attempts++;
-        if (attempts >= maxAttempts) {
-          throw new Error(`Failed to fill field ${field.selector} after ${maxAttempts} attempts`);
-        }
-        await page.waitForTimeout(500);
-      }
-    }
   }
 }
 
