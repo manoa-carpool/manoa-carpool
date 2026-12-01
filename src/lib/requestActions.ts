@@ -63,3 +63,32 @@ export async function cancelRequest(requestId: number, riderEmail: string): Prom
     data: { status: RequestStatus.CANCELLED },
   });
 }
+
+/**
+ * The driver accepts or declines a PENDING request (#113). Accepting re-counts the accepted seats inside
+ * one transaction, so two accepts at once can never overbook the car; a ride with no seats left becomes FULL.
+ */
+export async function respondToRequest(requestId: number, driverEmail: string, accept: boolean): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const request = await tx.rideRequest.findUnique({
+      where: { id: requestId },
+      include: { ride: { include: { driver: { select: { email: true } } } } },
+    });
+    if (!request) throw new Error('That seat request does not exist.');
+    if (request.ride.driver.email !== driverEmail) throw new Error('Only the driver can answer this request.');
+    if (request.status !== RequestStatus.PENDING) throw new Error('This request was already answered or cancelled.');
+
+    if (!accept) {
+      await tx.rideRequest.update({ where: { id: requestId }, data: { status: RequestStatus.DECLINED } });
+      return;
+    }
+    const accepted = await tx.rideRequest.count({
+      where: { rideId: request.rideId, status: RequestStatus.ACCEPTED },
+    });
+    if (accepted >= request.ride.seats) throw new Error('This ride is already full.');
+    await tx.rideRequest.update({ where: { id: requestId }, data: { status: RequestStatus.ACCEPTED } });
+    if (accepted + 1 >= request.ride.seats) {
+      await tx.ride.update({ where: { id: request.rideId }, data: { status: RideStatus.FULL } });
+    }
+  }, { isolationLevel: 'Serializable' });
+}
