@@ -5,7 +5,7 @@ test.slow();
 
 test('a regular user can sign in', async ({ getUserPage }) => {
   const customUserPage = await getUserPage('john@foo.com', 'changeme');
-  await customUserPage.goto('http://localhost:3000/');
+  await customUserPage.goto('/');
 
   const navigation = customUserPage.getByRole('navigation', {
     name: 'Main navigation',
@@ -48,7 +48,7 @@ test('a regular user can sign in', async ({ getUserPage }) => {
 
 test('the leaderboard page shows a podium, re-sorts, and highlights the signed-in user', async ({ getUserPage }) => {
   const customUserPage = await getUserPage('john@foo.com', 'changeme');
-  await customUserPage.goto('http://localhost:3000/leaderboard');
+  await customUserPage.goto('/leaderboard');
 
   await expect(
     customUserPage.getByRole('heading', { name: 'Leaderboard', exact: true })

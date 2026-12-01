@@ -6,7 +6,7 @@ test('an admin can open the admin page', async ({ getUserPage }) => {
   const adminPage = await getUserPage('admin@foo.com', 'changeme');
 
   // Navigate to the home page and wait for post-login indicator
-  await adminPage.goto('http://localhost:3000/');
+  await adminPage.goto('/');
   await expect(
     adminPage.getByRole('button', { name: 'admin@foo.com' })
   ).toBeVisible({ timeout: 10000 });
