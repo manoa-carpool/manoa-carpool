@@ -18,6 +18,8 @@ export class FindRidePage extends BasePage {
   }
 
   async search(from: string, to: string): Promise<void> {
+    // The navbar appears after client hydration and the session check.
+    await this.navbar().waitFor({ state: 'visible' });
     await this.page.getByLabel('Starting location').fill(from);
     await this.page.getByLabel('Destination').fill(to);
     await this.page.getByRole('button', { name: 'Search Rides' }).click();
