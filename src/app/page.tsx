@@ -6,14 +6,13 @@ import Link from 'next/link';
 import {
   ArrowRight,
   CarFrontFill,
-  CheckCircleFill,
   GeoAltFill,
   LeafFill,
   PeopleFill,
-  PersonFill,
 } from 'react-bootstrap-icons';
 import styles from './page.module.css';
 import { demoRides } from './rides/demoRides';
+import RideRow from '@/components/RideRow';
 
 const HomeActivityMap = dynamic(() => import('@/components/HomeActivityMap'), {
   ssr: false,
@@ -78,19 +77,7 @@ const Home = () => (
         </div>
         <div className={styles.rideList}>
           {soonRides.map((ride) => (
-            <article className={styles.ride} key={`${ride.driver}-${ride.time}`}>
-              <div className={styles.avatar}><PersonFill aria-hidden="true" /></div>
-              <div className={styles.driverInfo}>
-                <strong>
-                  {ride.driver}
-                  {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
-                </strong>
-                <span>{ride.from} <span aria-hidden="true">→</span> {ride.to}</span>
-              </div>
-              <span className={styles.rideTime}>{ride.day}, {ride.time}</span>
-              <span className={styles.seats}><PeopleFill aria-hidden="true" /> {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} open</span>
-              <Link className={styles.requestButton} href="/auth/signin">Request Ride</Link>
-            </article>
+            <RideRow ride={ride} key={`${ride.driver}-${ride.time}`} />
           ))}
         </div>
       </div>

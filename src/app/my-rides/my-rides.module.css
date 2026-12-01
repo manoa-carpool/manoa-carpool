@@ -188,3 +188,40 @@
     align-items: flex-start;
   }
 }
+
+/* Driver's own ride that still has open seats. */
+.statusOpen {
+  background: #f1f6fd;
+  color: #1d4f91;
+  border-color: #6a8fc4;
+}
+
+/* Cancelled or declined: grey so it reads as no longer active. */
+.statusMuted {
+  background: #f1f3f5;
+  color: #555b61;
+  border-color: #adb5bd;
+}
+
+.cancelButton {
+  padding: 0;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: #b02a37;
+  text-decoration: underline;
+}
+
+.cancelButton:hover {
+  color: #842029;
+}
+
+.cancelError {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #b02a37;
+}
+
+.empty {
+  color: #555b61;
+  margin-bottom: 0;
+}
