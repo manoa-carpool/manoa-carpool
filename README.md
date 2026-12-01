@@ -1,5 +1,7 @@
 # Manoa Carpool
 
+[![ci-badge](https://github.com/manoa-carpool/manoa-carpool/workflows/ci-manoa-carpool/badge.svg)](https://github.com/manoa-carpool/manoa-carpool/actions/workflows/ci.yml)
+
 A ride-matching app for the UH Manoa community: students with empty seats meet students who need a ride. Built for ICS 314 from the course's [nextjs-application-template](https://github.com/ics-software-engineering/nextjs-application-template).
 
 - Project home page: https://manoa-carpool.github.io/
@@ -59,5 +61,4 @@ Chromium, Firefox, and WebKit. To use a different port, set
 The Page Object Model lives in `tests/pages/`, and `tests/availability.spec.ts`
 checks that each page loads with the appropriate account.
 
-The `ci-manoa-carpool` GitHub Action runs ESLint, a build, and Playwright on
-pushes to `main` and `issue-*` branches.
+ESLint must pass before you merge into `main`. The `ci-manoa-carpool` GitHub Action runs ESLint, a build, and the Playwright tests on every push to `main` and to `issue-*` branches.
