@@ -1,0 +1,316 @@
+/* Departure-board ride row. Colors come from the tokens set on .home in src/app/page.module.css;
+   the fallbacks keep the row readable if it is reused on a page without them. */
+.row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line, #e6e1d6);
+  transition: background-color 150ms ease;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:hover,
+.row.open {
+  background: var(--surface-tint, #f4f1e9);
+}
+
+.when {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent, #ad5116);
+}
+
+.clock {
+  color: var(--pine, #103c30);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.meridiem {
+  margin-left: 3px;
+  color: var(--muted, #5f675f);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.day,
+.micro {
+  color: var(--muted, #5f675f);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.route {
+  grid-column: 2;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stops {
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.stop {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--ink, #1d2420);
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  padding-bottom: 1px;
+  color: var(--emerald, #197653);
+  font-weight: 700;
+}
+
+.driver {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted, #5f675f);
+  font-size: 0.8rem;
+}
+
+.verified {
+  width: 12px;
+  color: var(--emerald, #197653);
+}
+
+.seats {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink, #1d2420);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.seatDots {
+  display: flex;
+  gap: 4px;
+}
+
+.seatDots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--emerald, #197653);
+}
+
+.actions {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.details {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #e6e1d6);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pine, #103c30);
+  font-size: 0.88rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.details:hover {
+  border-color: var(--emerald, #197653);
+  background: #fff;
+}
+
+.details:focus-visible,
+.request:focus-visible,
+.fullPage:focus-visible {
+  outline: 3px solid var(--emerald, #197653);
+  outline-offset: 2px;
+}
+
+.chevron {
+  width: 12px;
+  transition: transform 150ms ease;
+}
+
+.open .chevron {
+  transform: rotate(180deg);
+}
+
+.panel {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 2px 0 0 15px;
+  padding: 12px 0 2px 16px;
+  border-top: 1px dashed var(--line, #e6e1d6);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  color: var(--ink, #1d2420);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.facts dt {
+  display: block;
+}
+
+.note dd {
+  max-width: 42ch;
+  font-weight: 500;
+}
+
+.mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.fullPage {
+  color: var(--emerald, #197653);
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fullPage:hover {
+  text-decoration: underline;
+}
+
+.request {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--pine, #103c30);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.request:hover {
+  background: var(--emerald, #197653);
+  color: #fff;
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px 14px;
+    padding: 14px 2px;
+  }
+
+  .clock {
+    font-size: 1.45rem;
+  }
+
+  .stops {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .arrow {
+    display: none;
+  }
+
+  .stop {
+    max-width: 100%;
+    font-size: 0.95rem;
+  }
+
+  .when,
+  .actions {
+    grid-row: auto;
+  }
+
+  .route {
+    grid-column: 2;
+  }
+
+  .seats {
+    grid-column: 1;
+    align-self: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .actions {
+    grid-column: 2;
+    justify-content: stretch;
+  }
+
+  .request {
+    flex: 1;
+  }
+
+  .panel {
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  .facts {
+    gap: 10px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .request,
+  .details,
+  .chevron {
+    transition: none;
+  }
+}
