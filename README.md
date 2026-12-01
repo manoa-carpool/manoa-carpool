@@ -1,5 +1,7 @@
 # Manoa Carpool
 
+[![ci-badge](https://github.com/manoa-carpool/manoa-carpool/workflows/ci-manoa-carpool/badge.svg)](https://github.com/manoa-carpool/manoa-carpool/actions/workflows/ci.yml)
+
 A ride-matching app for the UH Manoa community: students with empty seats meet students who need a ride. Built for ICS 314 from the course's [nextjs-application-template](https://github.com/ics-software-engineering/nextjs-application-template).
 
 - Project home page: https://manoa-carpool.github.io/
@@ -47,4 +49,4 @@ npm run lint
 npm run playwright
 ```
 
-ESLint must pass before you merge into `main`. The `ci-manoa-carpool` GitHub Action runs ESLint, a build, and the Playwright tests on every push to `main`.
+ESLint must pass before you merge into `main`. The `ci-manoa-carpool` GitHub Action runs ESLint, a build, and the Playwright tests on every push to `main` and to `issue-*` branches.
