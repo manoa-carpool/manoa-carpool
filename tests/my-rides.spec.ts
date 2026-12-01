@@ -29,7 +29,8 @@ test('My Rides shows only the signed-in user\'s rides, split into upcoming and p
   // John's upcoming drives and Sam's request belong to other users, so Noah never sees them.
   // (Noah does ride one past Pearl City trip with John: leaderboard sample data from #123.)
   await expect(myRides.rows(myRides.upcoming, 'Pearl City')).toHaveCount(0);
-  await expect(page.getByTestId('my-ride')).toHaveCount(2);
+  // Kai's upcoming request, Kai's past ride, and the past Pearl City ride with John
+  await expect(page.getByTestId('my-ride')).toHaveCount(3);
 });
 
 test.describe('cancelling a seat request', () => {
