@@ -9,19 +9,16 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   await drivePage.goto();
   await drivePage.isDisplayed();
 
-  await drivePage.postRide({
-    from: 'Kailua Town',
-    to: 'UH Manoa Campus',
-    days: 'Tue, Thu',
-    time: '08:30',
-    seats: 2,
-  });
+  // two days from now at 8:30, so the "departure must be in the future" rule always passes
+  const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const notes = `Playwright test ride ${randomUUID()}`;
+  await drivePage.postRide({ from: 'Kailua', to: 'UH Mānoa', when: `${day}T08:30`, seats: 2, notes });
 
-  await expect(drivePage.statusMessage()).toHaveText('Your ride has been posted!');
-  const postedRide = drivePage.postedRide('Kailua Town', 'UH Manoa Campus');
-  await expect(postedRide).toContainText('Tue, Thu | 8:30 AM');
+  await expect(drivePage.statusMessage()).toHaveText('Ride posted!');
+  await drivePage.page.locator('.swal2-confirm').click();
+  const postedRide = drivePage.postedRide(notes);
+  await expect(postedRide).toContainText('Kailua → UH Mānoa');
   await expect(postedRide).toContainText('2 open seats');
-  await expect(postedRide).toContainText('No seat requests yet.');
 });
 
 test('a rider can filter available rides by location', async ({ page }) => {
