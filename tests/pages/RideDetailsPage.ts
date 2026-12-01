@@ -1,0 +1,16 @@
+import type { Locator, Page } from '@playwright/test';
+import { BasePage } from './BasePage';
+
+/** Ride Details page (`/rides/[id]`). Pass the ride id; the seed data starts at 1. */
+export class RideDetailsPage extends BasePage {
+  readonly path: string;
+
+  constructor(page: Page, rideId: number | string = 1) {
+    super(page);
+    this.path = `/rides/${rideId}`;
+  }
+
+  heading(): Locator {
+    return this.page.getByRole('heading', { name: 'Ride Details', exact: true });
+  }
+}
