@@ -8,6 +8,8 @@ export { FindRidePage } from './FindRidePage';
 export { LandingPage } from './LandingPage';
 export { LeaderboardPage } from './LeaderboardPage';
 export { MyRidesPage } from './MyRidesPage';
+export { NotAuthorizedPage } from './NotAuthorizedPage';
+export { NotFoundPage } from './NotFoundPage';
 export { RideDetailsPage } from './RideDetailsPage';
 export { SignInPage } from './SignInPage';
 export { SignOutPage } from './SignOutPage';
