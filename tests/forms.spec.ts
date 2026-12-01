@@ -1,8 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect } from './auth-utils';
 import { ChangePasswordPage, DrivePage, SignInPage, SignUpPage } from './pages';
 
-// Form tests for M2 (E62): every form on main works with at least one valid input.
-// Sign In is covered by the getUserPage login helper in auth-utils.ts.
+// M2 (E62) availability tests for submitting forms with valid input.
 
 test('a driver can post a ride and see it in their posted rides', async ({ getUserPage }) => {
   const drivePage = new DrivePage(await getUserPage('john@foo.com', 'changeme'));
@@ -24,9 +24,9 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   await expect(postedRide).toContainText('No seat requests yet.');
 });
 
-test('a new user can sign up, change their password, and sign in with it', async ({ page, browser }, testInfo) => {
-  // A fresh account per run and browser, so the seeded users' passwords never change.
-  const email = `playwright-${testInfo.project.name}-${Date.now()}@hawaii.edu`;
+test('a new user can sign up, change their password, and sign in with it', async ({ page, browser }) => {
+  // Each test uses its own account to keep the seeded credentials available to other tests.
+  const email = `playwright-${randomUUID()}@hawaii.edu`;
 
   const signUpPage = new SignUpPage(page);
   await signUpPage.goto();
@@ -40,8 +40,11 @@ test('a new user can sign up, change their password, and sign in with it', async
 
   // The new password works in a separate, signed-out browser context.
   const context = await browser.newContext();
-  const signInPage = new SignInPage(await context.newPage());
-  await signInPage.goto();
-  await signInPage.signIn(email, 'secondpass2');
-  await context.close();
+  try {
+    const signInPage = new SignInPage(await context.newPage());
+    await signInPage.goto();
+    await signInPage.signIn(email, 'secondpass2');
+  } finally {
+    await context.close();
+  }
 });
