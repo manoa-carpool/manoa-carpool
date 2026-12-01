@@ -1,5 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// One place for the app's address. CI sets PLAYWRIGHT_TEST_BASE_URL; locally you can run on
+// another port with PLAYWRIGHT_TEST_BASE_URL=http://localhost:3120 npm run playwright.
+const BASE_URL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
+const PORT = new URL(BASE_URL).port || '3000';
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -26,7 +31,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
+    baseURL: BASE_URL,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -72,8 +77,8 @@ export default defineConfig({
 
   /* Run a local dev server before starting the tests */
   webServer: {
-    command: 'npm run start',
-    url: 'http://localhost:3000',
+    command: `npm run start -- -p ${PORT}`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
   },
 });
