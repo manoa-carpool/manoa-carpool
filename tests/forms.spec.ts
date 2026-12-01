@@ -1,28 +1,47 @@
 import { test, expect } from './auth-utils';
+import { ChangePasswordPage, DrivePage, SignInPage, SignUpPage } from './pages';
 
-// Form tests for M2 (E62): every form works with at least one valid input.
-const BASE_URL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
+// Form tests for M2 (E62): every form on main works with at least one valid input.
+// Sign In is covered by the getUserPage login helper in auth-utils.ts.
 
 test('a driver can post a ride and see it in their posted rides', async ({ getUserPage }) => {
-  const page = await getUserPage('john@foo.com', 'changeme');
-  await page.goto(`${BASE_URL}/drive`);
+  const drivePage = new DrivePage(await getUserPage('john@foo.com', 'changeme'));
+  await drivePage.goto();
+  await drivePage.isDisplayed();
 
-  await expect(page.getByRole('heading', { name: 'Post a Ride' })).toBeVisible();
-
-  await page.getByLabel('From').fill('Kailua Town');
-  await page.getByLabel('Destination').fill('UH Manoa Campus');
-  await page.getByLabel('Days').fill('Tue, Thu');
-  await page.getByLabel('Leaves at').fill('08:30');
-  await page.getByLabel('Open Seats').selectOption('2');
-  await page.getByRole('button', { name: 'Post Ride' }).click();
-
-  await expect(page.getByRole('status')).toHaveText('Your ride has been posted!');
-
-  // Each posted ride is its own card inside the "Your Posted Rides" card.
-  const postedRide = page.locator('.card .card').filter({
-    has: page.getByRole('heading', { name: 'Kailua Town → UH Manoa Campus' }),
+  await drivePage.postRide({
+    from: 'Kailua Town',
+    to: 'UH Manoa Campus',
+    days: 'Tue, Thu',
+    time: '08:30',
+    seats: 2,
   });
+
+  await expect(drivePage.statusMessage()).toHaveText('Your ride has been posted!');
+  const postedRide = drivePage.postedRide('Kailua Town', 'UH Manoa Campus');
   await expect(postedRide).toContainText('Tue, Thu | 8:30 AM');
   await expect(postedRide).toContainText('2 open seats');
   await expect(postedRide).toContainText('No seat requests yet.');
+});
+
+test('a new user can sign up, change their password, and sign in with it', async ({ page, browser }, testInfo) => {
+  // A fresh account per run and browser, so the seeded users' passwords never change.
+  const email = `playwright-${testInfo.project.name}-${Date.now()}@hawaii.edu`;
+
+  const signUpPage = new SignUpPage(page);
+  await signUpPage.goto();
+  await signUpPage.isDisplayed();
+  await signUpPage.signUp(email, 'firstpass1');
+
+  const changePasswordPage = new ChangePasswordPage(page);
+  await changePasswordPage.goto();
+  await changePasswordPage.isDisplayed();
+  await changePasswordPage.changePassword('firstpass1', 'secondpass2');
+
+  // The new password works in a separate, signed-out browser context.
+  const context = await browser.newContext();
+  const signInPage = new SignInPage(await context.newPage());
+  await signInPage.goto();
+  await signInPage.signIn(email, 'secondpass2');
+  await context.close();
 });
