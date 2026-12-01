@@ -29,7 +29,10 @@ const DrivePage = async () => {
           seats: true,
           notes: true,
           status: true,
-          requests: { select: { id: true, status: true } },
+          requests: {
+            orderBy: { createdAt: 'asc' },
+            select: { id: true, status: true, rider: { select: { firstName: true, lastName: true, email: true } } },
+          },
         },
       },
     },
@@ -56,6 +59,15 @@ const DrivePage = async () => {
         status: ride.status,
         requestCount: ride.requests.length,
         acceptedCount: ride.requests.filter((request) => request.status === 'ACCEPTED').length,
+        requests: ride.requests
+          .filter((request) => request.status !== 'CANCELLED')
+          .map((request) => ({
+            id: request.id,
+            status: request.status,
+            rider: request.rider.firstName
+              ? `${request.rider.firstName} ${request.rider.lastName.charAt(0)}.`
+              : request.rider.email,
+          })),
       }))}
     />
   );

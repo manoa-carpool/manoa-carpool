@@ -7,6 +7,7 @@ import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap'
 import Swal from 'sweetalert2';
 import { AREAS } from '@/lib/areas';
 import { cancelRide, createRide } from '@/lib/rideActions';
+import { respondToRequest } from '@/lib/requestActions';
 import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
 
 type PostedRide = {
@@ -19,6 +20,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
+  requests: { id: number; status: string; rider: string }[];
 };
 
 type DriveClientProps = {
@@ -51,6 +53,24 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
         title: 'Could not post ride',
         text: error instanceof Error ? error.message : 'Please try again.',
       });
+    }
+  };
+
+  const [answering, setAnswering] = useState<number | null>(null);
+
+  // Accept or decline a seat request (#113: the server re-counts seats so the car is never overbooked)
+  const handleAnswer = async (requestId: number, accept: boolean) => {
+    setAnswering(requestId);
+    try {
+      await respondToRequest(requestId, driverEmail, accept);
+      window.location.reload();
+    } catch (error) {
+      await Swal.fire({
+        icon: 'error',
+        title: accept ? 'Could not accept' : 'Could not decline',
+        text: error instanceof Error ? error.message : 'Please try again.',
+      });
+      setAnswering(null);
     }
   };
 
@@ -212,7 +232,44 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                         </Badge>
                       </div>
                       {ride.notes && <p className="mb-2">{ride.notes}</p>}
-                      <p className="text-muted mb-2">Seat requests: {ride.requestCount}</p>
+                      <p className="text-muted mb-2">Seat requests: {ride.requests.length}</p>
+                      {ride.requests.length > 0 && (
+                        <ul className="list-unstyled mb-3" aria-label="Seat requests">
+                          {ride.requests.map((request) => (
+                            <li
+                              key={request.id}
+                              data-testid="seat-request"
+                              className="d-flex justify-content-between align-items-center gap-2 border-top py-2"
+                            >
+                              <span className="fw-semibold">{request.rider}</span>
+                              {request.status === 'PENDING' ? (
+                                <span className="d-flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    disabled={answering === request.id}
+                                    style={{ backgroundColor: green, borderColor: green }}
+                                    onClick={() => handleAnswer(request.id, true)}
+                                  >
+                                    Accept
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline-secondary"
+                                    disabled={answering === request.id}
+                                    onClick={() => handleAnswer(request.id, false)}
+                                  >
+                                    Decline
+                                  </Button>
+                                </span>
+                              ) : (
+                                <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
+                                  {request.status === 'ACCEPTED' ? 'Accepted' : 'Declined'}
+                                </Badge>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       {(ride.status === 'OPEN' || ride.status === 'FULL') && (
                         <Button
                           variant="outline-danger"

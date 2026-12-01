@@ -1,7 +1,14 @@
 'use server';
 
 import { RequestStatus, RideStatus } from '@prisma/client';
+import { auth } from './auth';
 import { prisma } from './prisma';
+
+// Server actions can be called from any browser, so check the signed-in user here instead of trusting the email argument.
+async function assertSignedInAs(email: string): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.email || session.user.email !== email) throw new Error('Please sign in again.');
+}
 
 /*
  * Seat request actions (#112): requestSeat, cancelRequest, seatsLeft. cancelRequest first came from #124.
@@ -27,6 +34,7 @@ export async function seatsLeft(rideId: number): Promise<number> {
 
 /** Asks the driver for a seat on a ride. Returns the request id. */
 export async function requestSeat(rideId: number, riderEmail: string): Promise<number> {
+  await assertSignedInAs(riderEmail);
   const rider = await prisma.user.findUnique({ where: { email: riderEmail }, select: { id: true } });
   if (!rider) throw new Error('Sign in to request a seat.');
   const ride = await prisma.ride.findUnique({ where: { id: rideId } });
@@ -50,6 +58,7 @@ export async function requestSeat(rideId: number, riderEmail: string): Promise<n
 
 /** Cancels the rider's own seat request by setting its status to CANCELLED. */
 export async function cancelRequest(requestId: number, riderEmail: string): Promise<void> {
+  await assertSignedInAs(riderEmail);
   const request = await prisma.rideRequest.findUnique({
     where: { id: requestId },
     include: { rider: { select: { email: true } } },
@@ -69,6 +78,7 @@ export async function cancelRequest(requestId: number, riderEmail: string): Prom
  * one transaction, so two accepts at once can never overbook the car; a ride with no seats left becomes FULL.
  */
 export async function respondToRequest(requestId: number, driverEmail: string, accept: boolean): Promise<void> {
+  await assertSignedInAs(driverEmail);
   await prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.findUnique({
       where: { id: requestId },

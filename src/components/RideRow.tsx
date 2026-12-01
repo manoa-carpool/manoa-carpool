@@ -60,7 +60,7 @@ const RideRow = ({ ride }: { ride: DemoRide }) => {
           Details
           <ChevronDown className={styles.chevron} aria-hidden="true" />
         </button>
-        <Link className={styles.request} href="/auth/signin">Request Ride</Link>
+        <Link className={styles.request} href={`/rides/${ride.id}`}>Request Ride</Link>
       </div>
 
       {open && (
