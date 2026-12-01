@@ -1,11 +1,13 @@
 
 import { test, expect } from './auth-utils';
 
+const BASE_URL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
+
 test.slow();
 
 test('a regular user can sign in', async ({ getUserPage }) => {
   const customUserPage = await getUserPage('john@foo.com', 'changeme');
-  await customUserPage.goto('http://localhost:3000/');
+  await customUserPage.goto(`${BASE_URL}/`);
 
   const navigation = customUserPage.getByRole('navigation', {
     name: 'Main navigation',
@@ -46,9 +48,9 @@ test('a regular user can sign in', async ({ getUserPage }) => {
   ).toBeVisible({ timeout: 5000 });
 });
 
-test('the leaderboard page shows a podium, re-sorts, and highlights the signed-in user', async ({ getUserPage }) => {
+test('the leaderboard page shows database users ordered by points and highlights the signed-in user', async ({ getUserPage }) => {
   const customUserPage = await getUserPage('john@foo.com', 'changeme');
-  await customUserPage.goto('http://localhost:3000/leaderboard');
+  await customUserPage.goto(`${BASE_URL}/leaderboard`);
 
   await expect(
     customUserPage.getByRole('heading', { name: 'Leaderboard', exact: true })
@@ -60,31 +62,34 @@ test('the leaderboard page shows a podium, re-sorts, and highlights the signed-i
     customUserPage.getByRole('button', { name: 'Skip animation' })
   ).toBeHidden();
 
-  // John is third on points, so he is on the podium with the You badge
-  await expect(customUserPage.getByTestId('podium')).toContainText('John Doe');
-  await expect(customUserPage.getByTestId('podium')).toContainText('You');
+  // seeded sample points (all time): Kai 65, John 55, Leilani 25, Mia 10
+  const podium = customUserPage.getByTestId('podium');
+  await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 1' })).toContainText('Kai S.');
+  await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 1' })).toContainText('65 pts');
+  await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 2' })).toContainText('John F.');
+  await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 2' })).toContainText('You');
+  await expect(customUserPage.getByRole('row').filter({ hasText: 'Mia S.' })).toContainText('10');
 
-  // All time sorted by miles: Devin P. is on the podium and John moves to the list
-  await customUserPage.getByLabel('Period').selectOption('all-time');
+  // this semester's points are recomputed from the seeded rides, so John (55) passes Kai (30)
+  await customUserPage.getByLabel('Period').selectOption({ index: 1 });
+  await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 1' })).toContainText('John F.');
+  await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 1' })).toContainText('55 pts');
+
   await customUserPage.getByRole('button', { name: 'Miles' }).click();
-
   await expect(
     customUserPage.getByRole('heading', { name: 'Top by miles' })
   ).toBeVisible();
-
-  await expect(
-    customUserPage.getByTestId('podium')
-  ).toContainText('Devin P.');
-
   await expect(
     customUserPage.getByRole('button', { name: 'Miles' })
   ).toHaveAttribute('aria-pressed', 'true');
+});
 
-  await expect(
-    customUserPage.getByRole('listitem').filter({ hasText: 'Rank 1' })
-  ).toContainText('Robert K.');
+test('the leaderboard highlights the signed-in user in the rankings table', async ({ getUserPage }) => {
+  const customUserPage = await getUserPage('mia@foo.com', 'changeme');
+  await customUserPage.goto(`${BASE_URL}/leaderboard`);
 
+  // Mia is 4th on points, so her row is in the table below the podium
   await expect(
     customUserPage.getByTestId('leaderboard-you')
-  ).toContainText('John Doe');
+  ).toContainText('Mia S.', { timeout: 10000 });
 });
