@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './auth-utils';
-import { ChangePasswordPage, DrivePage, SignInPage, SignUpPage } from './pages';
+import { ChangePasswordPage, DrivePage, FindRidePage, SignInPage, SignUpPage } from './pages';
 
 // M2 (E62) availability tests for submitting forms with valid input.
 
@@ -22,6 +22,18 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   await expect(postedRide).toContainText('Tue, Thu | 8:30 AM');
   await expect(postedRide).toContainText('2 open seats');
   await expect(postedRide).toContainText('No seat requests yet.');
+});
+
+test('a rider can filter available rides by location', async ({ page }) => {
+  const findRidePage = new FindRidePage(page);
+  await findRidePage.goto();
+  await findRidePage.isDisplayed();
+
+  const rides = findRidePage.rideListings();
+  await expect(rides.filter({ hasText: 'EwaEmma' })).toBeVisible();
+  await findRidePage.search('UH Mānoa', 'Ala Moana');
+  await expect(rides).toHaveCount(1);
+  await expect(rides).toContainText('Ala Moana Center');
 });
 
 test('a new user can sign up, change their password, and sign in with it', async ({ page, browser }) => {

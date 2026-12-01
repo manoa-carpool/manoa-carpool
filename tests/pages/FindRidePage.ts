@@ -9,8 +9,17 @@ export class FindRidePage extends BasePage {
     return this.page.getByRole('heading', { name: 'Find a Ride', exact: true });
   }
 
-  /** The list of open rides. */
   availableRides(): Locator {
     return this.page.getByRole('heading', { name: 'Available Rides', exact: true });
+  }
+
+  rideListings(): Locator {
+    return this.page.locator('#available-rides').getByRole('article');
+  }
+
+  async search(from: string, to: string): Promise<void> {
+    await this.page.getByLabel('Starting location').fill(from);
+    await this.page.getByLabel('Destination').fill(to);
+    await this.page.getByRole('button', { name: 'Search Rides' }).click();
   }
 }
