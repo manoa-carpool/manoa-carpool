@@ -16,17 +16,21 @@ One shared component for every list of rides, so Home and Find a Ride can't drif
 | --- | --- | --- |
 | When | `7:15` with a small `AM`, and `TODAY` underneath | Geist Mono, tabular numbers, burnt-orange bar on the left |
 | Route | `FROM` Kapolei → `TO` UH Mānoa, driver name and verified tick below | Uppercase micro-labels, bold place names |
-| Seats | One dot per open seat, plus "2 seats open" | Emerald dots |
-| Action | Request Ride | Solid pine button, at least 44 px tall |
+| Seats | One dot per open seat, plus "2 seats open", under the route | Emerald dots |
+| Actions | Details (outlined) and Request Ride (solid) | Both at least 44 px tall |
 
-Rows are separated by a 1 px line, not boxed in cards. On phones (720 px and below) the row becomes two columns: time and seats on the left, route and button on the right. The time is never hidden.
+**Details** opens the ride in place instead of leaving the list: pickup spot, arrival time, car and the driver's note, plus a "Full ride page →" link to `/rides/<id>`. The open row gets the cream tint and a dashed divider. The button uses `aria-expanded`, so screen readers hear whether it is open. The detail fields are sample data in `demoRides.ts` until #117 brings real rides; the full ride page (#100, #131) still shows its own sample ride whatever the id.
+
+Rows are separated by a 1 px line, not boxed in cards. On phones (720 px and below) the row becomes two columns: time and seats on the left, route and buttons on the right. The time is never hidden.
 
 Before and after (1280 px and 390 px), in [`docs/screenshots/issue-129/`](screenshots/issue-129/):
 
-| | Before (`main` at b1c5aae) | After |
+| | Before (`main` at b1c5aae) | After, first pass (before the Details button) |
 | --- | --- | --- |
 | Find a Ride | ![](screenshots/issue-129/before-rides.png) | ![](screenshots/issue-129/after-rides.png) |
 | Home | ![](screenshots/issue-129/before-home.png) | ![](screenshots/issue-129/after-home.png) |
+
+With Details open (rows 1 and 4): [Find a Ride, desktop](screenshots/issue-129/details-rides-desktop.png), [Find a Ride, phone](screenshots/issue-129/details-rides-phone.png), [Home, desktop](screenshots/issue-129/details-home-desktop.png).
 
 ## Tokens
 
@@ -52,6 +56,6 @@ Type: Geist for text, Geist Mono for times, stats and ranks (both already load i
 
 ## In this issue vs. later
 
-- **Done here:** the shared `RideRow` on Home and Find a Ride, and this doc.
-- **Later, in other issues:** moving the page background, hero and search box onto the tokens; Drive and Ride Details (#131); the live map home page (#149); real rides from the database (#117); linking each row to Ride Details.
+- **Done here:** the shared `RideRow` on Home and Find a Ride with the Details panel, and this doc.
+- **Later, in other issues:** moving the page background, hero and search box onto the tokens; Drive and Ride Details (#131), including making `/rides/[id]` show the ride that matches the id; the live map home page (#149); real rides from the database (#117).
 - **Team decision still open:** whether the UH-style "H" mark comes off the home hero.
