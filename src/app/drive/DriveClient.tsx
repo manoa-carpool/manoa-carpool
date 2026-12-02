@@ -5,7 +5,9 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm } from 'react-hook-form';
 import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
+import RatingBadge from '@/components/RatingBadge';
 import { AREAS } from '@/lib/areas';
+import type { RatingSummary } from '@/lib/ratings';
 import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
 import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
@@ -20,7 +22,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
-  requests: { id: number; status: string; rider: string }[];
+  requests: { id: number; status: string; rider: string; riderRating?: RatingSummary }[];
 };
 
 type DriveClientProps = {
@@ -241,7 +243,10 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                               data-testid="seat-request"
                               className="d-flex justify-content-between align-items-center gap-2 border-top py-2"
                             >
-                              <span className="fw-semibold">{request.rider}</span>
+                              <span>
+                                <span className="fw-semibold">{request.rider}</span>
+                                <RatingBadge rating={request.riderRating} className="ms-2" />
+                              </span>
                               {request.status === 'PENDING' ? (
                                 <span className="d-flex gap-2">
                                   <Button

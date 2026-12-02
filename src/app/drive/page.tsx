@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { prisma } from '@/lib/prisma';
+import { getAverageRatings } from '@/lib/ratings';
 import DriveClient from './DriveClient';
 
 /** Server-rendered driver dashboard. The form itself lives in the client component. */
@@ -31,13 +32,16 @@ const DrivePage = async () => {
           status: true,
           requests: {
             orderBy: { createdAt: 'asc' },
-            select: { id: true, status: true, rider: { select: { firstName: true, lastName: true, email: true } } },
+            select: { id: true, status: true, rider: { select: { id: true, firstName: true, lastName: true, email: true } } },
           },
         },
       },
     },
   });
   if (!user) redirect('/auth/signin');
+
+  const riderIds = user.ridesDriven.flatMap((ride) => ride.requests.map((request) => request.rider.id));
+  const ratings = await getAverageRatings(riderIds);
 
   return (
     <DriveClient
@@ -67,6 +71,7 @@ const DrivePage = async () => {
             rider: request.rider.firstName
               ? `${request.rider.firstName} ${request.rider.lastName.charAt(0)}.`
               : request.rider.email,
+            riderRating: ratings.get(request.rider.id),
           })),
       }))}
     />
