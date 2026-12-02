@@ -161,6 +161,8 @@ async function discordBotRequest(botToken, path, { method = 'GET', body } = {}) 
     method,
     headers: {
       Authorization: `Bot ${botToken}`,
+      // Discord rejects bot requests without a DiscordBot-style User-Agent (error 40333).
+      'User-Agent': 'DiscordBot (https://github.com/manoa-carpool/manoa-carpool, 1.0)',
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
