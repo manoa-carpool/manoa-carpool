@@ -29,10 +29,13 @@ test('a rider can filter available rides by location', async ({ page }) => {
   // open rides from the seed data (config/settings.development.json): Kai drives Kapolei -> UH Mānoa
   const rides = findRidePage.rideListings();
   await expect(rides.filter({ hasText: 'Kai S.' })).toBeVisible();
-  await findRidePage.search('Kapolei', 'UH');
-  // other tests may post rides too, so check that every result matches instead of an exact count
+  // Firefox and WebKit can hydrate after the first fill and clear the box, so retry the search until it applies.
+  // Other tests post rides too, so check that every result matches instead of an exact count.
+  await expect(async () => {
+    await findRidePage.search('Kapolei', 'UH');
+    await expect(rides.filter({ hasNotText: 'Kapolei' })).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 20000 });
   await expect(rides.filter({ hasText: 'Kai S.' })).toBeVisible();
-  await expect(rides.filter({ hasNotText: 'Kapolei' })).toHaveCount(0);
 });
 
 test('a new user can sign up, change their password, and sign in with it', async ({ page, browser }) => {
