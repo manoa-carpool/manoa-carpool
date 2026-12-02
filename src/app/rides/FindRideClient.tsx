@@ -12,10 +12,11 @@ import type { DemoRide } from './demoRides';
 import RideRow from '@/components/RideRow';
 
 /* Find a Ride: Samuel's search box, ride list, and map (issue #10); the rides now come from the database (#157) */
-const FindRideClient = ({ rides }: { rides: DemoRide[] }) => {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [search, setSearch] = useState({ from: '', to: '' });
+const FindRideClient = ({ rides, initialFrom = '', initialTo = '' }: { rides: DemoRide[]; initialFrom?: string; initialTo?: string }) => {
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
+  // the home map links here with ?from=Area, so the list starts filtered
+  const [search, setSearch] = useState({ from: initialFrom, to: initialTo });
 
   const visibleRides = useMemo(
     () =>

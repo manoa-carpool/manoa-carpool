@@ -30,8 +30,9 @@ test('a rider can filter available rides by location', async ({ page }) => {
   const rides = findRidePage.rideListings();
   await expect(rides.filter({ hasText: 'Kai S.' })).toBeVisible();
   await findRidePage.search('Kapolei', 'UH');
-  await expect(rides).toHaveCount(1);
-  await expect(rides).toContainText('Kapolei');
+  // other tests may post rides too, so check that every result matches instead of an exact count
+  await expect(rides.filter({ hasText: 'Kai S.' })).toBeVisible();
+  await expect(rides.filter({ hasNotText: 'Kapolei' })).toHaveCount(0);
 });
 
 test('a new user can sign up, change their password, and sign in with it', async ({ page, browser }) => {
