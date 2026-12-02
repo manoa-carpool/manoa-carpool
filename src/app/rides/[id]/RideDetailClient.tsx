@@ -13,6 +13,8 @@ import {
   GeoAltFill,
   PeopleFill,
 } from 'react-bootstrap-icons';
+import RatingBadge from '@/components/RatingBadge';
+import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
 
 const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
@@ -29,6 +31,7 @@ const green = '#07583b';
 export type RideDetail = {
   id: number;
   driver: string;
+  driverRating?: RatingSummary;
   car: string;
   from: string;
   to: string;
@@ -243,6 +246,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   <div>
                     <h3 className="h5 fw-bold mb-1">
                       {ride.driver}
+                      <RatingBadge rating={ride.driverRating} className="ms-2" />
                     </h3>
                     <div className="text-muted small">UH driver</div>
                   </div>
