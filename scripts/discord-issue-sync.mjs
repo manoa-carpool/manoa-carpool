@@ -150,6 +150,13 @@ const LABEL_TAGS = {
   'milestone: m2': 'M2',
   'milestone: m3': 'M3',
 };
+// GitHub login (lowercase) -> person tag for the assignee.
+const PEOPLE_TAGS = {
+  donaldsanchez11: 'Donald',
+  'a-mundanilkunathil': 'Aaron',
+  smattis96734: 'Sam',
+  cmdawesome: 'Robert',
+};
 const MAX_APPLIED_TAGS = 5; // Discord's limit per forum post
 
 function normalizeTagName(name) {
@@ -189,7 +196,8 @@ async function syncForumTags({ botToken, threadId, issue, status = null, ciFaili
   const statusIds = STATUS_TAGS.map(idOf).filter(Boolean);
   const ciId = idOf(CI_FAILING_TAG);
   const labelTagIds = Object.values(LABEL_TAGS).map(idOf).filter(Boolean);
-  const managed = new Set([...statusIds, ciId, ...labelTagIds].filter(Boolean));
+  const personTagIds = Object.values(PEOPLE_TAGS).map(idOf).filter(Boolean);
+  const managed = new Set([...statusIds, ciId, ...labelTagIds, ...personTagIds].filter(Boolean));
 
   const currentStatus = statusIds.find((id) => current.has(id));
   const wantedStatus = status
@@ -197,10 +205,12 @@ async function syncForumTags({ botToken, threadId, issue, status = null, ciFaili
     : currentStatus || idOf(issue.state === 'closed' ? 'Done' : 'Todo');
   const wantCi = ciFailing === undefined ? Boolean(ciId && current.has(ciId)) : ciFailing;
   const fromLabels = (issue.labels || []).map((l) => idOf(LABEL_TAGS[l.name.toLowerCase()]));
+  const fromPeople = (issue.assignees || []).map((a) => idOf(PEOPLE_TAGS[a.login.toLowerCase()]));
 
   const next = [
     ...new Set(
-      [wantedStatus, wantCi ? ciId : null, ...fromLabels, ...[...current].filter((id) => !managed.has(id))].filter(
+      // People come before labels so the 5-tag limit drops a label tag first.
+      [wantedStatus, wantCi ? ciId : null, ...fromPeople, ...fromLabels,...[...current].filter((id) => !managed.has(id))].filter(
         Boolean,
       ),
     ),
@@ -359,8 +369,8 @@ async function main() {
     return;
   }
 
-  // Label changes only update tags (no message), and only for issues that already have a thread.
-  if (eventName === 'issues' && (payload.action === 'labeled' || payload.action === 'unlabeled')) {
+  // Label changes and unassignments only update tags (no message), and only for issues that already have a thread.
+  if (eventName === 'issues' && ['labeled', 'unlabeled', 'unassigned'].includes(payload.action)) {
     if (threadId) {
       await syncTagsSafely({ threadId, issue: latestIssue });
     } else {
