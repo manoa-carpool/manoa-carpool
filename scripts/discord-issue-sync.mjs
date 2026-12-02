@@ -11,7 +11,12 @@ const COLORS = {
   closed: 0x8250df, // GitHub purple
   reopened: 0xd29922, // Amber
   assigned: 0x0969da, // GitHub blue
+  ciPassed: 0x2da44e, // GitHub green
+  ciFailed: 0xcf222e, // GitHub red
+  ciOther: 0x6e7781, // Gray
 };
+
+const ISSUE_BRANCH_RE = /^issue-(\d+)$/;
 
 function truncate(text, max) {
   if (!text) return '';
@@ -133,6 +138,64 @@ async function createThreadForIssue({ webhookUrl, repo, token, issue }) {
   return threadId;
 }
 
+function buildCiEmbed(run, issueNumber) {
+  const passed = run.conclusion === 'success';
+  const failed = run.conclusion === 'failure' || run.conclusion === 'timed_out';
+  const verdict = passed ? 'passed ✅' : failed ? 'failed ❌' : `finished: ${run.conclusion}`;
+  const sha = (run.head_sha || '').slice(0, 7);
+  const commitTitle = (run.head_commit?.message || '').split('\n')[0];
+  return {
+    title: truncate(`${run.name} ${verdict} on ${run.head_branch}`, MAX_EMBED_TITLE),
+    url: run.html_url,
+    description: truncate(`\`${sha}\` ${commitTitle}`, MAX_EMBED_DESC),
+    color: passed ? COLORS.ciPassed : failed ? COLORS.ciFailed : COLORS.ciOther,
+    ...(run.actor
+      ? { author: { name: run.actor.login, url: run.actor.html_url, icon_url: run.actor.avatar_url } }
+      : {}),
+    footer: { text: `Issue #${issueNumber}` },
+    timestamp: run.updated_at || new Date().toISOString(),
+  };
+}
+
+async function syncCiResult({ webhookUrl, repo, token, run }) {
+  if (!run) {
+    console.log('workflow_run event has no run payload; skipping.');
+    return;
+  }
+  // Only branch pushes: CI on a pull_request for the same branch would post twice.
+  if (run.event !== 'push') {
+    console.log(`Skipping CI run triggered by ${run.event}.`);
+    return;
+  }
+  const match = (run.head_branch || '').match(ISSUE_BRANCH_RE);
+  if (!match) {
+    console.log(`Branch ${run.head_branch} is not an issue-NN branch; skipping.`);
+    return;
+  }
+  if (!run.conclusion || run.conclusion === 'skipped') {
+    console.log(`CI run conclusion is ${run.conclusion}; skipping.`);
+    return;
+  }
+
+  const issueNumber = Number(match[1]);
+  let issue;
+  try {
+    issue = await githubRequest(`/repos/${repo}/issues/${issueNumber}`, { token });
+  } catch (err) {
+    console.log(`Could not load issue #${issueNumber} (${err.message}); skipping.`);
+    return;
+  }
+  if (issue.pull_request || issue.title === 'Contribution tracker') {
+    console.log(`#${issueNumber} is not a tracked issue; skipping.`);
+    return;
+  }
+
+  const threadId =
+    extractThreadId(issue.body) || (await createThreadForIssue({ webhookUrl, repo, token, issue }));
+  await postToDiscord(webhookUrl, { thread_id: threadId }, { embeds: [buildCiEmbed(run, issueNumber)] });
+  console.log(`Posted CI ${run.conclusion} for ${run.head_branch} to thread ${threadId}`);
+}
+
 async function main() {
   const webhookUrl = process.env.DISCORD_FORUM_WEBHOOK_URL?.trim();
   if (!webhookUrl) {
@@ -150,6 +213,12 @@ async function main() {
   }
 
   const payload = JSON.parse(fs.readFileSync(eventPath, 'utf8'));
+
+  if (eventName === 'workflow_run') {
+    await syncCiResult({ webhookUrl, repo, token, run: payload.workflow_run });
+    return;
+  }
+
   const eventIssue = payload.issue;
   if (!eventIssue) {
     console.log('Event has no issue payload; skipping.');

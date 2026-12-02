@@ -7,13 +7,18 @@ on:
     types: [opened, closed, reopened, assigned]
   issue_comment:
     types: [created]
+  # Posts ci-manoa-carpool results for issue-NN branch pushes into issue NN's thread.
+  # workflow_run only fires once this file is on main.
+  workflow_run:
+    workflows: [ci-manoa-carpool]
+    types: [completed]
 
 permissions:
   contents: read
   issues: write
 
 concurrency:
-  group: discord-issue-sync-${{ github.event.issue.number }}
+  group: discord-issue-sync-${{ github.event.issue.number || github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
