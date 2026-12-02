@@ -1,4 +1,5 @@
 import { Badge, Table } from 'react-bootstrap';
+import AdminReportActions from '@/components/AdminReportActions';
 
 type ReportRow = {
   id: number;
@@ -42,7 +43,10 @@ const AdminReportsTable = ({ reports }: { reports: ReportRow[] }) => {
             <td>{report.date}</td>
             <td>{report.reason}</td>
             <td>{report.details || '—'}</td>
-            <td><Badge bg={statusBadges[report.status].variant}>{statusBadges[report.status].label}</Badge></td>
+            <td>
+              <Badge bg={statusBadges[report.status].variant}>{statusBadges[report.status].label}</Badge>
+              {report.status === 'OPEN' && <AdminReportActions reportId={report.id} />}
+            </td>
           </tr>
         ))}
       </tbody>
