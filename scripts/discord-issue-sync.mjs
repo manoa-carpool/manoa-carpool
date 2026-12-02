@@ -138,6 +138,104 @@ async function createThreadForIssue({ webhookUrl, repo, token, issue }) {
   return threadId;
 }
 
+// Forum tags are matched by name (case, spaces and emoji ignored), so they can be renamed
+// in Discord as long as the words stay the same. Tags not listed here are left alone.
+const STATUS_TAGS = ['Todo', 'In Progress', 'Done'];
+const CI_FAILING_TAG = 'CI failing';
+const LABEL_TAGS = {
+  'area: frontend': 'Frontend',
+  'area: backend': 'Backend',
+  'area: testing': 'Tests',
+  documentation: 'Docs',
+  'milestone: m2': 'M2',
+  'milestone: m3': 'M3',
+};
+const MAX_APPLIED_TAGS = 5; // Discord's limit per forum post
+
+function normalizeTagName(name) {
+  return (name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+async function discordBotRequest(botToken, path, { method = 'GET', body } = {}) {
+  const res = await fetch(`https://discord.com/api/v10${path}`, {
+    method,
+    headers: {
+      Authorization: `Bot ${botToken}`,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Discord API ${method} ${path} failed (${res.status}): ${text}`);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+/**
+ * Set a thread's forum tags from the issue.
+ * status: a STATUS_TAGS name, or null to keep the current one (default Todo/Done by issue state).
+ * ciFailing: true/false to add/remove the CI failing tag, undefined to keep it as is.
+ */
+async function syncForumTags({ botToken, threadId, issue, status = null, ciFailing }) {
+  const thread = await discordBotRequest(botToken, `/channels/${threadId}`);
+  const forum = await discordBotRequest(botToken, `/channels/${thread.parent_id}`);
+  const tagIds = new Map((forum.available_tags || []).map((t) => [normalizeTagName(t.name), t.id]));
+  const idOf = (name) => tagIds.get(normalizeTagName(name));
+
+  const current = new Set(thread.applied_tags || []);
+  const statusIds = STATUS_TAGS.map(idOf).filter(Boolean);
+  const ciId = idOf(CI_FAILING_TAG);
+  const labelTagIds = Object.values(LABEL_TAGS).map(idOf).filter(Boolean);
+  const managed = new Set([...statusIds, ciId, ...labelTagIds].filter(Boolean));
+
+  const currentStatus = statusIds.find((id) => current.has(id));
+  const wantedStatus = status
+    ? idOf(status)
+    : currentStatus || idOf(issue.state === 'closed' ? 'Done' : 'Todo');
+  const wantCi = ciFailing === undefined ? Boolean(ciId && current.has(ciId)) : ciFailing;
+  const fromLabels = (issue.labels || []).map((l) => idOf(LABEL_TAGS[l.name.toLowerCase()]));
+
+  const next = [
+    ...new Set(
+      [wantedStatus, wantCi ? ciId : null, ...fromLabels, ...[...current].filter((id) => !managed.has(id))].filter(
+        Boolean,
+      ),
+    ),
+  ].slice(0, MAX_APPLIED_TAGS);
+
+  if (next.length === current.size && next.every((id) => current.has(id))) {
+    console.log(`Forum tags for thread ${threadId} already up to date.`);
+    return;
+  }
+
+  // Archived threads can't be edited, so unarchive, set the tags, and archive again.
+  const wasArchived = Boolean(thread.thread_metadata?.archived);
+  await discordBotRequest(botToken, `/channels/${threadId}`, {
+    method: 'PATCH',
+    body: { applied_tags: next, ...(wasArchived ? { archived: false } : {}) },
+  });
+  if (wasArchived) {
+    await discordBotRequest(botToken, `/channels/${threadId}`, { method: 'PATCH', body: { archived: true } });
+  }
+  const names = new Map((forum.available_tags || []).map((t) => [t.id, t.name]));
+  console.log(`Set forum tags for thread ${threadId}: ${next.map((id) => names.get(id)).join(', ') || '(none)'}`);
+}
+
+// Tagging is optional and must never fail the sync: skip without a bot token, warn on errors.
+async function syncTagsSafely(options) {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  if (!botToken) {
+    console.log('DISCORD_BOT_TOKEN is not set; skipping forum tag sync.');
+    return;
+  }
+  try {
+    await syncForumTags({ botToken, ...options });
+  } catch (err) {
+    console.log(`::warning::Forum tag sync failed: ${err.message}`);
+  }
+}
+
 function buildCiEmbed(run, issueNumber) {
   const passed = run.conclusion === 'success';
   const failed = run.conclusion === 'failure' || run.conclusion === 'timed_out';
@@ -194,6 +292,16 @@ async function syncCiResult({ webhookUrl, repo, token, run }) {
     extractThreadId(issue.body) || (await createThreadForIssue({ webhookUrl, repo, token, issue }));
   await postToDiscord(webhookUrl, { thread_id: threadId }, { embeds: [buildCiEmbed(run, issueNumber)] });
   console.log(`Posted CI ${run.conclusion} for ${run.head_branch} to thread ${threadId}`);
+
+  const passed = run.conclusion === 'success';
+  const failed = run.conclusion === 'failure' || run.conclusion === 'timed_out';
+  await syncTagsSafely({
+    threadId,
+    issue,
+    // A push to issue-NN means someone is working on it; leave closed issues as Done.
+    status: issue.state === 'open' ? 'In Progress' : null,
+    ciFailing: passed ? false : failed ? true : undefined,
+  });
 }
 
 async function main() {
@@ -244,7 +352,18 @@ async function main() {
       console.log(`Issue #${latestIssue.number} already linked to thread ${threadId}; skipping.`);
       return;
     }
-    await createThreadForIssue({ webhookUrl, repo, token, issue: latestIssue });
+    const newThreadId = await createThreadForIssue({ webhookUrl, repo, token, issue: latestIssue });
+    await syncTagsSafely({ threadId: newThreadId, issue: latestIssue, status: 'Todo' });
+    return;
+  }
+
+  // Label changes only update tags (no message), and only for issues that already have a thread.
+  if (eventName === 'issues' && (payload.action === 'labeled' || payload.action === 'unlabeled')) {
+    if (threadId) {
+      await syncTagsSafely({ threadId, issue: latestIssue });
+    } else {
+      console.log(`Issue #${latestIssue.number} has no Discord thread; skipping label sync.`);
+    }
     return;
   }
 
@@ -300,6 +419,7 @@ async function main() {
       },
     );
     console.log(`Posted closed status for issue #${latestIssue.number} to thread ${threadId}`);
+    await syncTagsSafely({ threadId, issue: latestIssue, status: 'Done', ciFailing: false });
     return;
   }
 
@@ -324,6 +444,7 @@ async function main() {
       },
     );
     console.log(`Posted reopened status for issue #${latestIssue.number} to thread ${threadId}`);
+    await syncTagsSafely({ threadId, issue: latestIssue, status: 'Todo' });
     return;
   }
 
@@ -348,6 +469,7 @@ async function main() {
       },
     );
     console.log(`Posted assignment for issue #${latestIssue.number} to thread ${threadId}`);
+    await syncTagsSafely({ threadId, issue: latestIssue });
   }
 }
 
