@@ -30,6 +30,31 @@ const gh = (args, options = {}) => JSON.parse(execFileSync('gh', args, {
 const normalize = (value) => value.trim().toLowerCase();
 const minutes = (value) => String(Number(value.toFixed(1)));
 
+const BOARD_QUERY = `query($org: String!, $number: Int!, $endCursor: String) {
+  organization(login: $org) {
+    projectV2(number: $number) {
+      items(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          content {
+            ... on Issue {
+              number
+              repository { nameWithOwner }
+            }
+          }
+          fieldValues(first: 20) {
+            nodes {
+              ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } }
+              ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2Field { name } } }
+              ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { name } } }
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+
 function readBoard() {
   const token = process.env.PROJECTS_TOKEN;
   if (process.argv.includes('--no-board')) {
@@ -42,19 +67,29 @@ function readBoard() {
   const env = token ? { ...process.env, GH_TOKEN: token } : process.env;
   const byIssue = new Map();
   for (const project of [1, 2, 3]) {
-    let items;
+    let pages;
     try {
-      ({ items } = gh(['project', 'item-list', String(project), '--owner', ORG,
-        '--limit', '200', '--format', 'json'], { env, stdio: ['ignore', 'pipe', 'pipe'] }));
-      if (!Array.isArray(items)) throw new Error('Expected a project item list');
+      pages = gh(['api', 'graphql', '--paginate', '--slurp',
+        '-f', `org=${ORG}`, '-F', `number=${project}`, '-f', `query=${BOARD_QUERY}`],
+      { env, stdio: ['ignore', 'pipe', 'pipe'] });
+      if (!Array.isArray(pages) || !pages[0]?.data?.organization?.projectV2) {
+        throw new Error('Expected a project item list');
+      }
     } catch {
       return { skipped: `Could not read M${project}. Check that \`PROJECTS_TOKEN\` or the active gh credentials have \`read:project\` access.` };
     }
 
+    const items = pages.flatMap((page) => page?.data?.organization?.projectV2?.items?.nodes ?? []);
     for (const item of items) {
       const content = item.content;
-      if (content?.type !== 'Issue' || normalize(content.repository ?? '') !== APP_REPO) continue;
-      const fields = new Map(Object.entries(item).map(([key, value]) => [normalize(key), value]));
+      if (!content?.number || normalize(content.repository?.nameWithOwner ?? '') !== APP_REPO) continue;
+      const fields = new Map();
+      for (const node of item.fieldValues?.nodes ?? []) {
+        const name = node?.field?.name;
+        if (!name) continue;
+        const value = node.number ?? node.text ?? node.name;
+        if (value !== undefined) fields.set(normalize(name), value);
+      }
       const board = {
         status: fields.get('status'),
         estimator: fields.get('estimator'),
