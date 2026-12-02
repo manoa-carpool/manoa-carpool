@@ -1,0 +1,31 @@
+# Syncs GitHub issues and comments one-way to a Discord Forum channel (1 issue = 1 thread).
+# Requires the DISCORD_FORUM_WEBHOOK_URL repository secret pointing to a Forum channel webhook.
+name: discord-issue-sync
+
+on:
+  issues:
+    types: [opened, closed, reopened, assigned]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: discord-issue-sync-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sync issue event to Discord Forum thread
+        env:
+          DISCORD_FORUM_WEBHOOK_URL: ${{ secrets.DISCORD_FORUM_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/discord-issue-sync.mjs
