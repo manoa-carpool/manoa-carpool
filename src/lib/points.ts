@@ -100,6 +100,11 @@ export type LeaderboardEntry = {
   stats: Record<PeriodId, LeaderboardStats>;
 };
 
+export async function getLeaderboardViewerId(email: string): Promise<number | undefined> {
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  return user?.id;
+}
+
 const inPeriod = (date: Date, period: Period) => (!period.start || date >= period.start)
   && (!period.end || date < period.end);
 
