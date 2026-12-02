@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { getArea } from './areas';
 
 /*
  * Points rules (project plan, "Backend decisions (agreed Nov 12)"):
@@ -72,12 +73,16 @@ function semester(year: number, term: 'spring' | 'fall'): Period {
   };
 }
 
+export function currentLeaderboardSemester(now = new Date()): Period {
+  const [year, month] = hawaiiDay(now).split('-').map(Number);
+  return semester(year, month >= 8 ? 'fall' : 'spring');
+}
+
 /** All time, the current semester, and the one before it. */
 export function leaderboardPeriods(now = new Date()): Period[] {
   const [year, month] = hawaiiDay(now).split('-').map(Number);
-  const current = month >= 8 ? semester(year, 'fall') : semester(year, 'spring');
   const previous = month >= 8 ? semester(year, 'spring') : semester(year - 1, 'fall');
-  return [{ id: 'all-time', label: 'All time' }, current, previous];
+  return [{ id: 'all-time', label: 'All time' }, currentLeaderboardSemester(now), previous];
 }
 
 export type LeaderboardStats = {
@@ -91,6 +96,7 @@ export type LeaderboardStats = {
 export type LeaderboardEntry = {
   id: number;
   name: string;
+  homeArea: string | null;
   stats: Record<PeriodId, LeaderboardStats>;
 };
 
@@ -112,6 +118,7 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
       lastName: true,
       email: true,
       points: true,
+      homeArea: true,
       ridesDriven: {
         orderBy: { departureTime: 'asc' },
         select: {
@@ -164,6 +171,32 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
     const name = user.firstName
       ? `${user.firstName}${user.lastName ? ` ${user.lastName[0]}.` : ''}`
       : user.email.split('@')[0];
-    return { id: user.id, name, stats };
+    return { id: user.id, name, homeArea: user.homeArea, stats };
   });
+}
+
+export type AreaLeaderboardEntry = {
+  areaId: string;
+  name: string;
+  drivers: number;
+  points: number;
+};
+
+/** Rank areas by points from drivers who scored in the selected period. */
+export function rankAreas(rows: LeaderboardEntry[], periodId: PeriodId): AreaLeaderboardEntry[] {
+  const totals = new Map<string, AreaLeaderboardEntry>();
+  rows.forEach(({ homeArea, stats }) => {
+    const points = stats[periodId]?.points ?? 0;
+    const area = homeArea ? getArea(homeArea) : undefined;
+    if (!area || points <= 0) return;
+    const total = totals.get(area.id) ?? { areaId: area.id, name: area.name, drivers: 0, points: 0 };
+    total.drivers += 1;
+    total.points += points;
+    totals.set(area.id, total);
+  });
+  return [...totals.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+}
+
+export async function getAreaLeaderboard(period = currentLeaderboardSemester()): Promise<AreaLeaderboardEntry[]> {
+  return rankAreas(await getLeaderboard([period]), period.id);
 }
