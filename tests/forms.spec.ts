@@ -18,7 +18,7 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   await drivePage.page.locator('.swal2-confirm').click();
   const postedRide = drivePage.postedRide(notes);
   await expect(postedRide).toContainText('Kailua → UH Mānoa');
-  await expect(postedRide).toContainText('2 open seats');
+  await expect(postedRide).toContainText('Seats left: 2');
 });
 
 test('a rider can filter available rides by location', async ({ page }) => {
