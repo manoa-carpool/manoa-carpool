@@ -194,9 +194,11 @@ function buildReport(issues, boardData) {
 }
 
 const issues = gh(['issue', 'list', '-R', APP_REPO, '--state', 'all', '--limit', '500',
-  '--json', 'number,title,state,assignees,labels,body,url']);
-const reportIssues = issues.filter(({ title, labels }) =>
-  !SKIP_TITLES.has(title) && !labels.some(({ name }) => normalize(name) === 'individual'))
+  '--json', 'number,title,state,stateReason,assignees,labels,body,url']);
+const reportIssues = issues.filter(({ title, stateReason, labels }) =>
+  !SKIP_TITLES.has(title)
+  && stateReason !== 'NOT_PLANNED'
+  && !labels.some(({ name }) => normalize(name) === 'individual'))
   .map((issue) => ({ ...issue, effort: parseEffortBody(issue.body) }));
 const report = buildReport(reportIssues, readBoard());
 console.log(report);
