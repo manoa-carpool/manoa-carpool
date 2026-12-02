@@ -190,10 +190,12 @@ input:focus-visible {
     order: 3;
     width: 100%;
     min-height: 43px;
+    flex-wrap: wrap;
     justify-content: space-around;
   }
 
   .site-nav-links > a {
+    min-height: 43px;
     padding: 0 8px;
     font-size: 0.8rem;
   }
