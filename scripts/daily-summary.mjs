@@ -13,6 +13,7 @@ const PEOPLE = {
   smattis96734: 'Sam',
   cmdawesome: 'Robert',
 };
+const shortTitle = (t) => (t.length > 45 ? `${t.slice(0, 44)}…` : t);
 const nameOf = (login) => (login ? PEOPLE[login.toLowerCase()] || login : 'unknown');
 
 async function github(path, token) {
@@ -85,6 +86,8 @@ async function main() {
     return;
   }
 
+  // Markdown link to an issue; Discord renders these in embeds.
+  const link = (n, text = `#${n}`) => `[${text}](https://github.com/${repo}/issues/${n})`;
   const since = new Date(Date.now() - HOURS * 3600 * 1000);
   const sinceIso = since.toISOString();
   const inWindow = (iso) => iso && new Date(iso) >= since;
@@ -143,7 +146,7 @@ async function main() {
     lines.push(`• ${who}: ${r.commits} commit${r.commits > 1 ? 's' : ''} (+${r.add} / −${r.del})`);
   }
   if (touchedIssues.size) {
-    lines.push(`**Issues landed on main:** ${[...touchedIssues].sort((a, b) => a - b).map((n) => `#${n}`).join(', ')}`);
+    lines.push(`**Issues landed on main:** ${[...touchedIssues].sort((a, b) => a - b).map((n) => link(n)).join(', ')}`);
   }
 
   const branchPushes = [...pushesByBranch].filter(([b]) => b !== 'main').sort((a, b) => b[1] - a[1]);
@@ -161,9 +164,9 @@ async function main() {
     for (const i of closed) {
       const { estimated, actual } = readEffort(i.body);
       const who = (i.assignees || []).map((a) => nameOf(a.login)).join(', ') || 'unassigned';
-      lines.push(`• #${i.number} ${who}: ${fmtMin(estimated)} → ${fmtMin(actual)}`);
+      lines.push(`• ${link(i.number, `#${i.number} ${shortTitle(i.title)}`)} (${who}): ${fmtMin(estimated)} → ${fmtMin(actual)}`);
       if (actual === null) {
-        missing.push(`#${i.number}`);
+        missing.push(link(i.number));
         continue;
       }
       // Credit the issue's effort to its first assignee so team totals aren't double counted.
@@ -181,35 +184,56 @@ async function main() {
     if (missing.length) lines.push(`⚠️ **Closed without actual effort:** ${missing.join(', ')}`);
   }
 
-  if (opened.length) lines.push(`**Opened (${opened.length}):** ${opened.map((i) => `#${i.number}`).join(', ')}`);
+  if (opened.length) lines.push(`**Opened (${opened.length}):** ${opened.map((i) => link(i.number)).join(', ')}`);
 
-  let description = lines.join('\n');
-  if (description.length > MAX_DESC) description = `${description.slice(0, MAX_DESC - 1)}…`;
-  const embed = {
-    title: `Daily summary · last ${HOURS}h`,
+  // Split into Discord-sized chunks at line breaks (or at ", " inside a very long line),
+  // so links are never cut in half and nothing is dropped on busy days.
+  const chunks = [''];
+  const pieces = lines.flatMap((line) => {
+    if (line.length <= MAX_DESC) return [line];
+    const parts = [''];
+    for (const part of line.split(', ')) {
+      const cur = parts[parts.length - 1];
+      if (cur && cur.length + part.length + 2 > MAX_DESC) parts.push(part);
+      else parts[parts.length - 1] = cur ? `${cur}, ${part}` : part;
+    }
+    return parts;
+  });
+  for (const piece of pieces) {
+    const cur = chunks[chunks.length - 1];
+    if (cur && cur.length + piece.length + 1 > MAX_DESC) chunks.push(piece);
+    else chunks[chunks.length - 1] = cur ? `${cur}\n${piece}` : piece;
+  }
+
+  const footer = `${repo} · since ${since.toLocaleString('en-US', { timeZone: 'Pacific/Honolulu' })} HST`;
+  const embeds = chunks.map((description, idx) => ({
+    title: `Daily summary · last ${HOURS}h${chunks.length > 1 ? ` (${idx + 1}/${chunks.length})` : ''}`,
     url: `https://github.com/${repo}`,
     description,
     color: 0x0969da,
-    footer: { text: `${repo} · since ${since.toLocaleString('en-US', { timeZone: 'Pacific/Honolulu' })} HST` },
-    timestamp: new Date().toISOString(),
-  };
+    ...(idx === chunks.length - 1 ? { footer: { text: footer }, timestamp: new Date().toISOString() } : {}),
+  }));
 
   if (DRY_RUN) {
-    console.log(`${embed.title}\n${embed.description}\n-- ${embed.footer.text}`);
+    for (const e of embeds) console.log(`${e.title} [${e.description.length} chars]\n${e.description}`);
+    console.log(`-- ${footer}`);
     return;
   }
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bot ${botToken}`,
-      'Content-Type': 'application/json',
-      // Discord rejects bot requests without a DiscordBot-style User-Agent (error 40333).
-      'User-Agent': `DiscordBot (https://github.com/${repo}, 1.0)`,
-    },
-    body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }),
-  });
-  if (!res.ok) throw new Error(`Discord POST failed (${res.status}): ${await res.text()}`);
-  console.log(`Posted daily summary to channel ${channelId}.`);
+  // One embed per message keeps each under Discord's 6000-character message limit.
+  for (const embed of embeds) {
+    const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bot ${botToken}`,
+        'Content-Type': 'application/json',
+        // Discord rejects bot requests without a DiscordBot-style User-Agent (error 40333).
+        'User-Agent': `DiscordBot (https://github.com/${repo}, 1.0)`,
+      },
+      body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }),
+    });
+    if (!res.ok) throw new Error(`Discord POST failed (${res.status}): ${await res.text()}`);
+  }
+  console.log(`Posted daily summary (${embeds.length} message${embeds.length > 1 ? 's' : ''}) to channel ${channelId}.`);
 }
 
 main().catch((err) => {
