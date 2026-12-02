@@ -5,7 +5,7 @@ name: discord-issue-sync
 
 on:
   issues:
-    types: [opened, closed, reopened, assigned, labeled, unlabeled]
+    types: [opened, closed, reopened, assigned, unassigned, labeled, unlabeled]
   issue_comment:
     types: [created]
   # Posts ci-manoa-carpool results for issue-NN branch pushes into issue NN's thread.
