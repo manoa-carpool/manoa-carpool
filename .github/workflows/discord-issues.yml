@@ -1,19 +1,25 @@
 # Syncs GitHub issues and comments one-way to a Discord Forum channel (1 issue = 1 thread).
 # Requires the DISCORD_FORUM_WEBHOOK_URL repository secret pointing to a Forum channel webhook.
+# Optional DISCORD_BOT_TOKEN secret keeps each thread's forum tags in sync with the issue.
 name: discord-issue-sync
 
 on:
   issues:
-    types: [opened, closed, reopened, assigned]
+    types: [opened, closed, reopened, assigned, labeled, unlabeled]
   issue_comment:
     types: [created]
+  # Posts ci-manoa-carpool results for issue-NN branch pushes into issue NN's thread.
+  # workflow_run only fires once this file is on main.
+  workflow_run:
+    workflows: [ci-manoa-carpool]
+    types: [completed]
 
 permissions:
   contents: read
   issues: write
 
 concurrency:
-  group: discord-issue-sync-${{ github.event.issue.number }}
+  group: discord-issue-sync-${{ github.event.issue.number || github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
@@ -27,5 +33,7 @@ jobs:
       - name: Sync issue event to Discord Forum thread
         env:
           DISCORD_FORUM_WEBHOOK_URL: ${{ secrets.DISCORD_FORUM_WEBHOOK_URL }}
+          # Optional: bot with Manage Threads in the forum; enables forum tag sync.
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/discord-issue-sync.mjs
