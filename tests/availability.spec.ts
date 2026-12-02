@@ -39,40 +39,44 @@ const userPages: PageFactory[] = [
 
 test.describe('signed out', () => {
   for (const { name, make } of signedOutPages) {
-    test(`the ${name} page loads`, async ({ page }) => {
+    test(`the ${name} page loads`, async ({ page, isMobile }) => {
       const target = make(page);
       await target.goto();
       await target.isDisplayed();
+      if (isMobile) await target.hasNoSideScroll();
     });
   }
 });
 
 test.describe('signed in as john@foo.com', () => {
   for (const { name, make } of userPages) {
-    test(`the ${name} page loads`, async ({ getUserPage }) => {
+    test(`the ${name} page loads`, async ({ getUserPage, isMobile }) => {
       const page = await getUserPage('john@foo.com', 'changeme');
       const target = make(page);
       await target.goto();
       await target.isDisplayed();
       await target.isSignedInAs('john@foo.com');
+      if (isMobile) await target.hasNoSideScroll();
     });
   }
 
-  test('the Not Authorized page loads when a regular user opens Admin', async ({ getUserPage }) => {
+  test('the Not Authorized page loads when a regular user opens Admin', async ({ getUserPage, isMobile }) => {
     const page = await getUserPage('john@foo.com', 'changeme');
     await new AdminPage(page).goto();
     const denied = new NotAuthorizedPage(page);
     await denied.isDisplayed();
     await denied.isSignedInAs('john@foo.com');
+    if (isMobile) await denied.hasNoSideScroll();
   });
 });
 
 test.describe('signed in as admin@foo.com', () => {
-  test('the Admin page loads', async ({ getUserPage }) => {
+  test('the Admin page loads', async ({ getUserPage, isMobile }) => {
     const page = await getUserPage('admin@foo.com', 'changeme');
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.isDisplayed();
     await admin.isSignedInAs('admin@foo.com');
+    if (isMobile) await admin.hasNoSideScroll();
   });
 });

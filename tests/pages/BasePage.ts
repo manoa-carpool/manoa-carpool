@@ -33,6 +33,19 @@ export abstract class BasePage {
     await expect(this.heading()).toBeVisible({ timeout: 10000 });
   }
 
+  /** Check that the document fits within the viewport. */
+  async hasNoSideScroll(): Promise<void> {
+    await this.page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await expect.poll(
+      () => this.page.evaluate(() => {
+        const { clientWidth, scrollWidth } = document.documentElement;
+        // Mobile Chromium can expand innerWidth when the document overflows.
+        return scrollWidth - Math.min(clientWidth, window.innerWidth);
+      }),
+      { message: `Horizontal overflow (pixels) on ${this.page.url()}` },
+    ).toBeLessThanOrEqual(0);
+  }
+
   /** Check that the navbar shows this account as signed in. */
   async isSignedInAs(email: string): Promise<void> {
     await expect(this.page.getByRole('button', { name: email })).toBeVisible({ timeout: 10000 });
