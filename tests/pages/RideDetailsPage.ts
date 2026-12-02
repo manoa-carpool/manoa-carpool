@@ -13,4 +13,8 @@ export class RideDetailsPage extends BasePage {
   heading(): Locator {
     return this.page.getByRole('heading', { name: 'Ride Details', exact: true });
   }
+
+  ratingBadges(driver: string): Locator {
+    return this.page.getByRole('heading', { level: 3 }).filter({ hasText: driver }).getByTestId('rating-badge');
+  }
 }

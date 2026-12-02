@@ -17,6 +17,14 @@ export class FindRidePage extends BasePage {
     return this.page.locator('#available-rides').getByRole('article');
   }
 
+  ratingBadges(driver: string): Locator {
+    return this.rideListings().filter({ hasText: driver }).getByTestId('rating-badge');
+  }
+
+  requestRideLink(driver: string): Locator {
+    return this.rideListings().filter({ hasText: driver }).getByRole('link', { name: 'Request Ride', exact: true });
+  }
+
   async search(from: string, to: string): Promise<void> {
     // The navbar appears after client hydration and the session check.
     await this.navbar().waitFor({ state: 'visible' });
