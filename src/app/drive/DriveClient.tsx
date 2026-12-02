@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm } from 'react-hook-form';
 import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
 import { AREAS } from '@/lib/areas';
 import { cancelRide, createRide } from '@/lib/rideActions';
+import { respondToRequest } from '@/lib/requestActions';
 import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
 
 type PostedRide = {
@@ -19,6 +21,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
+  requests: { id: number; status: string; riderName: string }[];
 };
 
 type DriveClientProps = {
@@ -30,6 +33,8 @@ type DriveClientProps = {
 const green = '#024731';
 
 const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
+  const router = useRouter();
+  const [responding, setResponding] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<number | null>(null);
   const {
     register,
@@ -44,7 +49,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     try {
       await createRide({ ...values, driverEmail });
       await Swal.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
-      window.location.reload();
+      router.refresh();
     } catch (error) {
       await Swal.fire({
         icon: 'error',
@@ -66,7 +71,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     try {
       await cancelRide(rideId, driverEmail);
       await Swal.fire({ icon: 'success', title: 'Ride cancelled' });
-      window.location.reload();
+      router.refresh();
     } catch (error) {
       await Swal.fire({
         icon: 'error',
@@ -75,6 +80,23 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
       });
     } finally {
       setCancelling(null);
+    }
+  };
+
+  const handleResponse = async (requestId: number, status: 'ACCEPTED' | 'DECLINED') => {
+    setResponding(requestId);
+    try {
+      await respondToRequest(requestId, driverEmail, status);
+      router.refresh();
+    } catch (error) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Could not respond to request',
+        text: error instanceof Error ? error.message : 'Please try again.',
+      });
+      router.refresh();
+    } finally {
+      setResponding(null);
     }
   };
 
@@ -208,16 +230,48 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                           </p>
                         </div>
                         <Badge bg={ride.status === 'CANCELLED' ? 'secondary' : 'success'}>
-                          {ride.status === 'CANCELLED' ? 'Cancelled' : `${ride.seats - ride.acceptedCount} open seats`}
+                          {ride.status}
                         </Badge>
                       </div>
                       {ride.notes && <p className="mb-2">{ride.notes}</p>}
+                      <p className="text-muted mb-2">Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}</p>
                       <p className="text-muted mb-2">Seat requests: {ride.requestCount}</p>
+                      {ride.requests.map((request) => (
+                        <div key={request.id} className="border rounded p-2 mb-2">
+                          <div className="d-flex justify-content-between align-items-center gap-2">
+                            <strong>{request.riderName}</strong>
+                            <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
+                              {request.status}
+                            </Badge>
+                          </div>
+                          {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
+                            <div className="d-flex gap-2 mt-2">
+                              <Button
+                                size="sm"
+                                variant="success"
+                                disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
+                                  || ride.acceptedCount >= ride.seats}
+                                onClick={() => handleResponse(request.id, 'ACCEPTED')}
+                              >
+                                Accept
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline-danger"
+                                disabled={responding !== null || cancelling !== null}
+                                onClick={() => handleResponse(request.id, 'DECLINED')}
+                              >
+                                Decline
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
                       {(ride.status === 'OPEN' || ride.status === 'FULL') && (
                         <Button
                           variant="outline-danger"
                           size="sm"
-                          disabled={cancelling === ride.id}
+                          disabled={cancelling !== null || responding !== null}
                           onClick={() => handleCancel(ride.id)}
                         >
                           {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}

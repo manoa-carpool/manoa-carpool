@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { prisma } from '@/lib/prisma';
+import { getRidesForDriver } from '@/lib/rideActions';
 import DriveClient from './DriveClient';
 
 /** Server-rendered driver dashboard. The form itself lives in the client component. */
@@ -19,22 +20,10 @@ const DrivePage = async () => {
       carDescription: true,
       seatsAvailable: true,
       points: true,
-      ridesDriven: {
-        orderBy: { departureTime: 'desc' },
-        select: {
-          id: true,
-          origin: true,
-          destination: true,
-          departureTime: true,
-          seats: true,
-          notes: true,
-          status: true,
-          requests: { select: { id: true, status: true } },
-        },
-      },
     },
   });
   if (!user) redirect('/auth/signin');
+  const rides = await getRidesForDriver(email);
 
   return (
     <DriveClient
@@ -46,7 +35,7 @@ const DrivePage = async () => {
         seats: user.seatsAvailable,
         points: user.points,
       }}
-      rides={user.ridesDriven.map((ride) => ({
+      rides={rides.map((ride) => ({
         id: ride.id,
         from: getArea(ride.origin)?.name ?? ride.origin,
         to: getArea(ride.destination)?.name ?? ride.destination,
@@ -55,6 +44,11 @@ const DrivePage = async () => {
         notes: ride.notes,
         status: ride.status,
         requestCount: ride.requests.length,
+        requests: ride.requests.map((request) => ({
+          id: request.id,
+          status: request.status,
+          riderName: [request.rider.firstName, request.rider.lastName].filter(Boolean).join(' ') || request.rider.email,
+        })),
         acceptedCount: ride.requests.filter((request) => request.status === 'ACCEPTED').length,
       }))}
     />

@@ -1,6 +1,8 @@
 'use server';
 
-import { RequestStatus } from '@prisma/client';
+import { Prisma, RequestStatus, RideStatus } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
+import { auth } from '@/lib/auth';
 import { prisma } from './prisma';
 
 /*
@@ -27,4 +29,48 @@ export async function cancelRequest(requestId: number, riderEmail: string): Prom
     where: { id: requestId },
     data: { status: RequestStatus.CANCELLED },
   });
+}
+
+/** Accept or decline a pending request belonging to the signed-in driver's ride. */
+export async function respondToRequest(
+  requestId: number,
+  driverEmail: string,
+  status: 'ACCEPTED' | 'DECLINED',
+): Promise<void> {
+  const session = await auth();
+  const email = session?.user?.email;
+  if (!email || email !== driverEmail) throw new Error('You must be signed in as the driver.');
+  if (status !== 'ACCEPTED' && status !== 'DECLINED') throw new Error('Invalid response.');
+  if (!Number.isInteger(requestId) || requestId < 1) throw new Error('Invalid request ID.');
+
+  await prisma.$transaction(async (tx) => {
+    const request = await tx.rideRequest.findUnique({
+      where: { id: requestId },
+      include: { ride: { include: { driver: { select: { email: true } } } } },
+    });
+    if (!request || request.ride.driver.email !== email) throw new Error('Request not found.');
+    if (request.status !== RequestStatus.PENDING) throw new Error('Request is no longer pending.');
+    const { ride } = request;
+    if (ride.status !== RideStatus.OPEN && ride.status !== RideStatus.FULL) {
+      throw new Error('This ride is no longer active.');
+    }
+
+    if (status === 'ACCEPTED') {
+      const accepted = await tx.rideRequest.count({
+        where: { rideId: ride.id, status: RequestStatus.ACCEPTED },
+      });
+      if (ride.status !== RideStatus.OPEN || accepted >= ride.seats) {
+        throw new Error('No seats are available.');
+      }
+      await tx.ride.update({
+        where: { id: ride.id },
+        data: { status: accepted + 1 >= ride.seats ? RideStatus.FULL : RideStatus.OPEN },
+      });
+    }
+    await tx.rideRequest.update({ where: { id: requestId }, data: { status } });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+  revalidatePath('/drive');
+  revalidatePath('/my-rides');
+  revalidatePath('/rides');
 }
