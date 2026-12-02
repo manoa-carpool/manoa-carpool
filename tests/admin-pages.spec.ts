@@ -16,4 +16,20 @@ test('an admin can open the admin page', async ({ getUserPage }) => {
   await expect(
     adminPage.getByRole('heading', { name: 'Users' })
   ).toBeVisible({ timeout: 5000 });
+
+  await adminPage.setViewportSize({ width: 375, height: 812 });
+  const tabs = adminPage.getByRole('tablist');
+  await expect(tabs.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true');
+
+  await tabs.getByRole('tab', { name: 'Reports' }).click();
+  const reports = adminPage.getByRole('tabpanel', { name: 'Reports' });
+  await expect(reports.getByRole('columnheader', { name: 'Reporter', exact: true })
+    .or(reports.getByText('No reports yet.', { exact: true }))).toBeVisible();
+  expect(await adminPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await tabs.getByRole('tab', { name: 'Ratings' }).click();
+  const ratings = adminPage.getByRole('tabpanel', { name: 'Ratings' });
+  await expect(ratings.getByRole('columnheader', { name: 'Rated user' })
+    .or(ratings.getByText('No ratings yet.', { exact: true }))).toBeVisible();
+  expect(await adminPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
