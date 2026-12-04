@@ -18,6 +18,7 @@ const point = (id: string): [number, number] => {
 const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
+  const email = (await auth())?.user?.email ?? null;
   const ride = await prisma.ride.findUnique({
     where: { id },
     include: {
@@ -27,8 +28,16 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
   });
   if (!ride) notFound();
 
-  const email = (await auth())?.user?.email ?? null;
   const mine = ride.requests.find((request) => request.rider.email === email);
+
+  const acceptedRiders = email ? await prisma.rideRequest.findMany({
+    where: { rideId: ride.id, status: 'ACCEPTED' },
+    orderBy: { id: 'asc' },
+    select: {
+      id: true,
+      rider: { select: { firstName: true, lastName: true, homeArea: true } },
+    },
+  }) : [];
 
   return (
     <RideDetailClient
@@ -44,6 +53,12 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         day: rideDay(ride.departureTime),
         seats: await seatsLeft(ride.id),
         notes: ride.notes,
+        acceptedRiders: acceptedRiders.map(({ id: requestId, rider }) => ({
+          id: requestId,
+          name: [rider.firstName.trim(), rider.lastName.trim() ? `${rider.lastName.trim().charAt(0)}.` : '']
+            .filter(Boolean).join(' ') || 'Name not listed',
+          homeArea: rider.homeArea && getArea(rider.homeArea) ? areaLabel(rider.homeArea) : 'Not listed',
+        })),
       }}
       viewer={{ email, isDriver: ride.driver.email === email, requestStatus: mine?.status ?? null }}
     />

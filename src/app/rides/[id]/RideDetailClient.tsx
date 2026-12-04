@@ -44,6 +44,7 @@ export type RideDetail = {
   day: string;
   seats: number;
   notes: string;
+  acceptedRiders: { id: number; name: string; homeArea: string }[];
 };
 
 /** What the signed-in viewer can do on this ride (#157). */
@@ -78,7 +79,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
   let note = 'The driver will accept or decline your request.';
   if (!viewer.email) note = 'Sign in to request a seat.';
-  else if (viewer.isDriver) note = 'This is your ride. Answer requests on the Drive page.';
+  else if (viewer.isDriver) note = 'This is your ride. Manage rider requests on the Offer a Ride page.';
   else if (status === 'PENDING') note = 'Requested. Waiting for the driver.';
   else if (status === 'ACCEPTED') note = 'You have a seat on this ride.';
   else if (status === 'DECLINED') note = 'The driver declined this request.';
@@ -285,6 +286,39 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
             </Card>
           </Col>
         </Row>
+
+        {/* Accepted riders are provided by the server only for signed-in users. */}
+        <Card className="border-0 shadow-sm mt-4">
+          <Card.Body className="p-4">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <h2 className="h4 fw-bold mb-0" style={{ color: green }}>
+                Accepted Riders
+              </h2>
+              <Badge bg="success" className="fs-6">
+                Seats left: {ride.seats}
+              </Badge>
+            </div>
+            {!viewer.email ? (
+              <p className="text-muted mb-0">Sign in to see accepted riders.</p>
+            ) : ride.acceptedRiders.length === 0 ? (
+              <p className="text-muted mb-0">No accepted riders yet.</p>
+            ) : (
+              <ul className="list-group list-group-flush">
+                {ride.acceptedRiders.map((rider) => (
+                  <li key={rider.id} className="list-group-item px-0 py-3">
+                    <div className="d-flex align-items-center gap-3">
+                      <PeopleFill size={24} style={{ color: green }} aria-hidden="true" />
+                      <div>
+                        <div className="fw-semibold">{rider.name}</div>
+                        <div className="text-muted small">{rider.homeArea}</div>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card.Body>
+        </Card>
       </Container>
     </main>
   );
