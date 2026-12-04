@@ -258,17 +258,19 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 </Badge>
 
                 {/* Seat request button */}
-                <Button
-                  className="w-100 fw-bold rounded-pill"
-                  style={{
-                    backgroundColor: green,
-                    borderColor: green,
-                  }}
-                  disabled={!canRequest || busy}
-                  onClick={askForSeat}
-                >
-                  {busy ? 'Requesting...' : label}
-                </Button>
+                {!viewer.isDriver && (
+                  <Button
+                    className="w-100 fw-bold rounded-pill"
+                    style={{
+                      backgroundColor: green,
+                      borderColor: green,
+                    }}
+                    disabled={!canRequest || busy}
+                    onClick={askForSeat}
+                  >
+                    {busy ? 'Requesting...' : label}
+                  </Button>
+                )}
 
                 <p className="text-muted small text-center mt-2 mb-0">
                   {note}

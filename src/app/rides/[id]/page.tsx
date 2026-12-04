@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
-import { RequestStatus } from '@prisma/client';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { prisma } from '@/lib/prisma';
 import { areaLabel, rideDay, rideTime } from '@/lib/rideQueries';
+import { seatsLeft } from '@/lib/requestActions';
 import RideDetailClient from './RideDetailClient';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,6 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
   if (!ride) notFound();
 
   const email = (await auth())?.user?.email ?? null;
-  const accepted = ride.requests.filter((request) => request.status === RequestStatus.ACCEPTED).length;
   const mine = ride.requests.find((request) => request.rider.email === email);
 
   return (
@@ -42,7 +42,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         destination: point(ride.destination),
         departure: rideTime(ride.departureTime),
         day: rideDay(ride.departureTime),
-        seats: Math.max(ride.seats - accepted, 0),
+        seats: await seatsLeft(ride.id),
         notes: ride.notes,
       }}
       viewer={{ email, isDriver: ride.driver.email === email, requestStatus: mine?.status ?? null }}

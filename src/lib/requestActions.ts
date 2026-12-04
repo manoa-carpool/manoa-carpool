@@ -1,3 +1,4 @@
+
 'use server';
 
 import { Prisma, RequestStatus, RideStatus } from '@prisma/client';
@@ -13,7 +14,24 @@ async function assertSignedInAs(email: string): Promise<void> {
   }
 }
 
-/** Seats remaining on a ride. */
+/*
+ * Seat request actions (#112): requestSeat, cancelRequest, seatsLeft.
+ * cancelRequest first came from #124.
+ *
+ * Rules for requestSeat:
+ * - the ride must be OPEN and in the future, and must still have a seat left
+ * - a driver can't request their own ride
+ * - an existing PENDING or ACCEPTED request is rejected (#116)
+ * - asking again after cancelling reopens the same request
+ *
+ * Rules for cancelRequest:
+ * - the request must exist
+ * - only the rider who made the request can cancel it
+ * - only a PENDING or ACCEPTED request can be cancelled
+ * - cancelling an already CANCELLED request does nothing
+ */
+
+/** Seats left on a ride: its seats minus ACCEPTED requests (never stored). */
 export async function seatsLeft(rideId: number): Promise<number> {
   const ride = await prisma.ride.findUnique({
     where: { id: rideId },
@@ -56,17 +74,6 @@ export async function requestSeat(
     throw new Error('You can\'t request a seat on your own ride.');
   }
 
-  if (
-    ride.status !== RideStatus.OPEN
-    || ride.departureTime <= new Date()
-  ) {
-    throw new Error('This ride is no longer taking requests.');
-  }
-
-  if (await seatsLeft(rideId) < 1) {
-    throw new Error('This ride is full.');
-  }
-
   const existing = await prisma.rideRequest.findUnique({
     where: {
       rideId_riderId: {
@@ -76,6 +83,7 @@ export async function requestSeat(
     },
   });
 
+  // Reject duplicate requests (#116).
   if (
     existing
     && (
@@ -83,11 +91,22 @@ export async function requestSeat(
       || existing.status === RequestStatus.ACCEPTED
     )
   ) {
-    return existing.id;
+    throw new Error('You already requested a seat on this ride.');
   }
 
   if (existing?.status === RequestStatus.DECLINED) {
     throw new Error('The driver already declined this request.');
+  }
+
+  if (
+    ride.status !== RideStatus.OPEN
+    || ride.departureTime <= new Date()
+  ) {
+    throw new Error('This ride is no longer taking requests.');
+  }
+
+  if (await seatsLeft(rideId) < 1) {
+    throw new Error('This ride is full.');
   }
 
   const request = existing
