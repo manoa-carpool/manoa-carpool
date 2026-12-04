@@ -24,7 +24,13 @@ const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ),
 });
 
-const green = '#07583b';
+const green = '#103C30';
+
+const rideAlert = Swal.mixin({
+  confirmButtonColor: green,
+  showClass: { popup: 'ride-feedback-in' },
+  hideClass: { popup: 'ride-feedback-out' },
+});
 
 export type RideDetail = {
   id: number;
@@ -58,9 +64,9 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
     try {
       await requestSeat(ride.id, viewer.email);
       setStatus('PENDING');
-      await Swal.fire({ icon: 'success', title: 'Seat requested!', text: 'The driver will accept or decline.' });
+      await rideAlert.fire({ icon: 'success', title: 'Seat requested!', text: 'The driver will accept or decline.' });
     } catch (error) {
-      await Swal.fire({
+      await rideAlert.fire({
         icon: 'error',
         title: 'Could not request a seat',
         text: error instanceof Error ? error.message : 'Please try again.',
@@ -85,15 +91,14 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
   return (
     <main
-      className="flex-grow-1"
-      style={{ backgroundColor: '#f7f8f7' }}
+      className="flex-grow-1 ride-ui-pass"
     >
       <Container className="py-4 py-md-5">
 
         {/* Back navigation */}
         <Link
           href="/rides"
-          className="text-decoration-none d-inline-flex align-items-center gap-2 mb-3"
+          className="ride-back text-decoration-none d-inline-flex align-items-center gap-2 mb-3"
           style={{ color: green }}
         >
           <ArrowLeft aria-hidden="true" />
@@ -151,6 +156,19 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
                 <Row className="g-4">
 
+                  {/* Departure */}
+                  <Col sm={6}>
+                    <div className="text-muted small mb-1">
+                      <Clock aria-hidden="true" /> Departure
+                    </div>
+                    <p className="mb-0 fw-semibold ride-departure-time">
+                      {ride.departure}
+                    </p>
+                    <p className="text-muted small mb-0">
+                      {ride.day}
+                    </p>
+                  </Col>
+
                   {/* Starting location */}
                   <Col sm={6}>
                     <div className="text-muted small mb-1">
@@ -169,19 +187,6 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                     <h3 className="h5 fw-semibold">
                       {ride.to}
                     </h3>
-                  </Col>
-
-                  {/* Departure */}
-                  <Col sm={6}>
-                    <div className="text-muted small mb-1">
-                      <Clock aria-hidden="true" /> Departure
-                    </div>
-                    <p className="mb-0 fw-semibold">
-                      {ride.departure}
-                    </p>
-                    <p className="text-muted small mb-0">
-                      {ride.day}
-                    </p>
                   </Col>
 
                   {/* Seats */}
@@ -227,7 +232,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   <div
                     className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                     style={{
-                      backgroundColor: '#dceee3',
+                      backgroundColor: '#eef7f0',
                       color: green,
                       width: 56,
                       height: 56,
@@ -260,7 +265,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 {/* Seat request button */}
                 {!viewer.isDriver && (
                   <Button
-                    className="w-100 fw-bold rounded-pill"
+                    className="w-100 fw-bold"
                     style={{
                       backgroundColor: green,
                       borderColor: green,

@@ -256,3 +256,103 @@ input:focus-visible {
     left: 5px;
   }
 }
+
+/* Issue #131: Drive and Ride Details */
+.ride-ui-pass {
+  --pine: #103c30;
+  --emerald: #197653;
+  --accent: #ad5116;
+  --berry: #b53a4e;
+  --ink: #1d2420;
+  --muted: #5f675f;
+  --line: #e6e1d6;
+  flex: 1;
+  background: #faf8f3;
+  color: var(--ink);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.ride-ui-pass h1, .ride-ui-pass h2, .ride-ui-pass h3,
+.ride-ui-pass h4, .ride-ui-pass h5 { color: var(--pine); }
+.ride-ui-pass .container { max-width: 1160px; }
+.ride-ui-pass .row > * { min-width: 0; }
+.ride-ui-pass .card {
+  border: 1px solid var(--line) !important;
+  border-radius: 16px;
+  box-shadow: none !important;
+  animation: ride-card-enter 180ms ease-out;
+}
+.ride-ui-pass .card .card { border-radius: 12px; }
+.ride-ui-pass .card-body { padding: 24px; }
+.ride-ui-pass .text-muted { color: var(--muted) !important; }
+.ride-ui-pass .form-label { font-size: .875rem; font-weight: 600; }
+.ride-ui-pass .form-control, .ride-ui-pass .form-select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 8px;
+  border-color: #a39f95;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.ride-ui-pass .form-control:focus, .ride-ui-pass .form-select:focus {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgb(25 118 83 / 15%);
+}
+.ride-ui-pass .form-control.is-invalid, .ride-ui-pass .form-select.is-invalid { border-color: var(--berry); }
+.ride-ui-pass .invalid-feedback { color: var(--berry); }
+.ride-ui-pass .btn {
+  min-height: 44px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: transform 100ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.ride-ui-pass .btn-primary, .ride-ui-pass .btn-success {
+  background-color: var(--pine) !important;
+  border-color: var(--pine) !important;
+}
+.ride-ui-pass .btn-primary:hover:not(:disabled), .ride-ui-pass .btn-success:hover:not(:disabled) {
+  background-color: var(--emerald) !important;
+  border-color: var(--emerald) !important;
+}
+.ride-ui-pass .btn-outline-danger { color: var(--berry); border-color: var(--berry); }
+.ride-ui-pass .btn-outline-danger:hover:not(:disabled) { color: white; background: var(--berry); }
+.ride-ui-pass .btn:active:not(:disabled) { transform: scale(.98); }
+.ride-ui-pass .ride-back { min-height: 44px; }
+.ride-ui-pass .badge.bg-success { background: #eef7f0 !important; color: var(--emerald); }
+.ride-ui-pass .badge.bg-secondary { background: #efede7 !important; color: var(--muted); }
+.ride-ui-pass .ride-stats h2, .ride-ui-pass .ride-departure-time {
+  font-family: var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+.ride-ui-pass .ride-stats h2 { color: var(--accent); }
+.ride-ui-pass .ride-departure-time { color: var(--pine); font-size: 1.25rem; font-weight: 700; }
+.ride-ui-pass .card.ride-departure { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0; }
+.ride-ui-pass .ride-departure-time { border-left: 4px solid var(--accent); padding-left: 10px; }
+.ride-ui-pass [data-testid='seat-request'] { border-color: var(--line) !important; }
+@keyframes ride-card-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ride-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.ride-feedback-in { animation: ride-card-enter 180ms ease-out !important; }
+.ride-feedback-out { animation: ride-fade-out 120ms ease-in !important; }
+.ride-feedback-in .swal2-success *, .ride-feedback-in .swal2-error * { animation: none !important; }
+@media (max-width: 720px) {
+  .ride-ui-pass .container { padding-inline: 16px; }
+  .ride-ui-pass .card-body { padding: 16px !important; }
+  .ride-ui-pass h1 { font-size: 1.8rem; }
+  .ride-ui-pass .ride-stats h2 { font-size: 1.5rem; }
+  .ride-ui-pass .ride-stats span { font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride-ui-pass *, .ride-ui-pass *::before, .ride-ui-pass *::after,
+  .ride-feedback-in, .ride-feedback-out, .ride-feedback-in *, .ride-feedback-out * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ride-ui-pass .btn:active:not(:disabled) { transform: none; }
+}

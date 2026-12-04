@@ -30,7 +30,13 @@ type DriveClientProps = {
   rides: PostedRide[];
 };
 
-const green = '#024731';
+const green = '#103C30';
+
+const rideAlert = Swal.mixin({
+  confirmButtonColor: green,
+  showClass: { popup: 'ride-feedback-in' },
+  hideClass: { popup: 'ride-feedback-out' },
+});
 
 const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const router = useRouter();
@@ -48,10 +54,10 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const postRide = async (values: RideFormValues) => {
     try {
       await createRide({ ...values, driverEmail });
-      await Swal.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
+      await rideAlert.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
       router.refresh();
     } catch (error) {
-      await Swal.fire({
+      await rideAlert.fire({
         icon: 'error',
         title: 'Could not post ride',
         text: error instanceof Error ? error.message : 'Please try again.',
@@ -60,7 +66,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   };
 
   const handleCancel = async (rideId: number) => {
-    const confirmation = await Swal.fire({
+    const confirmation = await rideAlert.fire({
       icon: 'warning',
       title: 'Cancel this ride?',
       showCancelButton: true,
@@ -70,10 +76,10 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     setCancelling(rideId);
     try {
       await cancelRide(rideId, driverEmail);
-      await Swal.fire({ icon: 'success', title: 'Ride cancelled' });
+      await rideAlert.fire({ icon: 'success', title: 'Ride cancelled' });
       router.refresh();
     } catch (error) {
-      await Swal.fire({
+      await rideAlert.fire({
         icon: 'error',
         title: 'Could not cancel ride',
         text: error instanceof Error ? error.message : 'Please try again.',
@@ -89,7 +95,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
       await respondToRequest(requestId, driverEmail, status === 'ACCEPTED');
       router.refresh();
     } catch (error) {
-      await Swal.fire({
+      await rideAlert.fire({
         icon: 'error',
         title: 'Could not respond to request',
         text: error instanceof Error ? error.message : 'Please try again.',
@@ -101,7 +107,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   };
 
   return (
-    <main style={{ background: '#f5f8f5', minHeight: '100vh' }}>
+    <main className="ride-ui-pass">
       <Container className="py-4">
         <h1 className="fw-bold mb-4">Drive</h1>
         <Card className="mb-4 shadow-sm">
@@ -198,14 +204,14 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
             <Card className="shadow-sm mb-4">
               <Card.Body className="p-4">
                 <h4 className="fw-bold mb-3">Your Stats</h4>
-                <Row className="text-center">
+                <Row className="text-center ride-stats">
                   {[
                     { value: profile.points, label: 'Points' },
                     { value: rides.length, label: 'Rides Posted' },
                     { value: rides.filter((ride) => ride.status === 'OPEN' || ride.status === 'FULL').length, label: 'Active Rides' },
                   ].map((stat) => (
                     <Col key={stat.label} xs={4}>
-                      <h2 className="fw-bold" style={{ color: '#bf5b20' }}>{stat.value}</h2>
+                      <h2 className="fw-bold">{stat.value}</h2>
                       <span>{stat.label}</span>
                     </Col>
                   ))}
@@ -218,16 +224,16 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                 <h4 className="fw-bold mb-3">Your Posted Rides</h4>
                 {rides.length === 0 && <p>No rides posted yet.</p>}
                 {rides.map((ride) => (
-                  <Card key={ride.id} className="mb-3">
+                  <Card key={ride.id} className="mb-3 ride-departure">
                     <Card.Body>
-                      <div className="d-flex justify-content-between align-items-start gap-2">
+                      <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
                         <div>
-                          <h5 className="fw-bold">{ride.from} → {ride.to}</h5>
-                          <p className="text-muted mb-2">
+                          <p className="ride-departure-time mb-2">
                             {new Date(ride.departureTime).toLocaleString('en-US', {
                               timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short',
                             })}
                           </p>
+                          <h5 className="fw-bold">{ride.from} → {ride.to}</h5>
                         </div>
                         <Badge bg={ride.status === 'CANCELLED' ? 'secondary' : 'success'}>
                           {ride.status}
@@ -247,7 +253,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                                   </Badge>
                                 </div>
                                 {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
-                                  <div className="d-flex gap-2 mt-2">
+                                  <div className="d-flex flex-wrap gap-2 mt-2">
                                     <Button
                                       size="sm"
                                       variant="success"
