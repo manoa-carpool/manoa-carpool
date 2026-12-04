@@ -16,6 +16,7 @@ async function assertSignedInAs(email: string): Promise<void> {
  * Rules for requestSeat:
  * - the ride must be OPEN and in the future, and must still have a seat left
  * - a driver can't request their own ride
+ * - an existing PENDING or ACCEPTED request is rejected
  * - asking again after cancelling reopens the same request (one row per rider per ride)
  *
  * Rules for cancelRequest:
@@ -47,7 +48,7 @@ export async function requestSeat(rideId: number, riderEmail: string): Promise<n
 
   const existing = await prisma.rideRequest.findUnique({ where: { rideId_riderId: { rideId, riderId: rider.id } } });
   if (existing && (existing.status === RequestStatus.PENDING || existing.status === RequestStatus.ACCEPTED)) {
-    return existing.id;
+    throw new Error('You already requested a seat on this ride.');
   }
   if (existing?.status === RequestStatus.DECLINED) throw new Error('The driver already declined this request.');
   const request = existing
