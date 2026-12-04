@@ -1,10 +1,11 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import Link from 'next/link';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet';
 import type { LatLngTuple } from 'leaflet';
 import { divIcon } from 'leaflet';
-import { demoRides } from '@/app/rides/demoRides';
+import type { DemoRide } from '@/app/rides/demoRides';
 import styles from './HomeActivityMap.module.css';
 import 'leaflet/dist/leaflet.css';
 
@@ -43,15 +44,17 @@ const areas: Area[] = [
 ];
 
 const areaByName = new Map(areas.map((area) => [area.name, area]));
+// area names from src/lib/areas.ts that are spelled differently (or merged into a nearby bubble) on this map
 const rideAreaNames: Record<string, string> = {
   Kaneohe: 'Kāneʻohe',
   'Ewa Beach': 'ʻEwa Beach',
+  'Hawaii Kai': 'Hawaiʻi Kai',
+  Wahiawa: 'Wahiawā',
+  'Ala Moana': 'Ala Moana Center',
+  Makiki: 'Honolulu',
+  Kalihi: 'Honolulu',
+  'McCully-Mōʻiliʻili': 'Honolulu',
 };
-const rides = demoRides.flatMap((ride) => {
-  const from = areaByName.get(rideAreaNames[ride.from] ?? ride.from);
-  const to = areaByName.get(rideAreaNames[ride.to] ?? ride.to);
-  return from && to ? [{ ride, from, to }] : [];
-});
 
 type RouteGroup = {
   from: Area;
@@ -59,42 +62,52 @@ type RouteGroup = {
   rideIndexes: number[];
 };
 
-const routeGroupsByKey = new Map<string, RouteGroup>();
-const rideIndexesByOrigin = new Map<string, number[]>();
-rides.forEach(({ from, to }, index) => {
-  const routeKey = `${from.name} → ${to.name}`;
-  const group = routeGroupsByKey.get(routeKey);
-  if (group) group.rideIndexes.push(index);
-  else routeGroupsByKey.set(routeKey, { from, to, rideIndexes: [index] });
+// Map data for the live rides: routes between areas, car icons and colors (Samuel's map, now fed real rides, #173)
+function buildMapData(liveRides: DemoRide[]) {
+  const rides = liveRides.flatMap((ride) => {
+    const from = areaByName.get(rideAreaNames[ride.from] ?? ride.from);
+    const to = areaByName.get(rideAreaNames[ride.to] ?? ride.to);
+    return from && to ? [{ ride, from, to }] : [];
+  });
 
-  const originIndexes = rideIndexesByOrigin.get(from.name) ?? [];
-  originIndexes.push(index);
-  rideIndexesByOrigin.set(from.name, originIndexes);
-});
-const routeGroups = Array.from(routeGroupsByKey.values());
-const rideOffsets = new Array<number>(rides.length).fill(0);
-const originGroups = Array.from(rideIndexesByOrigin.values());
-originGroups.forEach((rideIndexes, groupIndex) => {
-  rideIndexes.forEach((rideIndex, indexInGroup) => {
-    rideOffsets[rideIndex] = (groupIndex / originGroups.length + indexInGroup / rideIndexes.length) % 1;
+  const routeGroupsByKey = new Map<string, RouteGroup>();
+  const rideIndexesByOrigin = new Map<string, number[]>();
+  rides.forEach(({ from, to }, index) => {
+    const routeKey = `${from.name} → ${to.name}`;
+    const group = routeGroupsByKey.get(routeKey);
+    if (group) group.rideIndexes.push(index);
+    else routeGroupsByKey.set(routeKey, { from, to, rideIndexes: [index] });
+
+    const originIndexes = rideIndexesByOrigin.get(from.name) ?? [];
+    originIndexes.push(index);
+    rideIndexesByOrigin.set(from.name, originIndexes);
   });
-});
-const rideColors = rides.map((_, index) => `hsl(${Math.round(index * 360 / rides.length)} 68% 38%)`);
-const rideIcons = rides.map(({ from, to }, index) => {
-  const angle = Math.atan2(-(to.position[0] - from.position[0]), to.position[1] - from.position[1]) * 180 / Math.PI;
-  return divIcon({
-    className: styles.carIcon,
-    html: `<span class="${styles.carBadge}" style="--ride-color:${rideColors[index]}"><span>🚗</span><span class="${styles.directionArrow}" style="transform:rotate(${angle}deg)" aria-hidden="true">➤</span></span>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
+  const routeGroups = Array.from(routeGroupsByKey.values());
+  const rideOffsets = new Array<number>(rides.length).fill(0);
+  const originGroups = Array.from(rideIndexesByOrigin.values());
+  originGroups.forEach((rideIndexes, groupIndex) => {
+    rideIndexes.forEach((rideIndex, indexInGroup) => {
+      rideOffsets[rideIndex] = (groupIndex / originGroups.length + indexInGroup / rideIndexes.length) % 1;
+    });
   });
-});
-const routeCountIcons = routeGroups.map((group) => divIcon({
-  className: styles.routeCountIcon,
-  html: `<span class="${styles.routeCountBadge}">${group.rideIndexes.length}</span>`,
-  iconSize: [26, 26],
-  iconAnchor: [13, 13],
-}));
+  const rideColors = rides.map((_, index) => `hsl(${Math.round(index * 360 / rides.length)} 68% 38%)`);
+  const rideIcons = rides.map(({ from, to }, index) => {
+    const angle = Math.atan2(-(to.position[0] - from.position[0]), to.position[1] - from.position[1]) * 180 / Math.PI;
+    return divIcon({
+      className: styles.carIcon,
+      html: `<span class="${styles.carBadge}" style="--ride-color:${rideColors[index]}"><span>🚗</span><span class="${styles.directionArrow}" style="transform:rotate(${angle}deg)" aria-hidden="true">➤</span></span>`,
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+    });
+  });
+  const routeCountIcons = routeGroups.map((group) => divIcon({
+    className: styles.routeCountIcon,
+    html: `<span class="${styles.routeCountBadge}">${group.rideIndexes.length}</span>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  }));
+  return { rides, routeGroups, rideOffsets, rideColors, rideIcons, routeCountIcons };
+}
 
 const travelFraction = 0.88;
 
@@ -116,8 +129,11 @@ function SetInitialMapView() {
   return null;
 }
 
-export default function HomeActivityMap() {
+export default function HomeActivityMap({ rides: liveRides }: { rides: DemoRide[] }) {
   const [progress, setProgress] = useState(0);
+  const {
+    rides, routeGroups, rideOffsets, rideColors, rideIcons, routeCountIcons,
+  } = useMemo(() => buildMapData(liveRides), [liveRides]);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -127,15 +143,23 @@ export default function HomeActivityMap() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const destinationCounts = rides.reduce((counts, { to }) => {
-    counts.set(to.name, (counts.get(to.name) ?? 0) + 1);
-    return counts;
-  }, new Map<string, number>());
+  // what each area bubble shows when tapped: rides leaving, rides arriving, and open seats there
+  const activity = new Map<string, { leaving: number; arriving: number; seats: number; search: string }>();
+  rides.forEach(({ ride, from, to }) => {
+    const start = activity.get(from.name) ?? { leaving: 0, arriving: 0, seats: 0, search: ride.from };
+    start.leaving += 1;
+    start.seats += ride.seats;
+    activity.set(from.name, start);
+    const end = activity.get(to.name) ?? { leaving: 0, arriving: 0, seats: 0, search: ride.to };
+    end.arriving += 1;
+    activity.set(to.name, end);
+  });
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   return (
     <div className={styles.mapSection}>
       <p className={styles.mapDescription}>
-        {rides.length} sample rides shown—not live users. Cars travel between approximate community centers, never exact addresses.
+        {plural(rides.length, 'open ride')} right now. Tap an area to see what is leaving from it. Cars travel between area centers, never exact addresses.
       </p>
       <MapContainer
         className={styles.map}
@@ -143,31 +167,48 @@ export default function HomeActivityMap() {
         zoom={11.5}
         zoomSnap={0.5}
         scrollWheelZoom={false}
-        aria-label="Demo carpool activity map of Oʻahu"
+        aria-label="Live carpool activity map of Oʻahu"
       >
         <SetInitialMapView />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        {areas.map((area) => (
-          <CircleMarker
-            key={area.name}
-            center={area.position}
-            radius={area.name === 'UH Mānoa' ? 7 : 4}
-            pathOptions={{
-              color: area.name === 'UH Mānoa' ? '#fff' : '#397754',
-              fillColor: area.name === 'UH Mānoa' ? '#07543a' : '#71b78a',
-              fillOpacity: 1,
-              weight: 2,
-            }}
-          >
-            <Tooltip direction="top">
-              {area.name}{destinationCounts.has(area.name) ? ` · ${destinationCounts.get(area.name)} demo ${destinationCounts.get(area.name) === 1 ? 'ride' : 'rides'}` : ''}
-              {area.name === 'UH Mānoa' ? ' · campus' : ''}
-            </Tooltip>
-          </CircleMarker>
-        ))}
+        {areas.map((area) => {
+          const here = activity.get(area.name);
+          const busy = here ? here.leaving + here.arriving : 0;
+          const campus = area.name === 'UH Mānoa';
+          return (
+            <CircleMarker
+              key={area.name}
+              center={area.position}
+              radius={(campus ? 7 : 4) + Math.min(busy, 6)}
+              pathOptions={{
+                color: campus ? '#fff' : '#397754',
+                fillColor: campus ? '#07543a' : '#71b78a',
+                fillOpacity: busy ? 1 : 0.6,
+                weight: 2,
+              }}
+            >
+              <Tooltip direction="top">
+                {area.name}{busy ? ` · ${plural(busy, 'ride')}` : ''}{campus ? ' · campus' : ''}
+              </Tooltip>
+              <Popup>
+                <strong>{area.name}</strong>
+                <br />
+                {plural(here?.leaving ?? 0, 'ride')} leaving · {here?.arriving ?? 0} arriving
+                <br />
+                {plural(here?.seats ?? 0, 'open seat')} from here
+                {here && here.leaving > 0 && (
+                  <>
+                    <br />
+                    <Link href={`/rides?from=${encodeURIComponent(here.search)}`}>See rides from here →</Link>
+                  </>
+                )}
+              </Popup>
+            </CircleMarker>
+          );
+        })}
         {routeGroups.map(({ from, to, rideIndexes }, groupIndex) => (
           <Fragment key={`${from.name}-${to.name}`}>
             <Polyline
@@ -182,10 +223,10 @@ export default function HomeActivityMap() {
               <Marker
                 position={interpolate(from.position, to.position, 0.5)}
                 icon={routeCountIcons[groupIndex]}
-                title={`${rideIndexes.length} sample rides share this route`}
-                alt={`${rideIndexes.length} sample rides share the route from ${from.name} to ${to.name}`}
+                title={`${rideIndexes.length} rides share this route`}
+                alt={`${rideIndexes.length} rides share the route from ${from.name} to ${to.name}`}
               >
-                <Tooltip>{rideIndexes.length} sample rides on this route</Tooltip>
+                <Tooltip>{rideIndexes.length} rides on this route</Tooltip>
               </Marker>
             )}
           </Fragment>
@@ -202,15 +243,15 @@ export default function HomeActivityMap() {
                 <Marker
                   position={position}
                   icon={rideIcons[index]}
-                  title={`Demo car traveling from ${from.name} to ${to.name}`}
-                  alt={`Demo car from ${from.name} to ${to.name}`}
+                  title={`Car traveling from ${from.name} to ${to.name}`}
+                  alt={`Car from ${from.name} to ${to.name}`}
                 />
               )}
             </Fragment>
           );
         })}
       </MapContainer>
-      <div className={styles.routeList} aria-label="Demo ride directions">
+      <div className={styles.routeList} aria-label="Ride directions">
         {rides.map(({ from, to }, index) => (
           <div className={styles.routeItem} key={`${from.name}-${to.name}-${index}`}>
             <i className={styles.routeColor} style={{ backgroundColor: rideColors[index] }} />

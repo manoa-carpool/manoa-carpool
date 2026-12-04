@@ -26,11 +26,14 @@ test('a rider can filter available rides by location', async ({ page }) => {
   await findRidePage.goto();
   await findRidePage.isDisplayed();
 
+  // open rides from the seed data (config/settings.development.json): Kai drives Kapolei -> UH Mānoa
   const rides = findRidePage.rideListings();
-  await expect(rides.filter({ hasText: 'EwaEmma' })).toBeVisible();
-  await findRidePage.search('UH Mānoa', 'Ala Moana');
-  await expect(rides).toHaveCount(1);
-  await expect(rides).toContainText('Ala Moana Center');
+  await expect(rides.filter({ hasText: 'Kai S.' })).toBeVisible();
+  // filter through the URL (the same link the home map bubbles use), so the result doesn't depend on typing speed.
+  // Other tests post rides too, so check that every result matches instead of an exact count.
+  await findRidePage.page.goto('/rides?from=Kapolei&to=UH');
+  await expect(rides.filter({ hasNotText: 'Kapolei' })).toHaveCount(0);
+  await expect(rides.filter({ hasText: 'Kai S.' })).toBeVisible();
 });
 
 test('a new user can sign up, change their password, and sign in with it', async ({ page, browser }) => {

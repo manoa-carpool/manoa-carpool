@@ -42,11 +42,23 @@ npm run dev
 
 Open http://localhost:3000 and sign in as `john@foo.com` (user) or `admin@foo.com` (admin), both with password `changeme`. These are sample accounts for local development only.
 
-## Check your work before merging
+## Testing
 
-```
+Run these commands after migrating and seeding your local database.
+
+```sh
+npx playwright install
 npm run lint
+npm run lint:tests
+npm run build
 npm run playwright
 ```
+
+Install the Playwright browsers once, then rerun the other commands as needed.
+Playwright starts the built app on port 3000 by default and runs the tests in
+Chromium, Firefox, and WebKit. To use a different port, set
+`PLAYWRIGHT_TEST_BASE_URL` and `AUTH_URL` to the same URL before running the tests.
+The Page Object Model lives in `tests/pages/`, and `tests/availability.spec.ts`
+checks that each page loads with the appropriate account.
 
 ESLint must pass before you merge into `main`. The `ci-manoa-carpool` GitHub Action runs ESLint, a build, and the Playwright tests on every push to `main` and to `issue-*` branches.

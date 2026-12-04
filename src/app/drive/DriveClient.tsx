@@ -86,7 +86,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const handleResponse = async (requestId: number, status: 'ACCEPTED' | 'DECLINED') => {
     setResponding(requestId);
     try {
-      await respondToRequest(requestId, driverEmail, status);
+      await respondToRequest(requestId, driverEmail, status === 'ACCEPTED');
       router.refresh();
     } catch (error) {
       await Swal.fire({
@@ -236,37 +236,41 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                       {ride.notes && <p className="mb-2">{ride.notes}</p>}
                       <p className="text-muted mb-2">Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}</p>
                       <p className="text-muted mb-2">Seat requests: {ride.requestCount}</p>
-                      {ride.requests.map((request) => (
-                        <div key={request.id} className="border rounded p-2 mb-2">
-                          <div className="d-flex justify-content-between align-items-center gap-2">
-                            <strong>{request.riderName}</strong>
-                            <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
-                              {request.status}
-                            </Badge>
-                          </div>
-                          {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
-                            <div className="d-flex gap-2 mt-2">
-                              <Button
-                                size="sm"
-                                variant="success"
-                                disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
-                                  || ride.acceptedCount >= ride.seats}
-                                onClick={() => handleResponse(request.id, 'ACCEPTED')}
-                              >
-                                Accept
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline-danger"
-                                disabled={responding !== null || cancelling !== null}
-                                onClick={() => handleResponse(request.id, 'DECLINED')}
-                              >
-                                Decline
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                      {ride.requests.length > 0 && (
+                        <ul className="list-unstyled mb-3" aria-label="Seat requests">
+                          {ride.requests.map((request) => (
+                              <li key={request.id} data-testid="seat-request" className="border rounded p-2 mb-2">
+                                <div className="d-flex justify-content-between align-items-center gap-2">
+                                  <strong>{request.riderName}</strong>
+                                  <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
+                                    {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
+                                  </Badge>
+                                </div>
+                                {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
+                                  <div className="d-flex gap-2 mt-2">
+                                    <Button
+                                      size="sm"
+                                      variant="success"
+                                      disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
+                                        || ride.acceptedCount >= ride.seats}
+                                      onClick={() => handleResponse(request.id, 'ACCEPTED')}
+                                    >
+                                      Accept
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline-danger"
+                                      disabled={responding !== null || cancelling !== null}
+                                      onClick={() => handleResponse(request.id, 'DECLINED')}
+                                    >
+                                      Decline
+                                    </Button>
+                                  </div>
+                                )}
+                              </li>
+                          ))}
+                        </ul>
+                      )}
                       {(ride.status === 'OPEN' || ride.status === 'FULL') && (
                         <Button
                           variant="outline-danger"

@@ -1,0 +1,50 @@
+import { RequestStatus, RideStatus } from '@prisma/client';
+import type { DemoRide } from '@/app/rides/demoRides';
+import { getArea } from './areas';
+import { prisma } from './prisma';
+
+const HST = 'Pacific/Honolulu';
+const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: HST });
+
+/** "Today", "Tomorrow", or "Thu, Dec 3", in Hawaii time. */
+export function rideDay(departure: Date): string {
+  const now = new Date();
+  if (dayKey(departure) === dayKey(now)) return 'Today';
+  if (dayKey(departure) === dayKey(new Date(now.getTime() + 24 * 60 * 60 * 1000))) return 'Tomorrow';
+  return departure.toLocaleDateString('en-US', { timeZone: HST, weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+/** "7:15 AM", in Hawaii time. */
+export function rideTime(departure: Date): string {
+  return departure.toLocaleTimeString('en-US', { timeZone: HST, hour: 'numeric', minute: '2-digit' });
+}
+
+export const areaLabel = (id: string) => getArea(id)?.name ?? id;
+
+/** Open, upcoming rides with seats left, soonest first, in the shape the ride rows use (#157). */
+export async function getOpenRides(): Promise<DemoRide[]> {
+  const rides = await prisma.ride.findMany({
+    where: { status: RideStatus.OPEN, departureTime: { gt: new Date() } },
+    orderBy: { departureTime: 'asc' },
+    include: {
+      driver: { select: { firstName: true, lastName: true, carDescription: true } },
+      requests: { where: { status: RequestStatus.ACCEPTED }, select: { id: true } },
+    },
+  });
+  return rides
+    .map((ride) => ({
+      id: ride.id,
+      driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+      from: areaLabel(ride.origin),
+      to: areaLabel(ride.destination),
+      day: rideDay(ride.departureTime),
+      time: rideTime(ride.departureTime),
+      seats: ride.seats - ride.requests.length,
+      verified: true,
+      pickup: areaLabel(ride.origin),
+      car: ride.driver.carDescription || 'Not listed',
+      arrive: '—',
+      note: ride.notes || undefined,
+    }))
+    .filter((ride) => ride.seats > 0);
+}

@@ -7,8 +7,6 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Base configuration
-const BASE_URL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 const SESSION_STORAGE_PATH = path.join(__dirname, 'playwright-auth-sessions');
 
 // Ensure session directory exists
@@ -38,7 +36,7 @@ async function authenticateWithUI(
       await page.context().addCookies(sessionData.cookies);
 
       // Navigate to homepage to verify session
-      await page.goto(BASE_URL);
+      await page.goto('/');
 
       // Signed in means the navbar shows the user's email as the account menu button.
       // isVisible() doesn't wait, so wait for the button and treat a timeout as "signed out".
@@ -62,7 +60,7 @@ async function authenticateWithUI(
     console.log(`→ Authenticating ${email} via UI...`);
 
     // Navigate to login page
-    await page.goto(`${BASE_URL}/auth/signin`);
+    await page.goto('/auth/signin');
 
     // fill() and click() wait for the elements themselves, so no extra waits or retries.
     await page.locator('input[name="email"]').fill(email);
@@ -90,9 +88,9 @@ async function authenticateWithUI(
 
 // Create custom test with authenticated fixtures
 export const test = base.extend<AuthFixtures>({
-  getUserPage: async ({ browser }, fixtureCallback) => {
+  getUserPage: async ({ browser, baseURL }, fixtureCallback) => {
     const createUserPage = async (email: string, password: string) => {
-      const context = await browser.newContext();
+      const context = await browser.newContext({ baseURL });
       const page = await context.newPage();
 
       await authenticateWithUI(page, email, password, `session-${email}`);

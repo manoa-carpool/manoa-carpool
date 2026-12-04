@@ -5,70 +5,263 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from './prisma';
 
-/*
- * Rider-side seat request actions (issue #112 owns this file; requestSeat and seatsLeft come from it).
- * Added here by #124 so My Rides can cancel a request; when #112 merges, keep its version of cancelRequest.
- *
- * Rules for cancelRequest:
- * - the request must exist
- * - only the rider who made the request can cancel it
- * - only a PENDING or ACCEPTED request can be cancelled; cancelling an already CANCELLED request does nothing
- */
+async function assertSignedInAs(email: string): Promise<void> {
+  const session = await auth();
 
-/** Cancels the rider's own seat request by setting its status to CANCELLED. */
-export async function cancelRequest(requestId: number, riderEmail: string): Promise<void> {
-  const request = await prisma.rideRequest.findUnique({
-    where: { id: requestId },
-    include: { rider: { select: { email: true } } },
-  });
-  if (!request) throw new Error('That seat request does not exist.');
-  if (request.rider.email !== riderEmail) throw new Error('You can only cancel your own seat requests.');
-  if (request.status === RequestStatus.CANCELLED) return;
-  if (request.status === RequestStatus.DECLINED) throw new Error('The driver already declined this request.');
-  await prisma.rideRequest.update({
-    where: { id: requestId },
-    data: { status: RequestStatus.CANCELLED },
-  });
+  if (!session?.user?.email || session.user.email !== email) {
+    throw new Error('Please sign in again.');
+  }
 }
 
-/** Accept or decline a pending request belonging to the signed-in driver's ride. */
-export async function respondToRequest(
+/** Seats remaining on a ride. */
+export async function seatsLeft(rideId: number): Promise<number> {
+  const ride = await prisma.ride.findUnique({
+    where: { id: rideId },
+    select: { seats: true },
+  });
+
+  if (!ride) return 0;
+
+  const accepted = await prisma.rideRequest.count({
+    where: {
+      rideId,
+      status: RequestStatus.ACCEPTED,
+    },
+  });
+
+  return Math.max(ride.seats - accepted, 0);
+}
+
+/** Request a seat on a ride. */
+export async function requestSeat(
+  rideId: number,
+  riderEmail: string,
+): Promise<number> {
+  await assertSignedInAs(riderEmail);
+
+  const rider = await prisma.user.findUnique({
+    where: { email: riderEmail },
+    select: { id: true },
+  });
+
+  if (!rider) throw new Error('Sign in to request a seat.');
+
+  const ride = await prisma.ride.findUnique({
+    where: { id: rideId },
+  });
+
+  if (!ride) throw new Error('That ride does not exist.');
+
+  if (ride.driverId === rider.id) {
+    throw new Error('You can\'t request a seat on your own ride.');
+  }
+
+  if (
+    ride.status !== RideStatus.OPEN
+    || ride.departureTime <= new Date()
+  ) {
+    throw new Error('This ride is no longer taking requests.');
+  }
+
+  if (await seatsLeft(rideId) < 1) {
+    throw new Error('This ride is full.');
+  }
+
+  const existing = await prisma.rideRequest.findUnique({
+    where: {
+      rideId_riderId: {
+        rideId,
+        riderId: rider.id,
+      },
+    },
+  });
+
+  if (
+    existing
+    && (
+      existing.status === RequestStatus.PENDING
+      || existing.status === RequestStatus.ACCEPTED
+    )
+  ) {
+    return existing.id;
+  }
+
+  if (existing?.status === RequestStatus.DECLINED) {
+    throw new Error('The driver already declined this request.');
+  }
+
+  const request = existing
+    ? await prisma.rideRequest.update({
+      where: { id: existing.id },
+      data: { status: RequestStatus.PENDING },
+    })
+    : await prisma.rideRequest.create({
+      data: { rideId, riderId: rider.id },
+    });
+
+  revalidatePath('/drive');
+  revalidatePath('/my-rides');
+  revalidatePath('/rides');
+
+  return request.id;
+}
+
+/** Cancel a rider's own seat request. */
+export async function cancelRequest(
   requestId: number,
-  driverEmail: string,
-  status: 'ACCEPTED' | 'DECLINED',
+  riderEmail: string,
 ): Promise<void> {
-  const session = await auth();
-  const email = session?.user?.email;
-  if (!email || email !== driverEmail) throw new Error('You must be signed in as the driver.');
-  if (status !== 'ACCEPTED' && status !== 'DECLINED') throw new Error('Invalid response.');
-  if (!Number.isInteger(requestId) || requestId < 1) throw new Error('Invalid request ID.');
+  await assertSignedInAs(riderEmail);
 
   await prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.findUnique({
       where: { id: requestId },
-      include: { ride: { include: { driver: { select: { email: true } } } } },
+      include: {
+        rider: { select: { email: true } },
+        ride: true,
+      },
     });
-    if (!request || request.ride.driver.email !== email) throw new Error('Request not found.');
-    if (request.status !== RequestStatus.PENDING) throw new Error('Request is no longer pending.');
+
+    if (!request) {
+      throw new Error('That seat request does not exist.');
+    }
+
+    if (request.rider.email !== riderEmail) {
+      throw new Error('You can only cancel your own seat requests.');
+    }
+
+    if (request.status === RequestStatus.CANCELLED) return;
+
+    if (request.status === RequestStatus.DECLINED) {
+      throw new Error('The driver already declined this request.');
+    }
+
+    await tx.rideRequest.update({
+      where: { id: requestId },
+      data: { status: RequestStatus.CANCELLED },
+    });
+
+    // Reopen a full ride when an accepted rider cancels.
+    if (
+      request.status === RequestStatus.ACCEPTED
+      && request.ride.status === RideStatus.FULL
+      && request.ride.departureTime > new Date()
+    ) {
+      const accepted = await tx.rideRequest.count({
+        where: {
+          rideId: request.rideId,
+          status: RequestStatus.ACCEPTED,
+        },
+      });
+
+      if (accepted < request.ride.seats) {
+        await tx.ride.update({
+          where: { id: request.rideId },
+          data: { status: RideStatus.OPEN },
+        });
+      }
+    }
+  }, {
+    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+  });
+
+  revalidatePath('/drive');
+  revalidatePath('/my-rides');
+  revalidatePath('/rides');
+}
+
+/** Accept or decline a pending seat request. */
+export async function respondToRequest(
+  requestId: number,
+  driverEmail: string,
+  accept: boolean,
+): Promise<void> {
+  await assertSignedInAs(driverEmail);
+
+  if (!Number.isInteger(requestId) || requestId < 1) {
+    throw new Error('Invalid request ID.');
+  }
+
+  if (typeof accept !== 'boolean') {
+    throw new Error('Invalid response.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const request = await tx.rideRequest.findUnique({
+      where: { id: requestId },
+      include: {
+        ride: {
+          include: {
+            driver: { select: { email: true } },
+          },
+        },
+      },
+    });
+
+    if (!request) {
+      throw new Error('That seat request does not exist.');
+    }
+
+    if (request.ride.driver.email !== driverEmail) {
+      throw new Error('Only the driver can answer this request.');
+    }
+
+    if (request.status !== RequestStatus.PENDING) {
+      throw new Error('This request is no longer pending.');
+    }
+
     const { ride } = request;
-    if (ride.status !== RideStatus.OPEN && ride.status !== RideStatus.FULL) {
+
+    if (
+      ride.status !== RideStatus.OPEN
+      && ride.status !== RideStatus.FULL
+    ) {
       throw new Error('This ride is no longer active.');
     }
 
-    if (status === 'ACCEPTED') {
-      const accepted = await tx.rideRequest.count({
-        where: { rideId: ride.id, status: RequestStatus.ACCEPTED },
+    if (!accept) {
+      await tx.rideRequest.update({
+        where: { id: requestId },
+        data: { status: RequestStatus.DECLINED },
       });
-      if (ride.status !== RideStatus.OPEN || accepted >= ride.seats) {
-        throw new Error('No seats are available.');
-      }
-      await tx.ride.update({
-        where: { id: ride.id },
-        data: { status: accepted + 1 >= ride.seats ? RideStatus.FULL : RideStatus.OPEN },
-      });
+
+      return;
     }
-    await tx.rideRequest.update({ where: { id: requestId }, data: { status } });
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+    if (ride.departureTime <= new Date()) {
+      throw new Error('This ride has already departed.');
+    }
+
+    const accepted = await tx.rideRequest.count({
+      where: {
+        rideId: ride.id,
+        status: RequestStatus.ACCEPTED,
+      },
+    });
+
+    if (
+      ride.status !== RideStatus.OPEN
+      || accepted >= ride.seats
+    ) {
+      throw new Error('No seats are available.');
+    }
+
+    await tx.rideRequest.update({
+      where: { id: requestId },
+      data: { status: RequestStatus.ACCEPTED },
+    });
+
+    await tx.ride.update({
+      where: { id: ride.id },
+      data: {
+        status: accepted + 1 >= ride.seats
+          ? RideStatus.FULL
+          : RideStatus.OPEN,
+      },
+    });
+  }, {
+    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+  });
 
   revalidatePath('/drive');
   revalidatePath('/my-rides');

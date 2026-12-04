@@ -9,6 +9,10 @@ import { prisma } from './prisma';
  */
 export async function createUser(credentials: { email: string; password: string }) {
   // console.log(`createUser data: ${JSON.stringify(credentials, null, 2)}`);
+  // UH students only (#111): real sign-ups must use a @hawaii.edu email
+  if (!/^[^@\s]+@hawaii\.edu$/i.test(credentials.email.trim())) {
+    throw new Error('Please sign up with your @hawaii.edu email.');
+  }
   const password = await hash(credentials.password, 10);
   await prisma.user.create({
     data: {
