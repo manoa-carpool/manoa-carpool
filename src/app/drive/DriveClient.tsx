@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm } from 'react-hook-form';
 import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
@@ -20,7 +21,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
-  requests: { id: number; status: string; rider: string }[];
+  requests: { id: number; status: string; riderName: string }[];
 };
 
 type DriveClientProps = {
@@ -29,9 +30,17 @@ type DriveClientProps = {
   rides: PostedRide[];
 };
 
-const green = '#024731';
+const green = '#103C30';
+
+const rideAlert = Swal.mixin({
+  confirmButtonColor: green,
+  showClass: { popup: 'ride-feedback-in' },
+  hideClass: { popup: 'ride-feedback-out' },
+});
 
 const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
+  const router = useRouter();
+  const [responding, setResponding] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<number | null>(null);
   const {
     register,
@@ -45,10 +54,10 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const postRide = async (values: RideFormValues) => {
     try {
       await createRide({ ...values, driverEmail });
-      await Swal.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
-      window.location.reload();
+      await rideAlert.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
+      router.refresh();
     } catch (error) {
-      await Swal.fire({
+      await rideAlert.fire({
         icon: 'error',
         title: 'Could not post ride',
         text: error instanceof Error ? error.message : 'Please try again.',
@@ -56,26 +65,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     }
   };
 
-  const [answering, setAnswering] = useState<number | null>(null);
-
-  // Accept or decline a seat request (#113: the server re-counts seats so the car is never overbooked)
-  const handleAnswer = async (requestId: number, accept: boolean) => {
-    setAnswering(requestId);
-    try {
-      await respondToRequest(requestId, driverEmail, accept);
-      window.location.reload();
-    } catch (error) {
-      await Swal.fire({
-        icon: 'error',
-        title: accept ? 'Could not accept' : 'Could not decline',
-        text: error instanceof Error ? error.message : 'Please try again.',
-      });
-      setAnswering(null);
-    }
-  };
-
   const handleCancel = async (rideId: number) => {
-    const confirmation = await Swal.fire({
+    const confirmation = await rideAlert.fire({
       icon: 'warning',
       title: 'Cancel this ride?',
       showCancelButton: true,
@@ -85,10 +76,10 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     setCancelling(rideId);
     try {
       await cancelRide(rideId, driverEmail);
-      await Swal.fire({ icon: 'success', title: 'Ride cancelled' });
-      window.location.reload();
+      await rideAlert.fire({ icon: 'success', title: 'Ride cancelled' });
+      router.refresh();
     } catch (error) {
-      await Swal.fire({
+      await rideAlert.fire({
         icon: 'error',
         title: 'Could not cancel ride',
         text: error instanceof Error ? error.message : 'Please try again.',
@@ -98,8 +89,25 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     }
   };
 
+  const handleResponse = async (requestId: number, status: 'ACCEPTED' | 'DECLINED') => {
+    setResponding(requestId);
+    try {
+      await respondToRequest(requestId, driverEmail, status === 'ACCEPTED');
+      router.refresh();
+    } catch (error) {
+      await rideAlert.fire({
+        icon: 'error',
+        title: 'Could not respond to request',
+        text: error instanceof Error ? error.message : 'Please try again.',
+      });
+      router.refresh();
+    } finally {
+      setResponding(null);
+    }
+  };
+
   return (
-    <main style={{ background: '#f5f8f5', minHeight: '100vh' }}>
+    <main className="ride-ui-pass">
       <Container className="py-4">
         <h1 className="fw-bold mb-4">Drive</h1>
         <Card className="mb-4 shadow-sm">
@@ -196,14 +204,14 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
             <Card className="shadow-sm mb-4">
               <Card.Body className="p-4">
                 <h4 className="fw-bold mb-3">Your Stats</h4>
-                <Row className="text-center">
+                <Row className="text-center ride-stats">
                   {[
                     { value: profile.points, label: 'Points' },
                     { value: rides.length, label: 'Rides Posted' },
                     { value: rides.filter((ride) => ride.status === 'OPEN' || ride.status === 'FULL').length, label: 'Active Rides' },
                   ].map((stat) => (
                     <Col key={stat.label} xs={4}>
-                      <h2 className="fw-bold" style={{ color: '#bf5b20' }}>{stat.value}</h2>
+                      <h2 className="fw-bold">{stat.value}</h2>
                       <span>{stat.label}</span>
                     </Col>
                   ))}
@@ -216,57 +224,56 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                 <h4 className="fw-bold mb-3">Your Posted Rides</h4>
                 {rides.length === 0 && <p>No rides posted yet.</p>}
                 {rides.map((ride) => (
-                  <Card key={ride.id} className="mb-3">
+                  <Card key={ride.id} className="mb-3 ride-departure">
                     <Card.Body>
-                      <div className="d-flex justify-content-between align-items-start gap-2">
+                      <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
                         <div>
-                          <h5 className="fw-bold">{ride.from} → {ride.to}</h5>
-                          <p className="text-muted mb-2">
+                          <p className="ride-departure-time mb-2">
                             {new Date(ride.departureTime).toLocaleString('en-US', {
                               timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short',
                             })}
                           </p>
+                          <h5 className="fw-bold">{ride.from} → {ride.to}</h5>
                         </div>
                         <Badge bg={ride.status === 'CANCELLED' ? 'secondary' : 'success'}>
-                          {ride.status === 'CANCELLED' ? 'Cancelled' : `${ride.seats - ride.acceptedCount} open seats`}
+                          {ride.status}
                         </Badge>
                       </div>
                       {ride.notes && <p className="mb-2">{ride.notes}</p>}
-                      <p className="text-muted mb-2">Seat requests: {ride.requests.length}</p>
+                      <p className="text-muted mb-2">Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}</p>
+                      <p className="text-muted mb-2">Seat requests: {ride.requestCount}</p>
                       {ride.requests.length > 0 && (
                         <ul className="list-unstyled mb-3" aria-label="Seat requests">
                           {ride.requests.map((request) => (
-                            <li
-                              key={request.id}
-                              data-testid="seat-request"
-                              className="d-flex justify-content-between align-items-center gap-2 border-top py-2"
-                            >
-                              <span className="fw-semibold">{request.rider}</span>
-                              {request.status === 'PENDING' ? (
-                                <span className="d-flex gap-2">
-                                  <Button
-                                    size="sm"
-                                    disabled={answering === request.id}
-                                    style={{ backgroundColor: green, borderColor: green }}
-                                    onClick={() => handleAnswer(request.id, true)}
-                                  >
-                                    Accept
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline-secondary"
-                                    disabled={answering === request.id}
-                                    onClick={() => handleAnswer(request.id, false)}
-                                  >
-                                    Decline
-                                  </Button>
-                                </span>
-                              ) : (
-                                <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
-                                  {request.status === 'ACCEPTED' ? 'Accepted' : 'Declined'}
-                                </Badge>
-                              )}
-                            </li>
+                              <li key={request.id} data-testid="seat-request" className="border rounded p-2 mb-2">
+                                <div className="d-flex justify-content-between align-items-center gap-2">
+                                  <strong>{request.riderName}</strong>
+                                  <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
+                                    {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
+                                  </Badge>
+                                </div>
+                                {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
+                                  <div className="d-flex flex-wrap gap-2 mt-2">
+                                    <Button
+                                      size="sm"
+                                      variant="success"
+                                      disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
+                                        || ride.acceptedCount >= ride.seats}
+                                      onClick={() => handleResponse(request.id, 'ACCEPTED')}
+                                    >
+                                      Accept
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline-danger"
+                                      disabled={responding !== null || cancelling !== null}
+                                      onClick={() => handleResponse(request.id, 'DECLINED')}
+                                    >
+                                      Decline
+                                    </Button>
+                                  </div>
+                                )}
+                              </li>
                           ))}
                         </ul>
                       )}
@@ -274,7 +281,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                         <Button
                           variant="outline-danger"
                           size="sm"
-                          disabled={cancelling === ride.id}
+                          disabled={cancelling !== null || responding !== null}
                           onClick={() => handleCancel(ride.id)}
                         >
                           {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}

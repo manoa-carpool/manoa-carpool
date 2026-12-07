@@ -1,0 +1,129 @@
+Issue #,Summary of tasks,Estimate (mins),Coding Effort (mins),Non-Coding Effort (mins),Estimator,Implementors
+1,Create wireframes,15,0,0,CMDAwesome,"CMDAwesome, A-Mundanilkunathil"
+2,Design logo,10,1,5,CMDAwesome,CMDAwesome
+3,Create navigation bar,60,20.38,2,Samuel Mattis,smattis96734
+4,Build landing page,60,20.38,2,Samuel Mattis,smattis96734
+5,Research database options,30,0,30,Donald Sanchez,donaldsanchez11
+6,Create schema draft,15,0,15,Donald Sanchez,donaldsanchez11
+7,Write testing strategy,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+8,Write user stories,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+9,Build driver page,25.2,18,7.2,Donald Sanchez,donaldsanchez11
+10,Build passenger page,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+12,E56: Verify GitHub organization and submit project home page,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+18,E60: Deploy Manoa Carpool to Vercel,45,15,35,Aaron (A-Mundanilkunathil),A-Mundanilkunathil
+27,Final Project M1: Update project home page for review,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+28,Final Project M1: Transition project to M2,2,0,2,CMDAwesome,CMDAwesome
+29,Final Project M1: Submit project home page,5,Not yet recorded,Not yet recorded,CMDAwesome,smattis96734
+30,E55: Verify team contract signatures and public access,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,CMDAwesome
+31,"E57: Check M1 issues, assignments, and project workflows",Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+32,E58: Prepare team presentation and links,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+33,E57B: Configure M1 effort fields and record estimates,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+34,E57B: Track actual M1 coding and non-coding effort,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+36,E57B: Write and submit individual effort essays,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+37,E59: Deploy the template and post screenshots,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+38,E60: Deploy application and verify database access,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+39,E60: Post deployment evidence,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+40,E61: Set up personal Playwright template repository,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+41,E61: Write and submit List Stuff acceptance test,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+42,Final Project M2: Implement required deployed functionality,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+44,Final Project M2: Update documentation and submit,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+45,Final Project M3: Improve functionality and incorporate real data,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+46,Final Project M3: Gather UH community feedback,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+47,Final Project M3: Complete documentation and submit,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+48,Software Engineering Essay: Write and submit reflection,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+49,AI Essay: Write and publish personal reflection,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+50,AI Essay: Submit and post essay link,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+51,Final Exam: Update individual portfolio content,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+52,Final Exam: Check and submit portfolio,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+53,Ethics: Prepare foundations discussions,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+54,Ethics: Prepare case study discussions,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+83,E57B: Add issue and agent effort-tracking guidelines,10,0,5,CMDAwesome,CMDAwesome
+96,Set up the app from the Next.js template,30,30,15,Aaron Mundanilkunathil,A-Mundanilkunathil
+97,Build leaderboard page mockup,40,8,15,CMDAwesome,CMDAwesome
+98,Build My Rides / profile page mockup,20,40,5,Robert,CMDAwesome
+99,"Finalize the Prisma schema, migration, and seed data",90,40,15,Aaron (A-Mundanilkunathil),A-Mundanilkunathil
+100,Build Ride Details page mockup,150,90,60,Donald,donaldsanchez11
+101,Trial run 1: practice the IDPM workflow (Aaron),20,0,40,Aaron Mundanilkunathil,A-Mundanilkunathil
+102,Trial run 1: practice the IDPM workflow (Robert),10,0.33,14.67,Robert (CMDAwesome),CMDAwesome
+103,Trial run 1: practice the IDPM workflow (Donald),30,Not yet recorded,Not yet recorded,Donald Sanchez,donaldsanchez11
+104,Trial run 1: practice the IDPM workflow (Samuel),20,0,20,Sam,smattis96734
+105,Write the project plan and backend design,45,0,60,Aaron Mundanilkunathil,A-Mundanilkunathil
+107,Make effort tracking and branch-first merging required in the team instructions,20,5,25,Aaron Mundanilkunathil,A-Mundanilkunathil
+108,Remove the template Stuff files that came back with the issue-104 merge,15,10,15,Aaron Mundanilkunathil,A-Mundanilkunathil
+109,Block pasted templates and template leftovers in the branch check,20,5,5,Aaron Mundanilkunathil,A-Mundanilkunathil
+110,"Add the Oahu areas list for rides, filters, and the map",30,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+111,Only allow @hawaii.edu emails to sign up,45,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+112,Add the requestSeat and cancelRequest server actions,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+113,Add respondToRequest with the seat-limit transaction,75,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+114,Save rides from the Post a Ride form,180,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+115,Show the driver's rides and seat requests on the Drive page,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+116,Load Ride Details from the database and request a seat,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+117,Load open rides on Find a Ride with working filters,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+118,Add the profile page and edit form,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+119,Show open rides on a map on Find a Ride,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+120,Set up Playwright tests with the Page Object Model,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,CMDAwesome
+121,"Add Playwright form tests for posting a ride, requesting a seat, and editing a profile",Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,CMDAwesome
+122,Add the CI badge and test notes to the project home page,10,7,3,Codex (AI),CMDAwesome
+123,Show the real leaderboard from the database,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,CMDAwesome
+124,Show My Rides from the database,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,CMDAwesome
+125,Set AUTH_SECRET in Vercel and seed the live database,40.8,31.2,9.6,Donald,donaldsanchez11
+126,Pick a free Oahu address autocomplete API and pickup spots,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+127,Add an Oahu address autocomplete box for From and To,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+128,Write the Developer Guide and refresh the User Guide on the home page,5,0,10,CMDAwesome,CMDAwesome
+129,Research UI tools and set a design direction for Home and Find a Ride,10,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+130,Show my seat requests on Find a Ride with a cancel button,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+131,Apply the new UI style and smooth animations to Drive and Ride Details,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+132,Show who has joined a ride on Ride Details,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+133,Verify sign-ups with a one-time code sent to the @hawaii.edu email,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+134,Add confirmRide and the points algorithm,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+135,Check location before a ride can be marked complete,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+136,Match students by class schedule and home area,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+137,"M3 UI redesign pass: Home, Find a Ride, and Drive",Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+138,Security review of server actions before real users,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+139,Add anonymous ratings for drivers and riders,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+140,Add reports and the admin review page,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+141,Add M3 acceptance tests,120,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+142,Test whether STAR GPS calendar export gives class times and locations,60,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+143,"M3 UI redesign pass: My Rides, Leaderboard, Profile, and Admin",240,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+144,Add a weekly schedule editor to the profile,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+145,Notify riders when someone joins their ride,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,A-Mundanilkunathil
+146,Add semester prizes to the leaderboard,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+147,Load real ride data from volunteers,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+148,Show driver details on profiles and Ride Details,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,donaldsanchez11
+149,Make the home page a live map of upcoming rides,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+150,Add the confirm and rate flow to My Rides,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+151,Add profile details and privacy settings,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+152,Add the same-gender ride preference,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+153,Run the UH community feedback round (5+ users),Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,smattis96734
+154,"Team discussion: cancellations, no-shows, blocking, and other open questions",Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded,Not yet recorded
+155,Create Map of Current User Activity on Home Page,20,0,0,Samuel Mattis,smattis96734
+156,Remove fixed waits from the Playwright login helper and add landmines test lint,5,5,10,CMDAwesome,CMDAwesome
+157,"Connect seat requests and real rides to Find a Ride, Ride Details, and Drive",90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+158,Add a pickup code so drivers can confirm the rider,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+159,Add an admin stats page to track active users,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+160,Add a safety and privacy page and clean the live sample data,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+161,Make the app installable on iPhone and Android (PWA),90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,smattis96734
+162,Show rider and driver ratings where people decide,120,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+163,Add an area and dorm leaderboard,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,CMDAwesome
+164,Run the Playwright tests on iPhone and Android phones in CI,120,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+165,Let drivers rate their riders after a ride,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,donaldsanchez11
+166,Add class-time departure presets to Post a Ride,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,donaldsanchez11
+167,Add referral links that reward bringing friends,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+168,Make Drive and Ride Details work great on phones,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,donaldsanchez11
+169,Show a profile photo and UH verified badge on seat requests,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,smattis96734
+170,Add UH Mānoa campus pickup spots and Mānoa styling,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,smattis96734
+171,Plan and run the launch to reach 100 active UH users,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,smattis96734
+172,Add a bottom tab bar for phones,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,smattis96734
+173,Make the home map bubbles clickable with live ride totals,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+174,Email riders and drivers when a request or answer happens,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+175,"Let drivers post a recurring ride (every MWF, TTh, or weekdays)",90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+176,Show a suggested gas split on rides,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,smattis96734
+177,"Backend for profile details, photo upload, and semester prizes",90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,A-Mundanilkunathil
+178,Build the admin Reports and Ratings tabs,120,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+179,Add Repeat options to Post a Ride and show ride series on Drive,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,donaldsanchez11
+180,Add the notification bell and the invite link to the app,90,Not yet recorded,Not yet recorded,Aaron Mundanilkunathil,donaldsanchez11
+181,Add GitHub Actions workflow to sync issues to Discord Forum threads,5,25,5,CMDAwesome,CMDAwesome
+182,Add a self-updating Effort tracker issue (like the Contribution tracker),45,10,10,CMDAwesome,CMDAwesome
+183,E57B: Generate the effort report spreadsheet from issue and board data,60,Not yet recorded,Not yet recorded,CMDAwesome,CMDAwesome
+184,Tag Discord issue threads with the assignee's name,15,15,5,CMDAwesome,CMDAwesome
+185,Post a daily activity and effort summary to Discord,60,30,15,CMDAwesome,CMDAwesome
