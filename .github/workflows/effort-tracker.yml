@@ -1,0 +1,46 @@
+# rewrites the "Effort tracker" issue with per-person effort totals and missing E57B fields
+name: effort-tracker
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # every day at 8 AM Hawaii time
+  issues:
+    types: [edited, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: effort-tracker
+  cancel-in-progress: true
+
+jobs:
+  update:
+    if: ${{ github.event_name != 'issues' || (github.event.issue.title != 'Effort tracker' && github.event.issue.title != 'Contribution tracker') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Update the tracker issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+        run: node scripts/effort.mjs --update-issue >> "$GITHUB_STEP_SUMMARY"
+      - name: Generate the E57B effort report spreadsheet
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+        run: |
+          npm install --no-save exceljs
+          node scripts/effort-report.mjs
+      - name: Upload effort report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: effort-report
+          path: docs/effort/
