@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth';
 import { getLeaderboard, getLeaderboardViewerId, leaderboardPeriods, rankAreas } from '@/lib/points';
 import LeaderboardClient, { type LeaderboardRow } from './LeaderboardClient';
+import SemesterAwards from './SemesterAwards';
 
 // read from the database on every request, never at build time
 export const dynamic = 'force-dynamic';
@@ -22,14 +23,17 @@ const LeaderboardPage = async ({ searchParams }: { searchParams: Promise<{ tab?:
   const initialTab = params.tab === 'areas' ? 'areas' : 'drivers';
 
   return (
-    <LeaderboardClient
+    <>
+      <SemesterAwards />
+      <LeaderboardClient
       key={initialTab}
       rows={rows}
       areaRows={areaRows}
       periods={options}
       currentSemester={current.id}
       initialTab={initialTab}
-    />
+      />
+    </>
   );
 };
 
