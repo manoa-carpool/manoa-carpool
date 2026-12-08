@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
 import { AREAS } from '@/lib/areas';
@@ -32,6 +32,31 @@ type DriveClientProps = {
 
 const green = '#103C30';
 
+const classTimes = [
+  { label: 'Arrive by 8:30 for a 9:00 class', time: '08:30' },
+  { label: 'Arrive by 10:00', time: '10:00' },
+  { label: 'Leave after 3:00', time: '15:00' },
+  { label: 'Leave after 4:30', time: '16:30' },
+];
+
+const classDays = [
+  { label: 'Mon/Wed/Fri', days: [1, 3, 5] },
+  { label: 'Tue/Thu', days: [2, 4] },
+];
+
+// Hawaii is UTC-10 year-round. Use UTC methods on the shifted clock
+// so the next class day does not depend on the browser's time zone.
+const nextClassDeparture = (time: string, days: number[]) => {
+  const now = new Date();
+  const local = new Date(now.getTime() - 10 * 60 * 60 * 1000);
+  const [hour, minute] = time.split(':').map(Number);
+  local.setUTCHours(hour, minute, 0, 0);
+  while (!days.includes(local.getUTCDay()) || local.getTime() + 10 * 60 * 60 * 1000 <= now.getTime()) {
+    local.setUTCDate(local.getUTCDate() + 1);
+  }
+  return local.toISOString().slice(0, 16);
+};
+
 const rideAlert = Swal.mixin({
   confirmButtonColor: green,
   showClass: { popup: 'ride-feedback-in' },
@@ -42,14 +67,28 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const router = useRouter();
   const [responding, setResponding] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<number | null>(null);
+  const [dayPattern, setDayPattern] = useState(0);
+  const [presetTime, setPresetTime] = useState('08:30');
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RideFormValues>({
     resolver: yupResolver(RideSchema),
     defaultValues: { origin: '', destination: '', seats: 3, notes: '' },
   });
+
+  const applyPreset = (time: string, pattern: number) => {
+    setPresetTime(time);
+    setDayPattern(pattern);
+    setValue('departureTime', new Date(`${nextClassDeparture(time, classDays[pattern].days)}:00-10:00`), {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate: true,
+    });
+  };
 
   const postRide = async (values: RideFormValues) => {
     try {
@@ -158,12 +197,54 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideDepartureTime">
                     <Form.Label>Departure date and time</Form.Label>
-                    <Form.Control
-                      type="datetime-local"
-                      aria-invalid={!!errors.departureTime}
-                      isInvalid={!!errors.departureTime}
-                      {...register('departureTime', { valueAsDate: true })}
+                    <div className="mb-2">
+                      <div className="small text-muted mb-1">Class days</div>
+                      <div className="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Class days">
+                        {classDays.map((pattern, index) => (
+                          <Button
+                            key={pattern.label}
+                            type="button"
+                            size="sm"
+                            variant={dayPattern === index ? 'success' : 'outline-success'}
+                            aria-pressed={dayPattern === index}
+                            onClick={() => applyPreset(presetTime, index)}
+                          >
+                            {pattern.label}
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="d-flex flex-wrap gap-2" role="group" aria-label="Class-time presets">
+                        {classTimes.map((preset) => (
+                          <Button
+                            key={preset.time}
+                            type="button"
+                            size="sm"
+                            variant="outline-success"
+                            onClick={() => applyPreset(preset.time, dayPattern)}
+                          >
+                            {preset.label}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                    <Controller
+                      name="departureTime"
+                      control={control}
+                      render={({ field }) => (
+                        <Form.Control
+                          type="datetime-local"
+                          name={field.name}
+                          ref={field.ref}
+                          onBlur={field.onBlur}
+                          value={field.value instanceof Date && Number.isFinite(field.value.getTime())
+                            ? new Date(field.value.getTime() - 10 * 60 * 60 * 1000).toISOString().slice(0, 16) : ''}
+                          onChange={(event) => field.onChange(new Date(`${event.target.value}:00-10:00`))}
+                          aria-invalid={!!errors.departureTime}
+                          isInvalid={!!errors.departureTime}
+                        />
+                      )}
                     />
+                    <Form.Text>Hawaiʻi time. Adjust departure time for your travel needs.</Form.Text>
                     <Form.Control.Feedback type="invalid">{errors.departureTime?.message}</Form.Control.Feedback>
                   </Form.Group>
 
