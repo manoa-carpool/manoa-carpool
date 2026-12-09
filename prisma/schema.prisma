@@ -127,3 +127,21 @@ model Report {
 
   @@index([status])
 }
+
+model SemesterPrize {
+  id          Int    @id @default(autoincrement())
+  semester    String
+  place       Int
+  description String
+
+  @@unique([semester, place])
+}
+
+model SemesterWinner {
+  id       Int    @id @default(autoincrement())
+  semester String
+  place    Int
+  name     String
+
+  @@unique([semester, place])
+}

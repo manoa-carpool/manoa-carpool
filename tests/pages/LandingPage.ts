@@ -8,4 +8,8 @@ export class LandingPage extends BasePage {
   heading(): Locator {
     return this.page.getByRole('heading', { level: 1, name: 'Manoa Carpool' });
   }
+
+  topAreasCard(): Locator {
+    return this.page.getByRole('region', { name: 'Top Areas This Semester' });
+  }
 }

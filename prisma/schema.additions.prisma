@@ -1,0 +1,20 @@
+
+// Prizes are announced by administrators. One description per semester/place.
+model SemesterPrize {
+  id          Int    @id @default(autoincrement())
+  semester    String
+  place       Int
+  description String
+
+  @@unique([semester, place])
+}
+
+// Past winners are historical snapshots, not today's recalculated rankings.
+model SemesterWinner {
+  id       Int    @id @default(autoincrement())
+  semester String
+  place    Int
+  name     String
+
+  @@unique([semester, place])
+}

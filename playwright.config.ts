@@ -54,15 +54,16 @@ export default defineConfig({
       use: { ...devices['Desktop Safari'] },
     },
 
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
+    {
+      name: 'iphone',
+      testMatch: '**/availability.spec.ts',
+      use: { ...devices['iPhone 15'] },
+    },
+    {
+      name: 'android',
+      testMatch: '**/availability.spec.ts',
+      use: { ...devices['Pixel 7'] },
+    },
 
     /* Test against branded browsers. */
     // {
