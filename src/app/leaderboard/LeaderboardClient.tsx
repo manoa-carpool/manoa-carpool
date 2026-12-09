@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Card, Container, Form, Table } from 'react-bootstrap';
+import { Badge, Button, Card, Container, Form, Tab, Table, Tabs } from 'react-bootstrap';
+import type { AreaLeaderboardEntry } from '@/lib/points';
+import AreaRankings from './AreaRankings';
 
 type SortKey = 'points' | 'miles' | 'studentsDriven' | 'rating';
 
@@ -61,11 +63,16 @@ const podiumSlots = [
 
 type Props = {
   rows: LeaderboardRow[];
+  areaRows: Record<string, AreaLeaderboardEntry[]>;
   periods: { value: string; label: string }[];
+  currentSemester: string;
+  initialTab: 'drivers' | 'areas';
 };
 
-const LeaderboardClient = ({ rows, periods }: Props) => {
-  const [period, setPeriod] = useState(periods[0]?.value ?? 'all-time');
+const LeaderboardClient = ({ rows, areaRows, periods, currentSemester, initialTab }: Props) => {
+  const [tab, setTab] = useState(initialTab);
+  const [selectedPeriod, setSelectedPeriod] = useState<string>();
+  const period = selectedPeriod ?? (tab === 'areas' ? currentSemester : periods[0]?.value ?? 'all-time');
   const [sortKey, setSortKey] = useState<SortKey>('points');
   const [animating, setAnimating] = useState(true);
 
@@ -97,14 +104,14 @@ const LeaderboardClient = ({ rows, periods }: Props) => {
           <div>
             <h1 className="fw-bold mb-1">Leaderboard</h1>
             <p className="text-muted mb-0" aria-live="polite">
-              Top drivers by {sortInfo.heading}, {periodLabel}.
+              {tab === 'areas' ? 'Top areas by points' : `Top drivers by ${sortInfo.heading}`}, {periodLabel}.
             </p>
           </div>
           <Form.Group controlId="leaderboardPeriod">
             <Form.Label className="small text-muted mb-1">Period</Form.Label>
             <Form.Select
               value={period}
-              onChange={(event) => setPeriod(event.target.value)}
+              onChange={(event) => setSelectedPeriod(event.target.value)}
             >
               {periods.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
@@ -113,168 +120,181 @@ const LeaderboardClient = ({ rows, periods }: Props) => {
           </Form.Group>
         </div>
 
-        <div className="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-label="Sort drivers by">
-          <span className="small text-muted me-1">Sort by</span>
-          {sorts.map((item) => (
-            <Button
-              key={item.key}
-              size="sm"
-              variant={sortKey === item.key ? 'success' : 'outline-secondary'}
-              style={sortKey === item.key ? { backgroundColor: green, borderColor: green } : undefined}
-              aria-pressed={sortKey === item.key}
-              onClick={() => setSortKey(item.key)}
-            >
-              {item.label}
-            </Button>
-          ))}
-        </div>
+        <Tabs
+          id="leaderboard-tabs"
+          activeKey={tab}
+          onSelect={(key) => setTab(key === 'areas' ? 'areas' : 'drivers')}
+          className="mb-4"
+          mountOnEnter
+        >
+          <Tab eventKey="drivers" title="Drivers">
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-label="Sort drivers by">
+              <span className="small text-muted me-1">Sort by</span>
+              {sorts.map((item) => (
+                <Button
+                  key={item.key}
+                  size="sm"
+                  variant={sortKey === item.key ? 'success' : 'outline-secondary'}
+                  style={sortKey === item.key ? { backgroundColor: green, borderColor: green } : undefined}
+                  aria-pressed={sortKey === item.key}
+                  onClick={() => setSortKey(item.key)}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </div>
 
-        {/* Podium */}
-        <Card className="shadow-sm mb-4 position-relative" style={{ background: 'linear-gradient(#eef6f0, #ffffff)' }}>
-          <Card.Body className="px-3 pt-4 pb-0">
-            <h2 className="h5 fw-bold text-center mb-4">Top by {sortInfo.heading}</h2>
-            <Button
-              size="sm"
-              variant="outline-secondary"
-              className="position-absolute top-0 end-0 m-2"
-              style={{
-                opacity: animating ? 1 : 0,
-                visibility: animating ? 'visible' : 'hidden',
-                transition: 'opacity 400ms ease, visibility 400ms',
-              }}
-              onClick={() => setAnimating(false)}
-            >
-              Skip animation
-            </Button>
-            <style>{podiumCss}</style>
-            <ol
-              aria-label="Top three drivers"
-              className={`list-unstyled d-flex align-items-end justify-content-center gap-2 gap-md-3 mb-0${animating ? ' podium-anim' : ''}`}
-              data-testid="podium"
-            >
-              {podiumSlots.map((slot) => {
-                const driver = podium[slot.place - 1];
-                if (!driver) return null;
-                const { isYou } = driver;
-                const size = slot.place === 1 ? 72 : 56;
-                return (
-                  <li
-                    key={slot.place}
-                    className="d-flex flex-column align-items-center"
-                    style={{ flex: '1 1 0', minWidth: 0, maxWidth: 170 }}
-                  >
-                    <div
-                      className="podium-fade d-flex flex-column align-items-center"
-                      style={{ animationDelay: `${slot.delay + 600}ms` }}
-                      onAnimationEnd={slot.place === 1 ? () => setAnimating(false) : undefined}
-                    >
-                      <div
-                        aria-hidden="true"
-                        className="d-flex align-items-center justify-content-center fw-bold"
-                        style={{
-                          width: size,
-                          height: size,
-                          borderRadius: '50%',
-                          background: '#dcebe1',
-                          color: green,
-                          border: `3px solid ${ringColors[slot.place]}`,
-                          outline: isYou ? `2px solid ${green}` : undefined,
-                          outlineOffset: 2,
-                        }}
+            {/* Podium */}
+            <Card className="shadow-sm mb-4 position-relative" style={{ background: 'linear-gradient(#eef6f0, #ffffff)' }}>
+              <Card.Body className="px-3 pt-4 pb-0">
+                <h2 className="h5 fw-bold text-center mb-4">Top by {sortInfo.heading}</h2>
+                <Button
+                  size="sm"
+                  variant="outline-secondary"
+                  className="position-absolute top-0 end-0 m-2"
+                  style={{
+                    opacity: animating ? 1 : 0,
+                    visibility: animating ? 'visible' : 'hidden',
+                    transition: 'opacity 400ms ease, visibility 400ms',
+                  }}
+                  onClick={() => setAnimating(false)}
+                >
+                  Skip animation
+                </Button>
+                <style>{podiumCss}</style>
+                <ol
+                  aria-label="Top three drivers"
+                  className={`list-unstyled d-flex align-items-end justify-content-center gap-2 gap-md-3 mb-0${animating ? ' podium-anim' : ''}`}
+                  data-testid="podium"
+                >
+                  {podiumSlots.map((slot) => {
+                    const driver = podium[slot.place - 1];
+                    if (!driver) return null;
+                    const { isYou } = driver;
+                    const size = slot.place === 1 ? 72 : 56;
+                    return (
+                      <li
+                        key={slot.place}
+                        className="d-flex flex-column align-items-center"
+                        style={{ flex: '1 1 0', minWidth: 0, maxWidth: 170 }}
                       >
-                        {initials(driver.name)}
-                      </div>
-                      <div className="fw-semibold mt-2 text-center">
-                        <span className="visually-hidden">
-                          {driver.tied ? `Tied rank ${driver.rank}` : `Rank ${driver.rank}`}
-                          ,{' '}
-                        </span>
-                        {driver.name}
-                        {isYou && <Badge className="ms-1" style={{ backgroundColor: green }}>You</Badge>}
-                      </div>
-                      <div className="fw-bold fs-5 mb-2" style={{ color: orange }}>
-                        {formatValue(sortKey, driver[sortKey])}
-                      </div>
-                    </div>
-                    <div className="w-100 position-relative" style={{ height: slot.height }} aria-hidden="true">
-                      <div
-                        className="podium-block position-absolute top-0 start-0 w-100 h-100"
-                        style={{
-                          background: slot.background,
-                          borderRadius: '10px 10px 0 0',
-                          animationDelay: `${slot.delay}ms`,
-                        }}
-                      />
-                      <div
-                        className="podium-fade position-relative text-center fw-bold fs-3 pt-2"
-                        style={{ color: slot.numeral, animationDelay: `${slot.delay + 350}ms` }}
-                      >
-                        {driver.tied ? `T-${driver.rank}` : driver.rank}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </Card.Body>
-        </Card>
-
-        {/* Rest of the drivers */}
-        <h2 className="h5 fw-bold mb-3">Rankings</h2>
-        <Card className="shadow-sm">
-          <Card.Body className="p-2 p-md-4">
-            <Table responsive hover className="align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>Rank</th>
-                  <th>Driver</th>
-                  <th style={activeCell('points')} aria-sort={sortKey === 'points' ? 'descending' : undefined}>Points</th>
-                  <th style={activeCell('studentsDriven')} aria-sort={sortKey === 'studentsDriven' ? 'descending' : undefined}>Students Driven</th>
-                  <th style={activeCell('miles')} aria-sort={sortKey === 'miles' ? 'descending' : undefined}>Miles</th>
-                  <th style={activeCell('rating')} aria-sort={sortKey === 'rating' ? 'descending' : undefined}>Rating</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rest.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="text-center text-muted py-3">No other drivers yet.</td>
-                  </tr>
-                )}
-                {rest.map((driver) => {
-                  const { isYou } = driver;
-                  return (
-                    <tr
-                      key={driver.id}
-                      data-testid={isYou ? 'leaderboard-you' : undefined}
-                      style={isYou ? { fontWeight: 600 } : undefined}
-                    >
-                      <td style={isYou ? { backgroundColor: '#cfe3d6' } : undefined}>
-                        {driver.tied ? `T-${driver.rank}` : driver.rank}
-                      </td>
-                      <td style={isYou ? { backgroundColor: '#cfe3d6' } : undefined}>
-                        {driver.name}
-                        {isYou && (
-                          <Badge className="ms-2" style={{ backgroundColor: green }}>You</Badge>
-                        )}
-                      </td>
-                      {(['points', 'studentsDriven', 'miles', 'rating'] as SortKey[]).map((key) => (
-                        <td
-                          key={key}
-                          style={{
-                            ...(isYou ? { backgroundColor: '#cfe3d6' } : activeCell(key)),
-                            color: key === sortKey ? orange : undefined,
-                          }}
+                        <div
+                          className="podium-fade d-flex flex-column align-items-center"
+                          style={{ animationDelay: `${slot.delay + 600}ms` }}
+                          onAnimationEnd={slot.place === 1 ? () => setAnimating(false) : undefined}
                         >
-                          {key === 'rating' ? formatRating(driver.rating) : driver[key]}
-                        </td>
-                      ))}
+                          <div
+                            aria-hidden="true"
+                            className="d-flex align-items-center justify-content-center fw-bold"
+                            style={{
+                              width: size,
+                              height: size,
+                              borderRadius: '50%',
+                              background: '#dcebe1',
+                              color: green,
+                              border: `3px solid ${ringColors[slot.place]}`,
+                              outline: isYou ? `2px solid ${green}` : undefined,
+                              outlineOffset: 2,
+                            }}
+                          >
+                            {initials(driver.name)}
+                          </div>
+                          <div className="fw-semibold mt-2 text-center">
+                            <span className="visually-hidden">
+                              {driver.tied ? `Tied rank ${driver.rank}` : `Rank ${driver.rank}`}
+                              ,{' '}
+                            </span>
+                            {driver.name}
+                            {isYou && <Badge className="ms-1" style={{ backgroundColor: green }}>You</Badge>}
+                          </div>
+                          <div className="fw-bold fs-5 mb-2" style={{ color: orange }}>
+                            {formatValue(sortKey, driver[sortKey])}
+                          </div>
+                        </div>
+                        <div className="w-100 position-relative" style={{ height: slot.height }} aria-hidden="true">
+                          <div
+                            className="podium-block position-absolute top-0 start-0 w-100 h-100"
+                            style={{
+                              background: slot.background,
+                              borderRadius: '10px 10px 0 0',
+                              animationDelay: `${slot.delay}ms`,
+                            }}
+                          />
+                          <div
+                            className="podium-fade position-relative text-center fw-bold fs-3 pt-2"
+                            style={{ color: slot.numeral, animationDelay: `${slot.delay + 350}ms` }}
+                          >
+                            {driver.tied ? `T-${driver.rank}` : driver.rank}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </Card.Body>
+            </Card>
+
+            {/* Rest of the drivers */}
+            <h2 className="h5 fw-bold mb-3">Rankings</h2>
+            <Card className="shadow-sm">
+              <Card.Body className="p-2 p-md-4">
+                <Table responsive hover className="align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Driver</th>
+                      <th style={activeCell('points')} aria-sort={sortKey === 'points' ? 'descending' : undefined}>Points</th>
+                      <th style={activeCell('studentsDriven')} aria-sort={sortKey === 'studentsDriven' ? 'descending' : undefined}>Students Driven</th>
+                      <th style={activeCell('miles')} aria-sort={sortKey === 'miles' ? 'descending' : undefined}>Miles</th>
+                      <th style={activeCell('rating')} aria-sort={sortKey === 'rating' ? 'descending' : undefined}>Rating</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </Card.Body>
-        </Card>
+                  </thead>
+                  <tbody>
+                    {rest.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="text-center text-muted py-3">No other drivers yet.</td>
+                      </tr>
+                    )}
+                    {rest.map((driver) => {
+                      const { isYou } = driver;
+                      return (
+                        <tr
+                          key={driver.id}
+                          data-testid={isYou ? 'leaderboard-you' : undefined}
+                          style={isYou ? { fontWeight: 600 } : undefined}
+                        >
+                          <td style={isYou ? { backgroundColor: '#cfe3d6' } : undefined}>
+                            {driver.tied ? `T-${driver.rank}` : driver.rank}
+                          </td>
+                          <td style={isYou ? { backgroundColor: '#cfe3d6' } : undefined}>
+                            {driver.name}
+                            {isYou && (
+                              <Badge className="ms-2" style={{ backgroundColor: green }}>You</Badge>
+                            )}
+                          </td>
+                          {(['points', 'studentsDriven', 'miles', 'rating'] as SortKey[]).map((key) => (
+                            <td
+                              key={key}
+                              style={{
+                                ...(isYou ? { backgroundColor: '#cfe3d6' } : activeCell(key)),
+                                color: key === sortKey ? orange : undefined,
+                              }}
+                            >
+                              {key === 'rating' ? formatRating(driver.rating) : driver[key]}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              </Card.Body>
+            </Card>
+          </Tab>
+          <Tab eventKey="areas" title="Areas">
+            <AreaRankings rows={areaRows[period] ?? []} />
+          </Tab>
+        </Tabs>
       </Container>
     </main>
   );

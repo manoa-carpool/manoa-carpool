@@ -18,7 +18,59 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   await drivePage.page.locator('.swal2-confirm').click();
   const postedRide = drivePage.postedRide(notes);
   await expect(postedRide).toContainText('Kailua → UH Mānoa');
-  await expect(postedRide).toContainText('2 open seats');
+  await expect(postedRide).toContainText('Seats left: 2');
+});
+
+// M3 (#166): class-time presets fill a future Hawaii date and remain editable.
+test('class-time presets select the next class day and save a ride', async ({ getUserPage }) => {
+  const drivePage = new DrivePage(await getUserPage('john@foo.com', 'changeme'));
+  await drivePage.goto();
+  await drivePage.isDisplayed();
+  const { page } = drivePage;
+  const departure = page.getByLabel('Departure date and time');
+  const presets = [
+    ['Arrive by 8:30 for a 9:00 class', '08:30'],
+    ['Arrive by 10:00', '10:00'],
+    ['Leave after 3:00', '15:00'],
+    ['Leave after 4:30', '16:30'],
+  ];
+  for (const pattern of ['Mon/Wed/Fri', 'Tue/Thu']) {
+    await page.getByRole('button', { name: pattern, exact: true }).click();
+    const allowedDays = pattern === 'Mon/Wed/Fri' ? [1, 3, 5] : [2, 4];
+    for (const [label, time] of presets) {
+      await page.getByRole('button', { name: label, exact: true }).click();
+      const value = await departure.inputValue();
+      const instant = new Date(`${value}:00-10:00`).getTime();
+      expect(value.slice(11)).toBe(time);
+      expect(allowedDays).toContain(new Date(`${value.slice(0, 10)}T00:00:00Z`).getUTCDay());
+      expect(instant).toBeGreaterThan(Date.now());
+      const previous = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+      do {
+        previous.setUTCDate(previous.getUTCDate() - 1);
+      } while (!allowedDays.includes(previous.getUTCDay()));
+      expect(new Date(`${previous.toISOString().slice(0, 10)}T${time}:00-10:00`).getTime())
+        .toBeLessThanOrEqual(Date.now());
+    }
+  }
+
+  const selected = await departure.inputValue();
+  await departure.fill(`${selected.slice(0, 10)}T23:45`);
+  await expect(departure).toHaveValue(`${selected.slice(0, 10)}T23:45`);
+  await page.getByRole('button', { name: 'Arrive by 10:00', exact: true }).click();
+  const savedTime = await departure.inputValue();
+  const notes = `Preset ride ${randomUUID()}`;
+  await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
+  await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
+  await page.getByLabel('Open Seats').fill('2');
+  await page.getByLabel('Notes (optional)').fill(notes);
+  await page.getByRole('button', { name: 'Post Ride', exact: true }).click();
+  await expect(drivePage.statusMessage()).toHaveText('Ride posted!');
+  await page.locator('.swal2-confirm').click();
+  const posted = drivePage.postedRide(notes);
+  await expect(posted).toContainText('Kailua → UH Mānoa');
+  await expect(posted).toContainText(new Date(`${savedTime}:00-10:00`).toLocaleString('en-US', {
+    timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short',
+  }));
 });
 
 test('a rider can filter available rides by location', async ({ page }) => {

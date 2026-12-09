@@ -26,7 +26,13 @@ const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ),
 });
 
-const green = '#07583b';
+const green = '#103C30';
+
+const rideAlert = Swal.mixin({
+  confirmButtonColor: green,
+  showClass: { popup: 'ride-feedback-in' },
+  hideClass: { popup: 'ride-feedback-out' },
+});
 
 export type RideDetail = {
   id: number;
@@ -41,6 +47,7 @@ export type RideDetail = {
   day: string;
   seats: number;
   notes: string;
+  acceptedRiders: { id: number; name: string; homeArea: string }[];
 };
 
 /** What the signed-in viewer can do on this ride (#157). */
@@ -61,9 +68,9 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
     try {
       await requestSeat(ride.id, viewer.email);
       setStatus('PENDING');
-      await Swal.fire({ icon: 'success', title: 'Seat requested!', text: 'The driver will accept or decline.' });
+      await rideAlert.fire({ icon: 'success', title: 'Seat requested!', text: 'The driver will accept or decline.' });
     } catch (error) {
-      await Swal.fire({
+      await rideAlert.fire({
         icon: 'error',
         title: 'Could not request a seat',
         text: error instanceof Error ? error.message : 'Please try again.',
@@ -75,7 +82,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
   let note = 'The driver will accept or decline your request.';
   if (!viewer.email) note = 'Sign in to request a seat.';
-  else if (viewer.isDriver) note = 'This is your ride. Answer requests on the Drive page.';
+  else if (viewer.isDriver) note = 'This is your ride. Manage rider requests on the Offer a Ride page.';
   else if (status === 'PENDING') note = 'Requested. Waiting for the driver.';
   else if (status === 'ACCEPTED') note = 'You have a seat on this ride.';
   else if (status === 'DECLINED') note = 'The driver declined this request.';
@@ -88,15 +95,14 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
   return (
     <main
-      className="flex-grow-1"
-      style={{ backgroundColor: '#f7f8f7' }}
+      className="flex-grow-1 ride-ui-pass"
     >
       <Container className="py-4 py-md-5">
 
         {/* Back navigation */}
         <Link
           href="/rides"
-          className="text-decoration-none d-inline-flex align-items-center gap-2 mb-3"
+          className="ride-back text-decoration-none d-inline-flex align-items-center gap-2 mb-3"
           style={{ color: green }}
         >
           <ArrowLeft aria-hidden="true" />
@@ -154,6 +160,19 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
                 <Row className="g-4">
 
+                  {/* Departure */}
+                  <Col sm={6}>
+                    <div className="text-muted small mb-1">
+                      <Clock aria-hidden="true" /> Departure
+                    </div>
+                    <p className="mb-0 fw-semibold ride-departure-time">
+                      {ride.departure}
+                    </p>
+                    <p className="text-muted small mb-0">
+                      {ride.day}
+                    </p>
+                  </Col>
+
                   {/* Starting location */}
                   <Col sm={6}>
                     <div className="text-muted small mb-1">
@@ -172,19 +191,6 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                     <h3 className="h5 fw-semibold">
                       {ride.to}
                     </h3>
-                  </Col>
-
-                  {/* Departure */}
-                  <Col sm={6}>
-                    <div className="text-muted small mb-1">
-                      <Clock aria-hidden="true" /> Departure
-                    </div>
-                    <p className="mb-0 fw-semibold">
-                      {ride.departure}
-                    </p>
-                    <p className="text-muted small mb-0">
-                      {ride.day}
-                    </p>
                   </Col>
 
                   {/* Seats */}
@@ -230,7 +236,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   <div
                     className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                     style={{
-                      backgroundColor: '#dceee3',
+                      backgroundColor: '#eef7f0',
                       color: green,
                       width: 56,
                       height: 56,
@@ -262,17 +268,19 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 </Badge>
 
                 {/* Seat request button */}
-                <Button
-                  className="w-100 fw-bold rounded-pill"
-                  style={{
-                    backgroundColor: green,
-                    borderColor: green,
-                  }}
-                  disabled={!canRequest || busy}
-                  onClick={askForSeat}
-                >
-                  {busy ? 'Requesting...' : label}
-                </Button>
+                {!viewer.isDriver && (
+                  <Button
+                    className="w-100 fw-bold"
+                    style={{
+                      backgroundColor: green,
+                      borderColor: green,
+                    }}
+                    disabled={!canRequest || busy}
+                    onClick={askForSeat}
+                  >
+                    {busy ? 'Requesting...' : label}
+                  </Button>
+                )}
 
                 <p className="text-muted small text-center mt-2 mb-0">
                   {note}
@@ -282,6 +290,39 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
             </Card>
           </Col>
         </Row>
+
+        {/* Accepted riders are provided by the server only for signed-in users. */}
+        <Card className="border-0 shadow-sm mt-4">
+          <Card.Body className="p-4">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <h2 className="h4 fw-bold mb-0" style={{ color: green }}>
+                Accepted Riders
+              </h2>
+              <Badge bg="success" className="fs-6">
+                Seats left: {ride.seats}
+              </Badge>
+            </div>
+            {!viewer.email ? (
+              <p className="text-muted mb-0">Sign in to see accepted riders.</p>
+            ) : ride.acceptedRiders.length === 0 ? (
+              <p className="text-muted mb-0">No accepted riders yet.</p>
+            ) : (
+              <ul className="list-group list-group-flush">
+                {ride.acceptedRiders.map((rider) => (
+                  <li key={rider.id} className="list-group-item px-0 py-3">
+                    <div className="d-flex align-items-center gap-3">
+                      <PeopleFill size={24} style={{ color: green }} aria-hidden="true" />
+                      <div>
+                        <div className="fw-semibold">{rider.name}</div>
+                        <div className="text-muted small">{rider.homeArea}</div>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card.Body>
+        </Card>
       </Container>
     </main>
   );

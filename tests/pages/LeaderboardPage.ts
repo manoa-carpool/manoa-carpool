@@ -8,4 +8,16 @@ export class LeaderboardPage extends BasePage {
   heading(): Locator {
     return this.page.getByRole('heading', { name: 'Leaderboard', exact: true });
   }
+
+  areasTab(): Locator {
+    return this.page.getByRole('tab', { name: 'Areas', exact: true });
+  }
+
+  period(): Locator {
+    return this.page.getByLabel('Period', { exact: true });
+  }
+
+  areaRows(): Locator {
+    return this.page.getByRole('table', { name: 'Area rankings' }).locator('tbody tr');
+  }
 }

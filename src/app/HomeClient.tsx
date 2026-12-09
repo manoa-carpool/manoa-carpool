@@ -13,6 +13,7 @@ import {
 import styles from './page.module.css';
 import type { DemoRide } from './rides/demoRides';
 import RideRow from '@/components/RideRow';
+import type { AreaLeaderboardEntry } from '@/lib/points';
 
 const HomeActivityMap = dynamic(() => import('@/components/HomeActivityMap'), {
   ssr: false,
@@ -20,7 +21,12 @@ const HomeActivityMap = dynamic(() => import('@/components/HomeActivityMap'), {
 });
 
 /* the landing page shows the next few real rides with open seats (#173); searching is on Find a Ride (/rides) */
-const HomeClient = ({ rides }: { rides: DemoRide[] }) => (
+type Props = {
+  rides: DemoRide[];
+  topAreas: AreaLeaderboardEntry[];
+};
+
+const HomeClient = ({ rides, topAreas }: Props) => (
   <main className={styles.home}>
     <section className={styles.hero} aria-labelledby="hero-title">
       <div className={styles.heroContent}>
@@ -78,6 +84,27 @@ const HomeClient = ({ rides }: { rides: DemoRide[] }) => (
             <RideRow ride={ride} key={`${ride.driver}-${ride.time}`} />
           ))}
         </div>
+      </div>
+    </section>
+
+    <section className={styles.soonContent} aria-labelledby="top-areas-title">
+      <div className={styles.availableCard}>
+        <div className={styles.ridesHeading}>
+          <div><h2 id="top-areas-title">Top Areas This Semester</h2></div>
+          <Link href="/leaderboard?tab=areas">See area rankings <ArrowRight aria-hidden="true" /></Link>
+        </div>
+        {topAreas.length > 0 ? (
+          <ol className="list-group list-group-numbered list-group-flush">
+            {topAreas.map(({ areaId, name, points }) => (
+              <li key={areaId} className="list-group-item">
+                <span className="ms-2">{name}</span>
+                <span className="float-end fw-semibold">{points} pts</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-muted mb-0 p-3">No areas earned points this semester yet.</p>
+        )}
       </div>
     </section>
 

@@ -73,3 +73,25 @@ export async function cancelRide(rideId: number, driverEmail: string) {
   revalidatePath('/drive');
   revalidatePath('/my-rides');
 }
+
+/** Return only rides owned by the authenticated driver, newest posted first. */
+export async function getRidesForDriver(driverEmail: string) {
+  const session = await auth();
+  const email = session?.user?.email;
+  if (!email || email !== driverEmail) throw new Error('You can only view your own rides.');
+
+  return prisma.ride.findMany({
+    where: { driver: { email } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: {
+      requests: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          status: true,
+          rider: { select: { id: true, firstName: true, lastName: true, email: true } },
+        },
+      },
+    },
+  });
+}
