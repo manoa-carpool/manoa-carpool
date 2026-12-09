@@ -1,0 +1,33 @@
+# Posts a daily summary (commits, pushes, CI, issues, effort) to the Discord #daily-summary channel.
+# Needs the DISCORD_BOT_TOKEN secret and the DISCORD_SUMMARY_CHANNEL_ID repository variable.
+name: daily-summary
+
+on:
+  schedule:
+    - cron: '0 9 * * *' # 11 pm Hawaii time (UTC-10)
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: 'How many hours back to summarize'
+        default: '24'
+
+permissions:
+  contents: read
+  issues: read
+  actions: read
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Post daily summary to Discord
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_SUMMARY_CHANNEL_ID: ${{ vars.DISCORD_SUMMARY_CHANNEL_ID }}
+          SUMMARY_HOURS: ${{ github.event.inputs.hours || '24' }}
+        run: node scripts/daily-summary.mjs
