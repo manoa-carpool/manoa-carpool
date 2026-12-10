@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
+import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
 import ProfileLink from '@/components/ProfileCard';
 import RatingBadge from '@/components/RatingBadge';
@@ -351,42 +351,52 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
               <Card.Body className="p-4">
                 <h4 className="fw-bold mb-3">Your Posted Rides</h4>
                 {rides.length === 0 && <p>No rides posted yet.</p>}
-                {rides.map((ride) => (
-                  <Card key={ride.id} className="mb-3 ride-departure">
-                    <Card.Body>
-                      <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                        <div>
-                          <p className="ride-departure-time mb-2">
-                            {new Date(ride.departureTime).toLocaleString('en-US', {
-                              timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short',
-                            })}
-                          </p>
-                          <h5 className="fw-bold">{ride.from} → {ride.to}</h5>
-                        </div>
-                        <Badge bg={ride.status === 'CANCELLED' ? 'secondary' : 'success'}>
-                          {ride.status}
-                        </Badge>
+                {rides.map((ride) => {
+                  const when = new Date(ride.departureTime);
+                  const [clock, meridiem] = when.toLocaleTimeString('en-US', {
+                    timeZone: 'Pacific/Honolulu', hour: 'numeric', minute: '2-digit',
+                  }).split(' ');
+                  const active = ride.status === 'OPEN' || ride.status === 'FULL';
+                  return (
+                    <article key={ride.id} className="posted-ride" data-testid="posted-ride" data-status={ride.status}>
+                      <div className="posted-when">
+                        <time dateTime={ride.departureTime}>
+                          {clock}<small>{meridiem}</small>
+                        </time>
+                        <span>
+                          {when.toLocaleDateString('en-US', { timeZone: 'Pacific/Honolulu', weekday: 'short', month: 'short', day: 'numeric' })}
+                        </span>
+                        <span className="visually-hidden">
+                          {when.toLocaleString('en-US', { timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short' })}
+                        </span>
                       </div>
-                      {ride.notes && <p className="mb-2">{ride.notes}</p>}
-                      <p className="text-muted mb-2">Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}</p>
-                      <p className="text-muted mb-2">Seat requests: {ride.requestCount}</p>
+                      <div className="posted-route">
+                        <p className="posted-title"><b>{ride.from}</b> <span aria-hidden="true">→</span> <b>{ride.to}</b></p>
+                        <p className="posted-meta">
+                          Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}
+                          {' · '}
+                          {ride.requestCount} {ride.requestCount === 1 ? 'request' : 'requests'}
+                        </p>
+                        {ride.notes && <p className="posted-note">{ride.notes}</p>}
+                      </div>
+                      <span className="posted-status">{ride.status.charAt(0) + ride.status.slice(1).toLowerCase()}</span>
+
                       {ride.requests.length > 0 && (
-                        <ul className="list-unstyled mb-3" aria-label="Seat requests">
+                        <ul className="posted-requests" aria-label="Seat requests">
                           {ride.requests.map((request) => (
-                            <li key={request.id} data-testid="seat-request" className="border rounded p-2 mb-2">
-                              <div className="d-flex justify-content-between align-items-center gap-2">
-                                <span>
-                                  <ProfileLink userId={request.riderId} label={request.riderName}>
-                                    <strong>{request.riderName}</strong>
-                                  </ProfileLink>
-                                  <RatingBadge rating={request.riderRating} className="ms-2" />
+                            <li key={request.id} data-testid="seat-request">
+                              <ProfileLink userId={request.riderId} label={request.riderName} className="posted-rider">
+                                <span className="posted-rider-avatar" aria-hidden="true">
+                                  {request.riderName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
                                 </span>
-                                <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
-                                  {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
-                                </Badge>
-                              </div>
-                              {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
-                                <div className="d-flex flex-wrap gap-2 mt-2">
+                                <strong>{request.riderName}</strong>
+                              </ProfileLink>
+                              <RatingBadge rating={request.riderRating} className="posted-rating" />
+                              <span className="posted-request-status" data-status={request.status}>
+                                {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
+                              </span>
+                              {request.status === 'PENDING' && active && (
+                                <span className="posted-request-actions">
                                   <Button
                                     size="sm"
                                     variant="success"
@@ -404,25 +414,27 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                                   >
                                     Decline
                                   </Button>
-                                </div>
+                                </span>
                               )}
                             </li>
                           ))}
                         </ul>
                       )}
-                      {(ride.status === 'OPEN' || ride.status === 'FULL') && (
-                        <Button
-                          variant="outline-danger"
-                          size="sm"
-                          disabled={cancelling !== null || responding !== null}
-                          onClick={() => handleCancel(ride.id)}
-                        >
-                          {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
-                        </Button>
+                      {active && (
+                        <div className="posted-actions">
+                          <Button
+                            variant="outline-danger"
+                            size="sm"
+                            disabled={cancelling !== null || responding !== null}
+                            onClick={() => handleCancel(ride.id)}
+                          >
+                            {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
+                          </Button>
+                        </div>
                       )}
-                    </Card.Body>
-                  </Card>
-                ))}
+                    </article>
+                  );
+                })}
               </Card.Body>
             </Card>
           </Col>
