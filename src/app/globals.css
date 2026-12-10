@@ -566,6 +566,29 @@ input:focus-visible {
   }
 }
 
+/* Post a Ride class-time presets (#143): one quiet row, shown only for trips to or from campus. */
+.drive-presets { margin-bottom: 10px; padding: 12px; border: 1px solid var(--line, #e6e1d6); border-radius: 12px; background: #fbf9f4; }
+.drive-presets-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: .85rem; font-weight: 600; color: var(--pine, #103c30); }
+.drive-days { display: inline-flex; padding: 2px; border-radius: 999px; background: #ece7db; }
+.drive-days button, .drive-preset-chips button { min-height: 36px; border: 0; font-weight: 600; font-size: .85rem; }
+.drive-days button { padding: 0 12px; border-radius: 999px; background: transparent; color: var(--pine, #103c30); }
+.drive-days button[aria-pressed='true'] { background: var(--pine, #103c30); color: #fff; }
+.drive-preset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.drive-preset-chips button { padding: 0 14px; border: 1px solid #cfd8d2; border-radius: 999px; background: #fff; color: var(--pine, #103c30); }
+.drive-preset-chips button[aria-pressed='true'] { border-color: var(--pine, #103c30); background: var(--pine, #103c30); color: #fff; }
+@media (max-width: 575px) { .drive-days button, .drive-preset-chips button { min-height: 44px; } }
+
+/* Drive: one compact driver strip instead of separate profile and stats cards (#143). */
+.driver-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding: 16px 20px; border: 1px solid #e6e1d6; border-radius: 16px; background: #fffdf9; }
+.driver-strip-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.driver-strip-avatar { display: grid; flex: 0 0 auto; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: #103c30; color: #fff; font-weight: 700; }
+.driver-strip h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.driver-strip p { margin: 0; color: #5f6b65; font-size: .9rem; overflow-wrap: anywhere; }
+.driver-strip-stats { display: flex; gap: 24px; margin: 0; }
+.driver-strip-stats div { text-align: center; }
+.driver-strip-stats dt { color: #5f6b65; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.driver-strip-stats dd { margin: 0; color: #103c30; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
 /* Sign-out confirm popup (#190) */
 .signout-dialog { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 18px; background: #fffdf9; color: #1d2420; box-shadow: 0 30px 60px -20px rgb(16 60 48 / .45); }
 .signout-dialog[open] { animation: signout-in 180ms ease-out; }
@@ -581,3 +604,35 @@ input:focus-visible {
 .signout-confirm:hover { background: #0b2d24; }
 @keyframes signout-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .signout-dialog[open] { animation: none; } }
+
+/* Offer a Ride: posted rides as departure-board rows, matching Find a Ride and My Rides (#143). */
+.posted-ride { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; grid-template-areas: "when route status" "requests requests requests" "actions actions actions"; align-items: center; gap: 10px 16px; padding: 16px 4px; border-bottom: 1px solid #e6e1d6; }
+.posted-ride:last-of-type { border-bottom: 0; }
+.posted-ride[data-status='CANCELLED'], .posted-ride[data-status='COMPLETED'] { opacity: .72; }
+.posted-when { grid-area: when; display: grid; gap: 4px; padding-left: 12px; border-left: 3px solid #ad5116; }
+.posted-when time { color: #103c30; font: 650 1.6rem/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.posted-when time small { margin-left: 3px; font-size: .4em; letter-spacing: .02em; }
+.posted-when > span:not(.visually-hidden) { white-space: nowrap; color: #ad5116; font: 650 .72rem var(--font-geist-mono), ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.posted-route { grid-area: route; display: grid; gap: 3px; min-width: 0; }
+.posted-title { margin: 0; color: #103c30; font-size: 1.05rem; }
+.posted-title span { margin-inline: 4px; font-weight: 500; }
+.posted-meta { margin: 0; color: #5f675f; font-size: .85rem; }
+.posted-note { margin: 0; color: #5f675f; font-size: .85rem; font-style: italic; overflow-wrap: anywhere; }
+.posted-status { grid-area: status; align-self: start; padding: 3px 10px; border-radius: 999px; background: #e3f1e8; color: #197653; font-size: .74rem; font-weight: 700; }
+.posted-ride[data-status='CANCELLED'] .posted-status { background: #ece7db; color: #5f675f; }
+.posted-ride[data-status='FULL'] .posted-status { background: #fbe9dc; color: #ad5116; }
+.posted-requests { grid-area: requests; display: grid; gap: 6px; margin: 0 0 0 15px; padding: 0 0 0 16px; border-left: 1px dashed #e6e1d6; list-style: none; }
+.posted-requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border-radius: 10px; background: #fbf9f4; }
+.posted-rider { min-height: 44px; gap: 10px !important; color: #1d2420 !important; overflow-wrap: anywhere; }
+.posted-rider-avatar { display: grid; flex: 0 0 auto; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #103c30; color: #fff; font-size: .78rem; font-weight: 700; }
+.posted-request-status { padding: 2px 8px; border-radius: 999px; background: #ece7db; color: #5f675f; font-size: .72rem; font-weight: 700; }
+.posted-request-status[data-status='ACCEPTED'] { background: #e3f1e8; color: #197653; }
+.posted-request-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+.posted-actions { grid-area: actions; display: flex; justify-content: flex-end; }
+@media (max-width: 575px) {
+  .posted-ride { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "when status" "route route" "requests requests" "actions actions"; }
+  .posted-status { justify-self: end; }
+  .posted-requests { margin-left: 0; padding-left: 10px; }
+  .posted-request-actions { width: 100%; margin-left: 0; }
+  .posted-request-actions .btn { flex: 1; min-height: 44px; }
+}

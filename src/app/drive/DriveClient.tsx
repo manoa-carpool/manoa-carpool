@@ -5,13 +5,13 @@ import { unwrap } from '@/lib/actionResult';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Controller, useForm } from 'react-hook-form';
-import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
 import Avatar from '@/components/Avatar';
 import ProfileLink from '@/components/ProfileCard';
 import RatingBadge from '@/components/RatingBadge';
-import { AREAS } from '@/lib/areas';
+import { AREAS, getArea } from '@/lib/areas';
 import type { RatingSummary } from '@/lib/ratings';
 import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
@@ -38,17 +38,50 @@ type DriveClientProps = {
 
 const green = '#103C30';
 
-const classTimes = [
-  { label: 'Arrive by 8:30 for a 9:00 class', time: '08:30' },
-  { label: 'Arrive by 10:00', time: '10:00' },
-  { label: 'Leave after 3:00', time: '15:00' },
-  { label: 'Leave after 4:30', time: '16:30' },
+const CAMPUS_ID = 'manoa-campus';
+
+// Going to campus: the class start time. The ride leaves early enough to get there 15 minutes before it.
+const classStarts = [
+  { label: '9:00 class', time: '09:00' },
+  { label: '10:30 class', time: '10:30' },
+  { label: '12:00 class', time: '12:00' },
+];
+
+// Leaving campus: when class lets out. The ride leaves 15 minutes after, so riders can walk to the pickup.
+const classEnds = [
+  { label: 'After 1:30', time: '13:30' },
+  { label: 'After 3:00', time: '15:00' },
+  { label: 'After 4:30', time: '16:30' },
 ];
 
 const classDays = [
-  { label: 'Mon/Wed/Fri', days: [1, 3, 5] },
-  { label: 'Tue/Thu', days: [2, 4] },
+  { label: 'MWF', name: 'Mon/Wed/Fri', days: [1, 3, 5] },
+  { label: 'TTh', name: 'Tue/Thu', days: [2, 4] },
 ];
+
+const BUFFER_MINUTES = 15;
+
+// Rough Oʻahu drive time: straight-line miles x 1.4 for roads at about 30 mph, plus 5 minutes to park, rounded up to 5.
+const driveMinutes = (areaId: string) => {
+  const miles = getArea(areaId)?.milesToCampus ?? 0;
+  return Math.max(10, Math.ceil((miles * 2.8 + 5) / 5) * 5);
+};
+
+const shiftTime = (time: string, minutes: number) => {
+  const [hour, minute] = time.split(':').map(Number);
+  const total = hour * 60 + minute + minutes;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
+
+// The departure for a class preset: early enough to arrive before class, or just after it ends.
+const departureTime = (time: string, origin: string, toCampus: boolean) => (toCampus
+  ? shiftTime(time, -(BUFFER_MINUTES + driveMinutes(origin)))
+  : shiftTime(time, BUFFER_MINUTES));
+
+const clock = (time: string) => {
+  const [hour, minute] = time.split(':').map(Number);
+  return `${((hour + 11) % 12) + 1}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+};
 
 // Hawaii is UTC-10 year-round. Use UTC methods on the shifted clock
 // so the next class day does not depend on the browser's time zone.
@@ -74,11 +107,12 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const [responding, setResponding] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<number | null>(null);
   const [dayPattern, setDayPattern] = useState(0);
-  const [presetTime, setPresetTime] = useState('08:30');
+  const [preset, setPreset] = useState<string | null>(null);
   const {
     register,
     control,
     setValue,
+    getValues,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RideFormValues>({
@@ -86,14 +120,39 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     defaultValues: { origin: '', destination: '', seats: 3, notes: '' },
   });
 
+  const origin = useWatch({ control, name: 'origin' });
+  const destination = useWatch({ control, name: 'destination' });
+  // Only show the presets that fit the trip's direction; other trips just use the date and time box.
+  const toCampus = destination === CAMPUS_ID && origin !== CAMPUS_ID;
+  const fromCampus = origin === CAMPUS_ID && destination !== CAMPUS_ID;
+  const presets = toCampus ? classStarts : fromCampus ? classEnds : [];
+  const departureFor = (time: string) => departureTime(time, origin, toCampus);
+  const activePreset = presets.find((item) => item.time === preset);
+  const presetHint = activePreset && (toCampus
+    ? `Leaves ${clock(departureFor(activePreset.time))}, about ${driveMinutes(origin)} min from ${getArea(origin)?.name}, so you're on campus by ${clock(shiftTime(activePreset.time, -BUFFER_MINUTES))}.`
+    : `Leaves ${clock(departureFor(activePreset.time))}, ${BUFFER_MINUTES} min after class lets out.`);
+
   const applyPreset = (time: string, pattern: number) => {
-    setPresetTime(time);
+    setPreset(time);
     setDayPattern(pattern);
+    setDeparture(departureFor(time), pattern);
+  };
+
+  const setDeparture = (time: string, pattern: number) => {
     setValue('departureTime', new Date(`${nextClassDeparture(time, classDays[pattern].days)}:00-10:00`), {
       shouldDirty: true,
       shouldTouch: true,
       shouldValidate: true,
     });
+  };
+
+  const routeChanged = () => {
+    const next = getValues();
+    const nextToCampus = next.destination === CAMPUS_ID && next.origin !== CAMPUS_ID;
+    const nextFromCampus = next.origin === CAMPUS_ID && next.destination !== CAMPUS_ID;
+    const fits = (nextToCampus ? classStarts : nextFromCampus ? classEnds : []).some((item) => item.time === preset);
+    if (preset && fits) setDeparture(departureTime(preset, next.origin, nextToCampus), dayPattern);
+    else setPreset(null);
   };
 
   const postRide = async (values: RideFormValues) => {
@@ -155,27 +214,25 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     <main className="ride-ui-pass drive-mobile">
       <Container className="py-4">
         <h1 className="fw-bold mb-4">Drive</h1>
-        <Card className="mb-4 shadow-sm">
-          <Card.Body>
-            <h4 className="fw-bold mb-3">Driver Profile</h4>
-            <Row className="g-3">
-              <Col md={4}>
-                <h5 className="fw-bold">{profile.name}</h5>
-                <p className="text-muted mb-1">{driverEmail}</p>
-                <Badge bg="success">Signed-in Driver</Badge>
-              </Col>
-              <Col md={4}>
-                <p className="mb-1"><strong>Car:</strong> {profile.car}</p>
-                <p className="mb-1"><strong>Seats:</strong> {profile.seats}</p>
-                <p className="mb-1"><strong>Home Area:</strong> {profile.homeArea}</p>
-              </Col>
-              <Col md={4}>
-                <p className="mb-1"><strong>Points:</strong> {profile.points}</p>
-                <p className="text-muted mb-0">Rides posted: {rides.length}</p>
-              </Col>
-            </Row>
-          </Card.Body>
-        </Card>
+        <section className="driver-strip" aria-label="Driver profile">
+          <div className="driver-strip-id">
+            <span className="driver-strip-avatar" aria-hidden="true">
+              {profile.name.split(' ').map((part) => part[0]).join('').slice(0, 2)}
+            </span>
+            <div>
+              <h2>{profile.name}</h2>
+              <p>{[profile.car, `${profile.seats} seats`, profile.homeArea].filter(Boolean).join(' · ')}</p>
+            </div>
+          </div>
+          <dl className="driver-strip-stats">
+            <div><dt>Points</dt><dd>{profile.points}</dd></div>
+            <div><dt>Posted</dt><dd>{rides.length}</dd></div>
+            <div>
+              <dt>Active</dt>
+              <dd>{rides.filter((ride) => ride.status === 'OPEN' || ride.status === 'FULL').length}</dd>
+            </div>
+          </dl>
+        </section>
 
         <Row className="g-4">
           <Col xs={12} lg={5}>
@@ -185,7 +242,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                 <Form noValidate onSubmit={handleSubmit(postRide)}>
                   <Form.Group className="mb-3" controlId="rideFrom">
                     <Form.Label>From</Form.Label>
-                    <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin')}>
+                    <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin', { onChange: routeChanged })}>
                       <option value="">Choose starting area</option>
                       <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                       <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
@@ -195,7 +252,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideTo">
                     <Form.Label>Destination</Form.Label>
-                    <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination')}>
+                    <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination', { onChange: routeChanged })}>
                       <option value="">Choose destination</option>
                       <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                       <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
@@ -205,36 +262,38 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideDepartureTime">
                     <Form.Label>Departure date and time</Form.Label>
-                    <div className="mb-2">
-                      <div className="small text-muted mb-1">Class days</div>
-                      <div className="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Class days">
-                        {classDays.map((pattern, index) => (
-                          <Button
-                            key={pattern.label}
-                            type="button"
-                            size="sm"
-                            variant={dayPattern === index ? 'success' : 'outline-success'}
-                            aria-pressed={dayPattern === index}
-                            onClick={() => applyPreset(presetTime, index)}
-                          >
-                            {pattern.label}
-                          </Button>
-                        ))}
+                    {presets.length > 0 && (
+                      <div className="drive-presets">
+                        <div className="drive-presets-head">
+                          <span>{toCampus ? 'Get me there for a' : 'Leave campus'}</span>
+                          <div className="drive-days" role="group" aria-label="Class days">
+                            {classDays.map((pattern, index) => (
+                              <button
+                                key={pattern.label}
+                                type="button"
+                                aria-label={pattern.name}
+                                aria-pressed={dayPattern === index}
+                                onClick={() => (preset ? applyPreset(preset, index) : setDayPattern(index))}
+                              >
+                                {pattern.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="drive-preset-chips" role="group" aria-label="Class-time presets">
+                          {presets.map((item) => (
+                            <button
+                              key={item.time}
+                              type="button"
+                              aria-pressed={preset === item.time}
+                              onClick={() => applyPreset(item.time, dayPattern)}
+                            >
+                              {item.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                      <div className="d-flex flex-wrap gap-2" role="group" aria-label="Class-time presets">
-                        {classTimes.map((preset) => (
-                          <Button
-                            key={preset.time}
-                            type="button"
-                            size="sm"
-                            variant="outline-success"
-                            onClick={() => applyPreset(preset.time, dayPattern)}
-                          >
-                            {preset.label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
+                    )}
                     <Controller
                       name="departureTime"
                       control={control}
@@ -246,13 +305,16 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                           onBlur={field.onBlur}
                           value={field.value instanceof Date && Number.isFinite(field.value.getTime())
                             ? new Date(field.value.getTime() - 10 * 60 * 60 * 1000).toISOString().slice(0, 16) : ''}
-                          onChange={(event) => field.onChange(new Date(`${event.target.value}:00-10:00`))}
+                          onChange={(event) => {
+                            setPreset(null);
+                            field.onChange(new Date(`${event.target.value}:00-10:00`));
+                          }}
                           aria-invalid={!!errors.departureTime}
                           isInvalid={!!errors.departureTime}
                         />
                       )}
                     />
-                    <Form.Text>Hawaiʻi time. Adjust departure time for your travel needs.</Form.Text>
+                    <Form.Text data-testid="departure-hint">{presetHint ?? 'Hawaiʻi time.'}</Form.Text>
                     <Form.Control.Feedback type="invalid">{errors.departureTime?.message}</Form.Control.Feedback>
                   </Form.Group>
 
@@ -290,66 +352,56 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
           </Col>
 
           <Col xs={12} lg={7}>
-            <Card className="shadow-sm mb-4">
-              <Card.Body className="p-4">
-                <h4 className="fw-bold mb-3">Your Stats</h4>
-                <Row className="text-center ride-stats">
-                  {[
-                    { value: profile.points, label: 'Points' },
-                    { value: rides.length, label: 'Rides Posted' },
-                    { value: rides.filter((ride) => ride.status === 'OPEN' || ride.status === 'FULL').length, label: 'Active Rides' },
-                  ].map((stat) => (
-                    <Col key={stat.label} xs={4}>
-                      <h2 className="fw-bold">{stat.value}</h2>
-                      <span>{stat.label}</span>
-                    </Col>
-                  ))}
-                </Row>
-              </Card.Body>
-            </Card>
-
             <Card className="shadow-sm">
               <Card.Body className="p-4">
                 <h4 className="fw-bold mb-3">Your Posted Rides</h4>
                 {rides.length === 0 && <p>No rides posted yet.</p>}
-                {rides.map((ride) => (
-                  <Card key={ride.id} className="mb-3 ride-departure">
-                    <Card.Body>
-                      <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                        <div>
-                          <p className="ride-departure-time mb-2">
-                            {new Date(ride.departureTime).toLocaleString('en-US', {
-                              timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short',
-                            })}
-                          </p>
-                          <h5 className="fw-bold">{ride.from} → {ride.to}</h5>
-                          <p className="small text-muted mb-0">Ride #{ride.id}</p>
-                        </div>
-                        <Badge bg={ride.status === 'CANCELLED' ? 'secondary' : 'success'}>
-                          {ride.status}
-                        </Badge>
+                {rides.map((ride) => {
+                  const when = new Date(ride.departureTime);
+                  const [clock, meridiem] = when.toLocaleTimeString('en-US', {
+                    timeZone: 'Pacific/Honolulu', hour: 'numeric', minute: '2-digit',
+                  }).split(' ');
+                  const active = ride.status === 'OPEN' || ride.status === 'FULL';
+                  return (
+                    <article key={ride.id} className="posted-ride" data-testid="posted-ride" data-status={ride.status}>
+                      <div className="posted-when">
+                        <time dateTime={ride.departureTime}>
+                          {clock}<small>{meridiem}</small>
+                        </time>
+                        <span>
+                          {when.toLocaleDateString('en-US', { timeZone: 'Pacific/Honolulu', weekday: 'short', month: 'short', day: 'numeric' })}
+                        </span>
+                        <span className="visually-hidden">
+                          {when.toLocaleString('en-US', { timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short' })}
+                        </span>
                       </div>
-                      {ride.notes && <p className="mb-2">{ride.notes}</p>}
-                      <p className="text-muted mb-2">Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}</p>
-                      <p className="text-muted mb-2">Seat requests: {ride.requestCount}</p>
+                      <div className="posted-route">
+                        <p className="posted-title"><b>{ride.from}</b> <span aria-hidden="true">→</span> <b>{ride.to}</b></p>
+                        <p className="posted-meta">
+                          Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}
+                          {' · '}
+                          {ride.requestCount} {ride.requestCount === 1 ? 'request' : 'requests'}
+                          {' · '}
+                          Ride #{ride.id}
+                        </p>
+                        {ride.notes && <p className="posted-note">{ride.notes}</p>}
+                      </div>
+                      <span className="posted-status">{ride.status.charAt(0) + ride.status.slice(1).toLowerCase()}</span>
+
                       {ride.requests.length > 0 && (
-                        <ul className="list-unstyled mb-3" aria-label="Seat requests">
+                        <ul className="posted-requests" aria-label="Seat requests">
                           {ride.requests.map((request) => (
-                            <li key={request.id} data-testid="seat-request" className="border rounded p-2 mb-2">
-                              <div className="d-flex justify-content-between align-items-center gap-2">
-                                <span>
-                                  <ProfileLink userId={request.riderId} label={request.riderName}>
-                                    <Avatar name={request.riderName} avatar={request.riderAvatar} className="me-2" />
-                                    <strong>{request.riderName}</strong>
-                                  </ProfileLink>
-                                  <RatingBadge rating={request.riderRating} className="ms-2" />
-                                </span>
-                                <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
-                                  {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
-                                </Badge>
-                              </div>
-                              {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
-                                <div className="d-flex flex-wrap gap-2 mt-2">
+                            <li key={request.id} data-testid="seat-request">
+                              <ProfileLink userId={request.riderId} label={request.riderName} className="posted-rider">
+                                <Avatar name={request.riderName} avatar={request.riderAvatar} className="posted-rider-avatar" />
+                                <strong>{request.riderName}</strong>
+                              </ProfileLink>
+                              <RatingBadge rating={request.riderRating} className="posted-rating" />
+                              <span className="posted-request-status" data-status={request.status}>
+                                {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
+                              </span>
+                              {request.status === 'PENDING' && active && (
+                                <span className="posted-request-actions">
                                   <Button
                                     size="sm"
                                     variant="success"
@@ -367,25 +419,27 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                                   >
                                     Decline
                                   </Button>
-                                </div>
+                                </span>
                               )}
                             </li>
                           ))}
                         </ul>
                       )}
-                      {(ride.status === 'OPEN' || ride.status === 'FULL') && (
-                        <Button
-                          variant="outline-danger"
-                          size="sm"
-                          disabled={cancelling !== null || responding !== null}
-                          onClick={() => handleCancel(ride.id)}
-                        >
-                          {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
-                        </Button>
+                      {active && (
+                        <div className="posted-actions">
+                          <Button
+                            variant="outline-danger"
+                            size="sm"
+                            disabled={cancelling !== null || responding !== null}
+                            onClick={() => handleCancel(ride.id)}
+                          >
+                            {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
+                          </Button>
+                        </div>
                       )}
-                    </Card.Body>
-                  </Card>
-                ))}
+                    </article>
+                  );
+                })}
               </Card.Body>
             </Card>
           </Col>

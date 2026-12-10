@@ -1,11 +1,12 @@
-/* Departure-board ride row. Colors come from the tokens set on .home in src/app/page.module.css;
-   the fallbacks keep the row readable if it is reused on a page without them. */
+/* Departure-board ride row in the exp-8 hierarchy (#143). Colors come from page tokens
+   (--pine, --line, ...) with fallbacks so the row reads the same on any page. */
 .row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
+  grid-template-columns: 112px 52px minmax(0, 1fr) 124px auto;
+  grid-template-areas: "when face route seats actions";
   align-items: center;
-  gap: 6px 16px;
-  padding: 14px 4px;
+  gap: 8px 16px;
+  padding: 16px 12px;
   border-bottom: 1px solid var(--line, #e6e1d6);
   transition: background-color 150ms ease;
 }
@@ -20,10 +21,10 @@
 }
 
 .when {
-  grid-row: span 2;
+  grid-area: when;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   padding-left: 12px;
   border-left: 3px solid var(--accent, #ad5116);
 }
@@ -33,20 +34,28 @@
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 1.7rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .meridiem {
   margin-left: 3px;
-  color: var(--muted, #5f675f);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-.day,
+.day {
+  color: var(--accent, #ad5116);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .micro {
   color: var(--muted, #5f675f);
   font-size: 0.68rem;
@@ -55,79 +64,145 @@
   text-transform: uppercase;
 }
 
-.route {
-  grid-column: 2;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 6px;
+.face {
+  grid-area: face;
 }
 
-.stops {
-  display: flex;
-  min-width: 0;
-  align-items: flex-end;
-  gap: 12px;
+.face > button {
+  border-radius: 50%;
 }
 
-.stop {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  overflow: hidden;
-  color: var(--ink, #1d2420);
-  font-size: 1.02rem;
-  font-weight: 650;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.arrow {
-  padding-bottom: 1px;
-  color: var(--emerald, #197653);
+.avatar {
+  position: relative;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pine, #103c30);
+  color: #fff;
+  font-size: 1.05rem;
   font-weight: 700;
+  transition: transform 150ms ease;
 }
 
-.driver {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted, #5f675f);
-  font-size: 0.8rem;
+.avatarContent {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.face > button:hover .avatar {
+  transform: scale(1.05);
 }
 
 .verified {
-  width: 12px;
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--paper, #fffdf9);
+  border-radius: 50%;
+  background: var(--paper, #fffdf9);
   color: var(--emerald, #197653);
 }
 
-.seats {
-  grid-column: 2;
+.route {
+  grid-area: route;
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.title {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin: 0;
+  color: var(--pine, #103c30);
+  font-size: 1.08rem;
+  line-height: 1.25;
+}
+
+.title b {
+  font-weight: 700;
+}
+
+.arrow {
+  color: var(--pine, #103c30);
+  font-weight: 500;
+}
+
+.meta,
+.driver {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  color: var(--ink, #1d2420);
+  gap: 2px 6px;
+  margin: 0;
+  color: var(--muted, #5f675f);
+  font-size: 0.85rem;
+}
+
+.meta svg {
+  flex: 0 0 auto;
+  color: var(--emerald, #197653);
   font-size: 0.8rem;
-  font-weight: 600;
+}
+
+.driverName {
+  color: var(--ink, #1d2420);
+  font-weight: 650;
+}
+
+.rating {
+  color: var(--accent, #ad5116);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: 650;
+}
+
+.dim {
+  color: var(--muted, #5f675f);
+}
+
+.seats {
+  grid-area: seats;
+  display: grid;
+  gap: 6px;
+  color: var(--muted, #5f675f);
+  font-size: 0.82rem;
   white-space: nowrap;
+}
+
+.seats[data-low='true'] {
+  color: var(--accent, #ad5116);
+  font-weight: 650;
 }
 
 .seatDots {
   display: flex;
-  gap: 4px;
+  gap: 5px;
 }
 
 .seatDots span {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--emerald, #197653);
 }
 
+.seats[data-low='true'] .seatDots span {
+  background: var(--accent, #ad5116);
+}
+
 .actions {
-  grid-column: 3;
-  grid-row: 1 / span 2;
+  grid-area: actions;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -246,54 +321,34 @@
 
 @media (max-width: 720px) {
   .row {
-    grid-template-columns: 92px minmax(0, 1fr);
-    gap: 12px 14px;
-    padding: 14px 2px;
+    grid-template-columns: auto 44px minmax(0, 1fr);
+    grid-template-areas:
+      "when face route"
+      "seats seats actions";
+    gap: 12px;
+    padding: 14px 4px;
   }
 
   .clock {
-    font-size: 1.45rem;
+    font-size: 1.4rem;
   }
 
-  .stops {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+  .avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 0.92rem;
   }
 
-  .arrow {
-    display: none;
-  }
-
-  .stop {
-    max-width: 100%;
-    font-size: 0.95rem;
-  }
-
-  .when,
-  .actions {
-    grid-row: auto;
-  }
-
-  .route {
-    grid-column: 2;
+  .title {
+    font-size: 1rem;
   }
 
   .seats {
-    grid-column: 1;
     align-self: center;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
   }
 
   .actions {
-    grid-column: 2;
-    justify-content: stretch;
-  }
-
-  .request {
-    flex: 1;
+    justify-content: flex-end;
   }
 
   .panel {

@@ -28,7 +28,8 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   }
 });
 
-// M3 (#166): class-time presets fill a future Hawaii date and remain editable.
+// M3 (#166, #143): class-time presets pick the next class day, leave early enough to arrive
+// before class (trips to campus) or just after class ends (trips from campus), and stay editable.
 test('class-time presets select the next class day and save a ride', async ({ getUserPage }, testInfo) => {
   const driver = await makeTestUser('Preset', testInfo.project.name);
   const drivePage = new DrivePage(await getUserPage(driver.email, 'changeme'));
@@ -37,39 +38,47 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await drivePage.isDisplayed();
   const { page } = drivePage;
   const departure = page.getByLabel('Departure date and time');
-  const presets = [
-    ['Arrive by 8:30 for a 9:00 class', '08:30'],
-    ['Arrive by 10:00', '10:00'],
-    ['Leave after 3:00', '15:00'],
-    ['Leave after 4:30', '16:30'],
-  ];
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const checkDay = async (allowedDays: number[], time: string) => {
+    const value = await departure.inputValue();
+    expect(value.slice(11)).toBe(time);
+    expect(allowedDays).toContain(new Date(`${value.slice(0, 10)}T00:00:00Z`).getUTCDay());
+    expect(new Date(`${value}:00-10:00`).getTime()).toBeGreaterThan(Date.now());
+  };
+
+  // No campus leg yet: no presets, just the date and time box.
+  await expect(page.getByRole('group', { name: 'Class-time presets' })).toHaveCount(0);
+
+  // To campus: the ride leaves before class, never at class time.
+  await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
+  await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
   for (const pattern of ['Mon/Wed/Fri', 'Tue/Thu']) {
     await page.getByRole('button', { name: pattern, exact: true }).click();
     const allowedDays = pattern === 'Mon/Wed/Fri' ? [1, 3, 5] : [2, 4];
-    for (const [label, time] of presets) {
+    for (const [label, classTime] of [['9:00 class', '09:00'], ['10:30 class', '10:30'], ['12:00 class', '12:00']]) {
       await page.getByRole('button', { name: label, exact: true }).click();
-      const value = await departure.inputValue();
-      const instant = new Date(`${value}:00-10:00`).getTime();
-      expect(value.slice(11)).toBe(time);
-      expect(allowedDays).toContain(new Date(`${value.slice(0, 10)}T00:00:00Z`).getUTCDay());
-      expect(instant).toBeGreaterThan(Date.now());
-      const previous = new Date(`${value.slice(0, 10)}T00:00:00Z`);
-      do {
-        previous.setUTCDate(previous.getUTCDate() - 1);
-      } while (!allowedDays.includes(previous.getUTCDay()));
-      expect(new Date(`${previous.toISOString().slice(0, 10)}T${time}:00-10:00`).getTime())
-        .toBeLessThanOrEqual(Date.now());
+      const leaves = (await departure.inputValue()).slice(11);
+      expect(minutes(leaves)).toBeLessThanOrEqual(minutes(classTime) - 25);
+      await checkDay(allowedDays, leaves);
+      await expect(page.getByTestId('departure-hint')).toContainText('on campus by');
     }
   }
 
+  // From campus: the ride leaves 15 minutes after class ends.
+  await page.getByLabel('From', { exact: true }).selectOption({ label: 'UH Mānoa' });
+  await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'Kailua' });
+  await page.getByRole('button', { name: 'After 3:00', exact: true }).click();
+  await checkDay([2, 4], '15:15');
+
+  // Back to campus for the saved ride.
+  await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
+  await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
   const selected = await departure.inputValue();
   await departure.fill(`${selected.slice(0, 10)}T23:45`);
   await expect(departure).toHaveValue(`${selected.slice(0, 10)}T23:45`);
-  await page.getByRole('button', { name: 'Arrive by 10:00', exact: true }).click();
+  await page.getByRole('button', { name: '10:30 class', exact: true }).click();
   const savedTime = await departure.inputValue();
   const notes = `Preset ride ${randomUUID()}`;
-  await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
-  await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await page.getByLabel('Open Seats').fill('2');
   await page.getByLabel('Notes (optional)').fill(notes);
   await page.getByRole('button', { name: 'Post Ride', exact: true }).click();
