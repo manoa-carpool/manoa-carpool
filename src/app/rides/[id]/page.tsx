@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { prisma } from '@/lib/prisma';
+import { getAverageRating } from '@/lib/ratings';
 import { areaLabel, rideDay, rideTime } from '@/lib/rideQueries';
 import { seatsLeft } from '@/lib/requestActions';
 import RideDetailClient from './RideDetailClient';
@@ -28,6 +29,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
   });
   if (!ride) notFound();
 
+  const driverRating = await getAverageRating(ride.driverId);
   const mine = ride.requests.find((request) => request.rider.email === email);
 
   const acceptedRiders = email ? await prisma.rideRequest.findMany({
@@ -44,6 +46,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
       ride={{
         id: ride.id,
         driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+        driverRating,
         car: ride.driver.carDescription || 'Not listed',
         from: areaLabel(ride.origin),
         to: areaLabel(ride.destination),

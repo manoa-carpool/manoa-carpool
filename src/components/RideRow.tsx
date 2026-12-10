@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useId, useState } from 'react';
 import { CheckCircleFill, ChevronDown } from 'react-bootstrap-icons';
 import type { DemoRide } from '@/app/rides/demoRides';
+import RatingBadge from './RatingBadge';
 import styles from './RideRow.module.css';
 
 /* One ride as a "departure board" row: time first, then the route, then seats and the action.
@@ -39,6 +40,7 @@ const RideRow = ({ ride }: { ride: DemoRide }) => {
         <span className={styles.driver}>
           Driver {ride.driver}
           {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
+          <RatingBadge rating={ride.driverRating} className="ms-2" />
         </span>
       </div>
 

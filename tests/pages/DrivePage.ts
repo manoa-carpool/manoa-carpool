@@ -43,4 +43,8 @@ export class DrivePage extends BasePage {
   postedRide(notes: string): Locator {
     return this.page.locator('.card .card').filter({ hasText: notes });
   }
+
+  requestRatingBadges(rideNotes: string, rider: string): Locator {
+    return this.postedRide(rideNotes).getByTestId('seat-request').filter({ hasText: rider }).getByTestId('rating-badge');
+  }
 }

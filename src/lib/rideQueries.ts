@@ -2,6 +2,7 @@ import { RequestStatus, RideStatus } from '@prisma/client';
 import type { DemoRide } from '@/app/rides/demoRides';
 import { getArea } from './areas';
 import { prisma } from './prisma';
+import { getAverageRatings } from './ratings';
 
 const HST = 'Pacific/Honolulu';
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: HST });
@@ -31,10 +32,12 @@ export async function getOpenRides(): Promise<DemoRide[]> {
       requests: { where: { status: RequestStatus.ACCEPTED }, select: { id: true } },
     },
   });
+  const driverRatings = await getAverageRatings(rides.map((ride) => ride.driverId));
   return rides
     .map((ride) => ({
       id: ride.id,
       driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+      driverRating: driverRatings.get(ride.driverId),
       from: areaLabel(ride.origin),
       to: areaLabel(ride.destination),
       day: rideDay(ride.departureTime),
