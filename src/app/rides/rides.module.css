@@ -1,0 +1,339 @@
+.page {
+  --pine: #103c30;
+  --emerald: #197653;
+  --accent: #ad5116;
+  --ink: #1d2420;
+  --muted: #5f675f;
+  --line: #e6e1d6;
+  --cream: #faf8f3;
+  --paper: #fffdf9;
+  --surface-tint: #f4f1e9;
+  --mono: var(--font-geist-mono), ui-monospace, monospace;
+  flex: 1;
+  padding: clamp(22px, 4vw, 44px) 0 48px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.container {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 1208px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3vw, 28px);
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--pine);
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+
+.filters,
+.board,
+.map {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 20px);
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.field span {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 650;
+}
+
+.field :is(input, select),
+.action {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--pine);
+  font: inherit;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
+}
+
+.field :is(input, select):hover,
+.action:hover {
+  border-color: var(--emerald);
+}
+
+.field :is(input, select):focus-visible,
+.action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: .875rem;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action:hover {
+  background: var(--surface-tint);
+  color: var(--pine);
+}
+
+.primary {
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--paper);
+}
+
+.primary:hover {
+  background: var(--emerald);
+  color: var(--paper);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  align-items: start;
+  gap: 20px;
+}
+
+.boardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 58px;
+  padding: 6px clamp(12px, 2vw, 20px);
+  border-bottom: 1px solid var(--line);
+  border-radius: 15px 15px 0 0;
+  background: var(--surface-tint);
+}
+
+.boardHeader h2,
+.map h2,
+.empty h3 {
+  margin: 0;
+  color: var(--pine);
+  font-size: 1rem;
+  font-weight: 680;
+}
+
+.count {
+  margin: 0;
+  color: var(--muted);
+  font: 500 .8rem var(--mono);
+}
+
+.clearButton {
+  margin-left: auto;
+  border-color: transparent;
+  background: transparent;
+  color: var(--emerald);
+}
+
+.ride + .ride {
+  border-top: 1px solid var(--line);
+}
+
+.ride > article {
+  padding-inline: clamp(10px, 1.8vw, 20px);
+  overflow-wrap: anywhere;
+}
+
+.ride:last-child > article {
+  border-radius: 0 0 15px 15px;
+}
+
+.ride article a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 38px 14px;
+  text-align: center;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.map h2 {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.map iframe {
+  display: block;
+  width: 100%;
+  height: 280px;
+  border: 0;
+  border-radius: 0 0 15px 15px;
+}
+
+html:has(.page):active-view-transition-type(ride-filter) {
+  view-transition-name: none;
+}
+
+html:has(.page):active-view-transition-type(ride-filter)::view-transition {
+  pointer-events: none;
+}
+
+html:has(.page):active-view-transition-type(ride-filter)::view-transition-group(*) {
+  animation-duration: 230ms;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 740px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .searchButton {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 430px) {
+  .ride article :is(button[aria-controls], button[aria-controls] + a) {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 350px) {
+  .locationField {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field :is(input, select),
+  .action {
+    transition: none;
+  }
+}
+
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: var(--line);
+}
+
+.skeletonLabel {
+  width: min(100%, 70px);
+  height: 12px;
+}
+
+.skeletonControl {
+  min-width: 0;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.filters > .skeletonControl {
+  width: clamp(105px, 14vw, 142px);
+}
+
+.skeletonRow {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) minmax(0, 205px);
+  grid-template-areas: "time route action" "time seats action";
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 98px;
+  padding: 14px clamp(10px, 1.8vw, 20px);
+}
+
+.skeletonTime,
+.skeletonRoute {
+  display: grid;
+  gap: 6px;
+}
+
+.skeletonTime {
+  grid-area: time;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+}
+
+.skeletonRoute { grid-area: route; }
+.skeletonSeats { grid-area: seats; }
+.skeletonAction { grid-area: action; }
+
+.skeletonClock {
+  width: 60px;
+  height: 25px;
+}
+
+.skeletonPlace {
+  width: min(100%, 210px);
+  height: 18px;
+}
+
+.skeletonMap {
+  height: 280px;
+  border-radius: 0 0 15px 15px;
+  background: var(--surface-tint);
+}
+
+@media (max-width: 740px) {
+  .filters > .skeletonControl {
+    width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .skeletonRow {
+    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-areas: "time route" "seats action";
+    gap: 12px 14px;
+    min-height: 136px;
+  }
+}
