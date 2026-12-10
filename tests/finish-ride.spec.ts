@@ -3,13 +3,13 @@ import { prisma } from '../src/lib/prisma';
 import { test, expect } from './auth-utils';
 import { makeTestUser, removeTestUser } from './test-users';
 
-// #210-#215: fixes from the first real car test.
+// #210-#220: fixes from the first real car test and Trip mode.
 const at = async (page: Page, latitude: number, longitude: number) => {
   await page.context().grantPermissions(['geolocation']);
   await page.context().setGeolocation({ latitude, longitude });
 };
 
-test('the driver changes the drop-off mid-ride and finishes the ride there for everyone', async ({ getUserPage }, testInfo) => {
+test('trip mode: start, check in, change the drop-off, arrive, finish, and both get points (#210-#218)', async ({ getUserPage }, testInfo) => {
   const driver = await makeTestUser('Fin', testInfo.project.name);
   const rider = await makeTestUser('Rider', testInfo.project.name);
   const ride = await prisma.ride.create({
@@ -18,44 +18,67 @@ test('the driver changes the drop-off mid-ride and finishes the ride there for e
       origin: 'uh-hamilton',
       destination: 'manoa-marketplace',
       seats: 2,
-      departureTime: new Date(Date.now() - 5 * 60 * 1000),
+      // leaves in 20 minutes: trips can start and finish early once riders are checked in (#217)
+      departureTime: new Date(Date.now() + 20 * 60 * 1000),
       requests: { create: { riderId: rider.id, status: 'ACCEPTED' } },
     },
   });
   try {
-    const driverPage = await getUserPage(driver.email, 'changeme');
-    await driverPage.goto(`/rides/${ride.id}`);
-    const box = driverPage.getByTestId('ride-coordination');
+    const riderPage = await getUserPage(rider.email, 'changeme');
+    await at(riderPage, 21.3006, -157.8163);
+    await riderPage.goto(`/rides/${ride.id}`);
+    const riderTrip = riderPage.getByTestId('trip-card');
+    await expect(riderTrip.getByTestId('trip-now')).toContainText('Meet Fin T.');
 
-    // #213: the live map shows where the ride ends
+    const driverPage = await getUserPage(driver.email, 'changeme');
+    await at(driverPage, 21.3005, -157.8162);
+    await driverPage.goto(`/rides/${ride.id}`);
+    const trip = driverPage.getByTestId('trip-card');
+    await expect(trip.getByTestId('trip-now')).toContainText('Pick up your riders at UH · Hamilton Library');
     await expect(driverPage.getByRole('region', { name: 'Live ride' })).toContainText('Drop-off: Mānoa Marketplace');
 
-    // #212: plans change: drop everyone at Puck's Alley instead; the rider is told
-    await box.getByLabel('New drop-off').selectOption({ label: 'Puck’s Alley (Mōʻiliʻili)' });
-    await box.getByRole('button', { name: 'Change', exact: true }).click();
-    await expect(box.getByTestId('finish-ride')).toContainText('Arrived at Puck’s Alley (Mōʻiliʻili)?');
-    await expect.poll(async () => (await prisma.notification.findFirst({ where: { userId: rider.id, kind: 'dropoff-changed' } }))?.text)
-      .toBe(`The drop-off for Ride #${ride.id} is now Puck’s Alley (Mōʻiliʻili).`);
+    // Start trip: the rider gets a pop-up alert (#219)
+    await trip.getByRole('button', { name: 'Start trip' }).click();
+    await expect(riderPage.getByTestId('alert-toast')).toContainText(`Fin T. started Ride #${ride.id}`, { timeout: 20_000 });
 
-    // #211: finishing from Hamilton Library is refused
-    await at(driverPage, 21.3005, -157.8162);
-    await box.getByRole('button', { name: 'Finish ride' }).click();
-    await expect(box).toContainText(/You're \d\.\d\d mi from Puck’s Alley/);
-    expect((await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } })).driverConfirmed).toBe(false);
+    // nobody checked in yet: finishing is refused (#217)
+    await expect(trip.getByTestId('trip-now')).toContainText('Heading to Mānoa Marketplace');
+    await trip.getByTestId('trip-now').getByRole('button', { name: 'Finish trip' }).click();
+    await expect(trip).toContainText('Check in your riders with their pickup code first.');
 
-    // #210: at Puck's Alley one tap finishes the ride for the driver's rider
+    // check the rider in with their code (rider isn't sharing yet, so no distance check)
+    const code = await riderTrip.getByTestId('trip-code').innerText();
+    const row = trip.getByTestId('pickup-rider').filter({ hasText: 'Rider T.' });
+    await row.getByLabel('Pickup code for Rider T.').fill(code);
+    await row.getByRole('button', { name: 'Check in' }).click();
+    await expect(row).toContainText('Picked up');
+
+    // plans change: drop off at Puck's Alley; the rider is told (#212)
+    await trip.getByLabel('New drop-off').selectOption({ label: 'Puck’s Alley (Mōʻiliʻili)' });
+    await trip.getByRole('button', { name: 'Change', exact: true }).click();
+    await expect(trip.getByTestId('trip-now')).toContainText('Heading to Puck’s Alley (Mōʻiliʻili)');
+
+    // the driver finishes at Puck's Alley; points wait for the rider
     await at(driverPage, 21.2935, -157.8227);
-    await box.getByRole('button', { name: 'Finish ride' }).click();
-    await expect(box).toContainText('Finished at Puck’s Alley (Mōʻiliʻili). Location verified ✓');
-    expect(await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } })).toMatchObject({ driverConfirmed: true, driverLocVerified: true });
+    // (the arrival pop-up may also be showing its own Finish button; use the Trip card's)
+    await trip.getByTestId('trip-now').getByRole('button', { name: 'Finish trip' }).click();
+    await expect(trip).toContainText('Location verified ✓');
+    await expect(trip).toContainText('Points arrive when your rider finishes too.');
 
-    // the rider finishes their side the same way, and the ride is complete
-    const riderPage = await getUserPage(rider.email, 'changeme');
+    // the rider shares, arrives, gets the pop-up, finishes, and celebrates +5 (#216, #218)
+    await riderPage.reload();
+    await expect(riderTrip.getByTestId('trip-now')).toContainText('Heading to Puck’s Alley');
+    await riderTrip.getByRole('button', { name: 'Share my location' }).click();
     await at(riderPage, 21.2934, -157.8226);
-    await riderPage.goto(`/rides/${ride.id}`);
-    await riderPage.getByTestId('finish-ride').getByRole('button', { name: 'Finish ride' }).click();
-    await expect(riderPage.getByTestId('finish-ride')).toContainText('Location verified');
-    await expect.poll(async () => (await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } })).status).toBe('COMPLETED');
+    await expect(riderPage.getByTestId('arrived-popup')).toContainText('You’ve arrived at Puck’s Alley', { timeout: 20_000 });
+    await riderPage.getByTestId('arrived-popup').getByRole('button', { name: 'Finish trip' }).click();
+    await expect(riderPage.getByTestId('ride-complete')).toContainText('+5 points');
+
+    // the driver's app celebrates too, from the notification (+10 +5 first ride together)
+    await expect(driverPage.getByTestId('ride-complete')).toContainText('+15 points', { timeout: 20_000 });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: driver.id } })).points).toBe(15);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: rider.id } })).points).toBe(5);
+    expect((await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } })).status).toBe('COMPLETED');
   } finally {
     await removeTestUser(driver.id);
     await removeTestUser(rider.id);
@@ -81,7 +104,7 @@ test('the Live ride box shows this phone is sending, and the bell list fits a ph
     await page.setViewportSize({ width: 390, height: 844 });
     await at(page, 21.2984, -157.8191);
     await page.goto(`/rides/${ride.id}`);
-    await page.getByTestId('live-ride').getByRole('button', { name: 'Share my location' }).click();
+    await page.getByRole('region', { name: 'Live ride' }).getByRole('button', { name: 'Share my location' }).click();
     await expect(page.getByTestId('my-sharing-status')).toContainText(/Your phone: sent \d+s ago · ±\d+ m/, { timeout: 15_000 });
 
     await page.getByRole('button', { name: /^Notifications/ }).click();

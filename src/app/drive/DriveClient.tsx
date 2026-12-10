@@ -317,6 +317,23 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideDepartureTime">
                     <Form.Label>Departure date and time</Form.Label>
+                    {/* #220: most real rides leave soon, so the quickest choices come first */}
+                    <div className="drive-preset-chips mb-2" role="group" aria-label="Leave soon">
+                      {[5, 15, 30].map((minutes) => (
+                        <button
+                          key={minutes}
+                          type="button"
+                          onClick={() => {
+                            setPreset(null);
+                            const when = new Date(Date.now() + minutes * 60 * 1000);
+                            when.setSeconds(0, 0);
+                            setValue('departureTime', when, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+                          }}
+                        >
+                          {minutes === 5 ? 'Leave now (5 min)' : `In ${minutes} min`}
+                        </button>
+                      ))}
+                    </div>
                     {presets.length > 0 && (
                       <div className="drive-presets">
                         <div className="drive-presets-head">
