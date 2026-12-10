@@ -1,211 +1,134 @@
-import { Col, Container, Row, Table } from 'react-bootstrap';
-import { prisma } from '@/lib/prisma';
-import { adminProtectedPage } from '@/lib/page-protection';
+import { redirect } from 'next/navigation';
+import { getArea } from '@/lib/areas';
 import { auth } from '@/lib/auth';
+import { adminProtectedPage } from '@/lib/page-protection';
 import { currentLeaderboardSemester } from '@/lib/points';
-import { saveSemesterPrize, saveSemesterWinner } from './prizeActions';
+import { prisma } from '@/lib/prisma';
+import AdminClient, { type AdminRow } from './AdminClient';
 
-/** Admin page: manages users, semester prizes, and past winners. */
-const AdminPage = async () => {
+const date = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeZone: 'Pacific/Honolulu',
+});
+const time = new Intl.DateTimeFormat('en-US', {
+  timeStyle: 'short',
+  timeZone: 'Pacific/Honolulu',
+});
+const person = { firstName: true, lastName: true, email: true } as const;
+
+const fullName = (user: { firstName: string; lastName: string }) => (
+  [user.firstName, user.lastName].filter(Boolean).join(' ')
+);
+const areaName = (id: string) => getArea(id)?.name ?? id;
+
+export default async function AdminPage() {
   const session = await auth();
+  adminProtectedPage(session as Parameters<typeof adminProtectedPage>[0]);
+  const email = session?.user.email;
 
-  adminProtectedPage(
-    session as {
-      user: { email: string; id: string; name: string };
-    } | null,
-  );
+  if (!email) redirect('/auth/signin');
 
-  const [users, prizes, winners] = await Promise.all([
-    prisma.user.findMany({}),
-    prisma.semesterPrize.findMany({
-      orderBy: [{ semester: 'desc' }, { place: 'asc' }],
+  const admin = await prisma.user.findUnique({ where: { email }, select: { role: true } });
+  if (admin?.role !== 'ADMIN') redirect('/not-authorized');
+
+  const [users, rides, reports, prizes, winners] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        ...person,
+        id: true,
+        role: true,
+        homeArea: true,
+        createdAt: true,
+        _count: { select: { ridesDriven: true, rideRequests: true } },
+      },
     }),
-    prisma.semesterWinner.findMany({
-      orderBy: [{ semester: 'desc' }, { place: 'asc' }],
+    prisma.ride.findMany({
+      orderBy: [{ departureTime: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        driver: { select: person },
+        origin: true,
+        destination: true,
+        departureTime: true,
+        seats: true,
+        status: true,
+        notes: true,
+        _count: { select: { requests: { where: { status: 'ACCEPTED' } } } },
+      },
     }),
+    prisma.report.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        reason: true,
+        status: true,
+        details: true,
+        reporter: { select: { email: true } },
+        reportedUser: { select: { email: true } },
+        createdAt: true,
+        rideId: true,
+      },
+    }),
+    prisma.semesterPrize.findMany({ orderBy: [{ semester: 'desc' }, { place: 'asc' }] }),
+    prisma.semesterWinner.findMany({ orderBy: [{ semester: 'desc' }, { place: 'asc' }] }),
   ]);
 
-  const currentSemester = currentLeaderboardSemester().id;
+  const userRows: AdminRow[] = users.map((user) => ({
+    id: user.id,
+    title: user.email,
+    subtitle: fullName(user),
+    secondary: date.format(user.createdAt),
+    status: user.role,
+    details: [
+      { label: 'Joined', value: date.format(user.createdAt) },
+      ...(user.homeArea ? [{ label: 'Home area', value: areaName(user.homeArea) }] : []),
+      { label: 'Rides offered', value: user._count.ridesDriven },
+      { label: 'Seats requested', value: user._count.rideRequests },
+    ],
+  }));
+  const rideRows: AdminRow[] = rides.map((ride) => {
+    const departure = `${date.format(ride.departureTime)} · ${time.format(ride.departureTime)}`;
+    const { email: driverEmail } = ride.driver;
+    const driverName = fullName(ride.driver);
+
+    return {
+      id: ride.id,
+      title: `${areaName(ride.origin)} → ${areaName(ride.destination)}`,
+      subtitle: driverName || driverEmail,
+      secondary: departure,
+      status: ride.status,
+      details: [
+        { label: 'Driver', value: driverName ? `${driverName} (${driverEmail})` : driverEmail },
+        { label: 'Departure (HST)', value: departure },
+        { label: 'Seats booked', value: `${ride._count.requests} of ${ride.seats}` },
+        ...(ride.notes ? [{ label: 'Ride notes', value: ride.notes }] : []),
+      ],
+    };
+  });
+  const reportRows: AdminRow[] = reports.map((report) => ({
+    id: report.id,
+    title: report.reason,
+    subtitle: report.reportedUser.email,
+    secondary: date.format(report.createdAt),
+    status: report.status,
+    details: [
+      { label: 'Filed', value: date.format(report.createdAt) },
+      { label: 'Filed by', value: report.reporter.email },
+      { label: 'Reported account', value: report.reportedUser.email },
+      ...(report.rideId ? [{ label: 'Ride ID', value: report.rideId }] : []),
+      ...(report.details ? [{ label: 'Details', value: report.details }] : []),
+    ],
+  }));
 
   return (
-    <main>
-      <Container id="admin" fluid className="py-3">
-        <Row>
-          <Col>
-            <h1>Users</h1>
-
-            <Table striped bordered hover>
-              <thead>
-                <tr>
-                  <th>Email</th>
-                  <th>Role</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.email}</td>
-                    <td>{user.role}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-
-            {/* Semester prizes */}
-            <section
-              aria-labelledby="prize-admin-heading"
-              className="mt-4"
-            >
-              <h2 id="prize-admin-heading">Semester prizes</h2>
-
-              <p className="text-muted">
-                Adding the same semester and place updates the existing prize.
-              </p>
-
-              <form action={saveSemesterPrize} className="mb-3">
-                <Row className="g-2">
-                  <Col md={3}>
-                    <label htmlFor="prizeSemester" className="form-label">
-                      Semester
-                    </label>
-                    <input
-                      id="prizeSemester"
-                      className="form-control"
-                      name="semester"
-                      defaultValue={currentSemester}
-                      pattern="(spring|fall)-20[0-9]{2}"
-                      required
-                    />
-                  </Col>
-
-                  <Col md={2}>
-                    <label htmlFor="prizePlace" className="form-label">
-                      Place
-                    </label>
-                    <input
-                      id="prizePlace"
-                      className="form-control"
-                      type="number"
-                      name="place"
-                      min={1}
-                      max={100}
-                      defaultValue={1}
-                      required
-                    />
-                  </Col>
-
-                  <Col md={5}>
-                    <label htmlFor="prizeDescription" className="form-label">
-                      Prize description
-                    </label>
-                    <input
-                      id="prizeDescription"
-                      className="form-control"
-                      name="description"
-                      maxLength={500}
-                      required
-                    />
-                  </Col>
-
-                  <Col md={2} className="d-flex align-items-end">
-                    <button type="submit" className="btn btn-success">
-                      Save prize
-                    </button>
-                  </Col>
-                </Row>
-              </form>
-
-              {prizes.length > 0 && (
-                <ul>
-                  {prizes.map((prize) => (
-                    <li key={prize.id}>
-                      {prize.semester}, place {prize.place}: {prize.description}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            {/* Past winners */}
-            <section
-              aria-labelledby="winner-admin-heading"
-              className="mt-4"
-            >
-              <h2 id="winner-admin-heading">Record a past winner</h2>
-
-              <p className="text-muted">
-                Use this to record winners from previous semesters.
-                These names stay the same when rankings change.
-              </p>
-
-              <form action={saveSemesterWinner} className="mb-3">
-                <Row className="g-2">
-                  <Col md={3}>
-                    <label htmlFor="winnerSemester" className="form-label">
-                      Semester
-                    </label>
-                    <input
-                      id="winnerSemester"
-                      className="form-control"
-                      name="semester"
-                      placeholder="spring-2026"
-                      pattern="(spring|fall)-20[0-9]{2}"
-                      required
-                    />
-                  </Col>
-
-                  <Col md={2}>
-                    <label htmlFor="winnerPlace" className="form-label">
-                      Place
-                    </label>
-                    <input
-                      id="winnerPlace"
-                      className="form-control"
-                      name="place"
-                      type="number"
-                      min={1}
-                      max={100}
-                      defaultValue={1}
-                      required
-                    />
-                  </Col>
-
-                  <Col md={5}>
-                    <label htmlFor="winnerName" className="form-label">
-                      Winner name
-                    </label>
-                    <input
-                      id="winnerName"
-                      className="form-control"
-                      name="name"
-                      maxLength={100}
-                      required
-                    />
-                  </Col>
-
-                  <Col md={2} className="d-flex align-items-end">
-                    <button type="submit" className="btn btn-success">
-                      Save winner
-                    </button>
-                  </Col>
-                </Row>
-              </form>
-
-              {winners.length > 0 && (
-                <ul>
-                  {winners.map((winner) => (
-                    <li key={winner.id}>
-                      {winner.semester}, place {winner.place}: {winner.name}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </Col>
-        </Row>
-      </Container>
-    </main>
+    <AdminClient
+      users={userRows}
+      rides={rideRows}
+      reports={reportRows}
+      prizes={prizes}
+      winners={winners}
+      semester={currentLeaderboardSemester().id}
+    />
   );
-};
-
-export default AdminPage;
+}
