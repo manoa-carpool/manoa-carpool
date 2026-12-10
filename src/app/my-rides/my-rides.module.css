@@ -289,7 +289,7 @@
 
 .rideRow {
   display: grid;
-  grid-template-columns: 104px 52px minmax(0, 1fr) auto;
+  grid-template-columns: 104px 52px minmax(12rem, 1fr) auto;
   grid-template-areas: "when face body actions";
   align-items: start;
   gap: 14px;
@@ -300,6 +300,28 @@
 .rideRow > .faces { grid-area: face; }
 .rideRow > .rideBody { grid-area: body; }
 .rideRow > .actions { grid-area: actions; }
+
+/* Past rides: Verify / Rate / Report and their status line (which can be a long
+   sentence) sit on their own row under the route, so they never squeeze it (#207). */
+.pastRow {
+  grid-template-columns: 104px 52px minmax(0, 1fr);
+  grid-template-areas:
+    "when face body"
+    "when face actions";
+  row-gap: 4px;
+}
+
+.pastRow > .actions {
+  align-items: flex-start;
+}
+
+.pastRow .feedback {
+  justify-items: start;
+}
+
+.pastRow .feedbackActions {
+  justify-content: flex-start;
+}
 
 /* Faces: who you ride with (#143). Tap one to see their profile card. */
 .faces {
@@ -493,7 +515,9 @@
   text-underline-offset: 3px;
 }
 
-.rateButton {
+/* Doubled class so these win over Bootstrap's .btn variables whatever order the
+   stylesheets load in; otherwise the label falls back to dark body text (#207). */
+.rateButton.rateButton {
   /* Lighter emerald with white text: the old pine button read as a dark block with dark text. */
   --bs-btn-color: #fff;
   --bs-btn-hover-color: #fff;
@@ -511,6 +535,12 @@
   min-height: 44px;
   font-size: 0.8125rem;
   font-weight: 650;
+}
+
+.rateButton.rateButton:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .cancelButton {
