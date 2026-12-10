@@ -61,9 +61,9 @@
 /* Settings list */
 .settings { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
 .settings h2 { margin: 0; padding: 14px 18px 8px; color: var(--muted); font: 650 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.settings a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-top: 1px solid var(--line); color: var(--pine); font-weight: 600; text-decoration: none; transition: background 150ms ease; }
-.settings a:hover { background: var(--cream); }
-.settings a svg:last-child { margin-left: auto; color: var(--muted); }
+.settings :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-top: 1px solid var(--line); color: var(--pine); font-weight: 600; text-decoration: none; transition: background 150ms ease; width: 100%; border-inline: 0; border-bottom: 0; background: transparent; text-align: left; font-size: 1rem; }
+.settings :is(a, button):hover { background: var(--cream); }
+.settings :is(a, button) svg:last-child { margin-left: auto; color: var(--muted); }
 
 /* Editor */
 .editor { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }

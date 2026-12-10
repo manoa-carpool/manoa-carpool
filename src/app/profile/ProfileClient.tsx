@@ -8,6 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import {
   BoxArrowRight, CarFrontFill, CheckCircleFill, ChevronRight, HouseDoor, KeyFill, ListUl, PersonFill, StarFill,
 } from 'react-bootstrap-icons';
+import SignOutButton from '@/components/SignOutDialog';
 import { AREAS, getArea } from '@/lib/areas';
 import { updateProfile } from '@/lib/dbActions';
 import type { RatingSummary } from '@/lib/ratings';
@@ -144,7 +145,7 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
               <h2>Settings</h2>
               <Link href="/my-rides"><ListUl aria-hidden="true" /> My rides <ChevronRight aria-hidden="true" /></Link>
               <Link href="/auth/change-password"><KeyFill aria-hidden="true" /> Change password <ChevronRight aria-hidden="true" /></Link>
-              <Link href="/auth/signout"><BoxArrowRight aria-hidden="true" /> Sign out <ChevronRight aria-hidden="true" /></Link>
+              <SignOutButton><BoxArrowRight aria-hidden="true" /> Sign out <ChevronRight aria-hidden="true" /></SignOutButton>
             </nav>
           </div>
 

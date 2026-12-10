@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { NavDropdown } from 'react-bootstrap';
+import { SignOutDialog } from './SignOutDialog';
 import {
   BoxArrowRight,
   Lock,
@@ -22,22 +23,25 @@ const NavBar: React.FC = () => {
   const pathName = usePathname();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [askSignOut, setAskSignOut] = useState(false);
 
   if (status === 'loading') return null;
 
   const currentUser = session?.user?.email;
   const role = session?.user?.role;
-  const profileLink = session ? '/profile' : '/auth/signin';
+  // Signed out, the pages that need an account go straight to Sign In (and come back after),
+  // so the bar never flashes the page and then jumps to Sign In.
+  const signedIn = (href: string) => (session ? href : `/auth/signin?callbackUrl=${encodeURIComponent(href)}`);
 
   const closeMenu = () => setMenuOpen(false);
 
   const navLinks = [
     { name: 'Home', href: '/' },
     { name: 'Find a Ride', href: '/rides' },
-    { name: 'Offer a Ride', href: '/drive' },
-    { name: 'My Rides', href: '/my-rides' },
+    { name: 'Offer a Ride', href: '/drive', to: signedIn('/drive') },
+    { name: 'My Rides', href: '/my-rides', to: signedIn('/my-rides') },
     { name: 'Leaderboard', href: '/leaderboard' },
-    { name: 'Profile', href: profileLink },
+    { name: 'Profile', href: '/profile', to: signedIn('/profile') },
   ];
 
   if (currentUser && role === 'ADMIN') {
@@ -91,7 +95,7 @@ const NavBar: React.FC = () => {
               key={link.name}
               className={pathName === link.href ? 'active' : ''}
               aria-current={pathName === link.href ? 'page' : undefined}
-              href={link.href}
+              href={'to' in link && link.to ? link.to : link.href}
               onClick={closeMenu}
             >
               {link.name}
@@ -114,10 +118,7 @@ const NavBar: React.FC = () => {
               }
               align="end"
             >
-              <NavDropdown.Item
-                id="login-dropdown-sign-out"
-                href="/api/auth/signout"
-              >
+              <NavDropdown.Item id="login-dropdown-sign-out" as="button" onClick={() => setAskSignOut(true)}>
                 <BoxArrowRight aria-hidden="true" /> Sign Out
               </NavDropdown.Item>
 
@@ -158,6 +159,7 @@ const NavBar: React.FC = () => {
           )}
         </div>
       </div>
+      {session && <SignOutDialog open={askSignOut} onClose={() => setAskSignOut(false)} />}
     </header>
   );
 };
