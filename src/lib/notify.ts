@@ -1,6 +1,8 @@
 // In-app notifications (#193). Plain helpers the server actions call after something happens.
 import { randomInt } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { after } from 'next/server';
+import { flushEmails } from './email';
 import { prisma } from './prisma';
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -16,6 +18,20 @@ export async function notify(userIds: number[], note: Note, db: Db = prisma): Pr
   const ids = [...new Set(userIds)];
   if (!ids.length) return;
   await db.notification.createMany({ data: ids.map((userId) => ({ userId, ...note })) });
+  scheduleEmails();
+}
+
+/**
+ * #174: email the new notifications after the response is sent (so nobody waits on email). Inside a
+ * transaction this runs after the action finishes, by which time the rows are committed; rows from a
+ * rolled-back transaction simply don't exist to be emailed.
+ */
+export function scheduleEmails() {
+  try {
+    after(() => flushEmails().catch((error) => console.error('email flush failed', error)));
+  } catch {
+    // outside a request (scripts, tests): skip
+  }
 }
 
 /**

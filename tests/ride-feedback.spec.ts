@@ -44,7 +44,7 @@ test('both people confirm a past ride, the driver gets points, and they rate and
       departureTime: new Date(Date.now() - 3 * 60 * 60 * 1000),
       seats: 2,
       status: 'OPEN',
-      requests: { create: { riderId: rider.id, status: 'ACCEPTED' } },
+      requests: { create: { riderId: rider.id, status: 'ACCEPTED', pickedUpAt: new Date() } },
     },
   });
 
@@ -126,7 +126,7 @@ test('a confirm away from the drop-off is refused; at the drop-off it counts (#1
       destination: 'manoa-campus',
       departureTime: new Date(Date.now() - 60 * 60 * 1000),
       seats: 1,
-      requests: { create: { riderId: rider.id, status: 'ACCEPTED' } },
+      requests: { create: { riderId: rider.id, status: 'ACCEPTED', pickedUpAt: new Date() } },
     },
   });
   try {
@@ -167,7 +167,7 @@ test('rides between exact campus spots verify only right at the drop-off spot (#
       destination: 'uh-hale-aloha',
       departureTime: new Date(Date.now() - 15 * 60 * 1000),
       seats: 1,
-      requests: { create: { riderId: rider.id, status: 'ACCEPTED' } },
+      requests: { create: { riderId: rider.id, status: 'ACCEPTED', pickedUpAt: new Date() } },
     },
   });
   try {

@@ -39,7 +39,7 @@ test('request, accept, meet up: bell, pickup spot, chat, and pickup code', async
     await riderPage.goto(`/rides/${ride.id}`);
     const riderBox = riderPage.getByTestId('ride-coordination');
     await expect(riderBox.getByTestId('pickup-spot')).toContainText('Kaimukī Safeway lot, by the ATM', { timeout: 15_000 });
-    await expect(riderBox.getByTestId('my-pickup-code')).toHaveText(/^\d{4}$/);
+    await expect(riderPage.getByTestId('trip-code')).toHaveText(/^\d{4}$/);
 
     // chat both ways
     await riderBox.getByLabel('Message').fill('I’m here, blue backpack');
@@ -49,8 +49,8 @@ test('request, accept, meet up: bell, pickup spot, chat, and pickup code', async
     // #135: the rider shares live location from across town, so the check-in is refused
     await riderPage.context().grantPermissions(['geolocation']);
     await riderPage.context().setGeolocation({ latitude: 21.3355, longitude: -158.0790 });
-    await riderPage.getByTestId('live-ride').getByRole('button', { name: 'Share my location' }).click();
-    await expect(riderPage.getByTestId('live-ride').getByRole('button', { name: 'Stop sharing' })).toBeVisible();
+    await riderPage.getByRole('region', { name: 'Live ride' }).getByRole('button', { name: 'Share my location' }).click();
+    await expect(riderPage.getByRole('region', { name: 'Live ride' }).getByRole('button', { name: 'Stop sharing' })).toBeVisible();
     await driverPage.context().grantPermissions(['geolocation']);
     await driverPage.context().setGeolocation({ latitude: 21.2795, longitude: -157.8025 });
     const { pickupCode } = await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } });
