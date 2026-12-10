@@ -18,7 +18,8 @@ export class MyRidesLists {
 
   constructor(page: Page) {
     this.page = page;
-    this.profile = page.getByTestId('my-profile');
+    // by role, so the hidden copy Next.js streams in before swapping it into place never matches
+    this.profile = page.getByRole('article', { name: 'Rider Pass' });
     this.upcoming = page.getByRole('region', { name: 'Upcoming rides' });
     this.past = page.getByRole('region', { name: 'Past rides' });
   }

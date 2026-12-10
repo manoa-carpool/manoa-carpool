@@ -21,7 +21,7 @@ test('an admin can open the admin page', async ({ getUserPage }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   for (const section of ['Users', 'Reports', 'Ratings'] as const) {
     await admin.open(section);
-    await expect(admin.table(section).or(page.getByText(`No ${section.toLowerCase()} yet.`))).toBeVisible();
+    await expect(admin.table(section)).toBeVisible();
     expect(await admin.documentWidth()).toBeLessThanOrEqual(375);
   }
 });
@@ -49,7 +49,8 @@ for (const { action, status, badge } of [
       await admin.inspect(details);
       await expect(admin.inspector()).toContainText('Open');
       await admin.inspectorButton(action).click();
-      await expect(admin.inspector()).toContainText(badge);
+      // the save goes through a server action and a page refresh, which can take a few seconds on CI
+      await expect(admin.inspector()).toContainText(badge, { timeout: 15_000 });
       await expect(admin.inspectorButton('Resolve')).toHaveCount(0);
       await expect(admin.inspectorButton('Dismiss')).toHaveCount(0);
 
