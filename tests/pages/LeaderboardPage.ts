@@ -17,6 +17,14 @@ export class LeaderboardPage extends BasePage {
     return this.page.getByLabel('Period', { exact: true });
   }
 
+  driver(name: string): Locator {
+    return this.page.getByRole('button', { name: new RegExp(name) });
+  }
+
+  driverCard(): Locator {
+    return this.page.getByRole('dialog').getByTestId('profile-card');
+  }
+
   areaRows(): Locator {
     return this.page.getByRole('table', { name: 'Area rankings' }).locator('tbody tr');
   }

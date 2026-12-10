@@ -29,6 +29,14 @@ export class ProfilePage extends BasePage {
     await expect(this.page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
   }
 
+  badgePin(label: string): Locator {
+    return this.page.getByRole('form', { name: 'Edit badge pins' }).getByRole('checkbox', { name: label });
+  }
+
+  async savePins(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Save pins', exact: true }).click();
+  }
+
   savedCar(description: string): Locator {
     return this.page.getByRole('list', { name: 'Saved cars' }).getByRole('listitem').filter({ hasText: description });
   }
