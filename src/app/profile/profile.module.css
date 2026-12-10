@@ -96,6 +96,11 @@
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
+  /* On phones: pass, then the edit form, then settings. */
+  .side { display: contents; }
+  .passShell { order: 0; }
+  .editor { order: 1; }
+  .settings { order: 2; }
 }
 @media (max-width: 520px) {
   .row, .row:has(.narrow) { grid-template-columns: minmax(0, 1fr); }
