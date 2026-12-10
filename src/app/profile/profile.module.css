@@ -70,6 +70,7 @@
 .tabs { display: flex; gap: 4px; padding: 6px; border-bottom: 1px solid var(--line); background: #f4f1e9; }
 .tabs button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--pine); font-weight: 650; transition: background 180ms ease, color 180ms ease; }
 .tabs button[aria-selected='true'] { background: var(--pine); color: #fff; }
+.panel[hidden] { display: none; }
 .panel { display: grid; gap: 16px; padding: clamp(16px, 3vw, 26px); }
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .row:has(.narrow) { grid-template-columns: minmax(0, 1fr) 140px; }
@@ -109,3 +110,12 @@
 @media (prefers-reduced-motion: reduce) {
   .pass, .tabs button, .save { transition: none; }
 }
+
+.cars { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.cars li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.cars li p { margin: 0; color: var(--muted); font-size: .875rem; }
+.carForm { display: grid; gap: 12px; }
+.carControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.carControls span { color: var(--pine); font-weight: 600; font-size: .875rem; }
+.carControls button:not(.save) { border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--pine); padding: 7px 10px; }
+.carControls button:disabled { opacity: .6; }

@@ -33,7 +33,7 @@ export async function getOpenRides(): Promise<DemoRide[]> {
     where: { status: RideStatus.OPEN, departureTime: { gt: new Date() } },
     orderBy: { departureTime: 'asc' },
     include: {
-      driver: { select: { firstName: true, lastName: true, carDescription: true } },
+      driver: { select: { firstName: true, lastName: true, activeCar: { select: { description: true } } } },
       requests: { where: { status: RequestStatus.ACCEPTED }, select: { id: true } },
     },
   });
@@ -50,7 +50,7 @@ export async function getOpenRides(): Promise<DemoRide[]> {
       seats: ride.seats - ride.requests.length,
       verified: true,
       pickup: areaLabel(ride.origin),
-      car: ride.driver.carDescription || 'Not listed',
+      car: ride.driver.activeCar?.description || 'Not listed',
       arrive: '—',
       note: ride.notes || undefined,
       fromPoint: areaPoint(ride.origin),

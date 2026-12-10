@@ -28,8 +28,13 @@ export const ProfileSchema = yup.object({
   firstName: yup.string().trim().required('Enter your first name.').max(40, 'Use 40 characters or fewer.'),
   lastName: yup.string().trim().default('').max(40, 'Use 40 characters or fewer.'),
   homeArea: yup.string().default(''),
-  carDescription: yup.string().trim().default('').max(80, 'Use 80 characters or fewer.'),
-  seatsAvailable: yup.number()
+});
+
+export type ProfileFormValues = yup.InferType<typeof ProfileSchema>;
+
+export const CarSchema = yup.object({
+  description: yup.string().trim().required('Enter a car description.').max(80, 'Use 80 characters or fewer.'),
+  seats: yup.number()
     .typeError('Enter a number of seats.')
     .required('Enter a number of seats.')
     .integer('Seats must be a whole number.')
@@ -37,4 +42,4 @@ export const ProfileSchema = yup.object({
     .max(7, 'You can offer at most seven seats.'),
 });
 
-export type ProfileFormValues = yup.InferType<typeof ProfileSchema>;
+export type CarFormValues = yup.InferType<typeof CarSchema>;

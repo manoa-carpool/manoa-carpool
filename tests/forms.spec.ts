@@ -10,19 +10,29 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   const driver = await makeTestUser('Poster', testInfo.project.name);
   const drivePage = new DrivePage(await getUserPage(driver.email, 'changeme'));
   try {
-  await drivePage.goto();
-  await drivePage.isDisplayed();
+    await drivePage.goto();
+    await drivePage.isDisplayed();
 
-  // two days from now at 8:30, so the "departure must be in the future" rule always passes
-  const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const notes = `Playwright test ride ${randomUUID()}`;
-  await drivePage.postRide({ from: 'Kailua', to: 'UH Mānoa', when: `${day}T08:30`, seats: 2, notes });
+    // two days from now at 8:30, so the "departure must be in the future" rule always passes
+    const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const notes = `Playwright test ride ${randomUUID()}`;
+    await drivePage.postRide({ from: 'Kailua', to: 'UH Mānoa', when: `${day}T08:30`, seats: 2, notes });
 
-  await expect(drivePage.statusMessage()).toHaveText('Ride posted!');
-  await drivePage.page.locator('.swal2-confirm').click();
-  const postedRide = drivePage.postedRide(notes);
-  await expect(postedRide).toContainText('Kailua → UH Mānoa');
-  await expect(postedRide).toContainText('Seats left: 2');
+    await expect(drivePage.statusMessage()).toHaveText('Ride posted!');
+    await drivePage.page.locator('.swal2-confirm').click();
+    const postedRide = drivePage.postedRide(notes);
+    await expect(postedRide).toContainText('Kailua → UH Mānoa');
+    await expect(postedRide).toContainText('Seats left: 2');
+    const profile = new ProfilePage(drivePage.page);
+    await profile.goto();
+    await profile.addCar('Blue Honda Fit', 3);
+    await profile.addCar('Silver Toyota Corolla', 4);
+    await profile.useCar('Silver Toyota Corolla');
+
+    const findRide = new FindRidePage(drivePage.page);
+    await findRide.goto();
+    await findRide.openRideWithNotes(notes, 'Silver Toyota Corolla');
+    await expect(findRide.page.getByText('Car: Silver Toyota Corolla', { exact: true })).toBeVisible();
   } finally {
     await removeTestUser(driver.id);
   }
@@ -125,7 +135,7 @@ test('a new user can sign up, change their password, and sign in with it', async
   }
 });
 
-// #190: a user edits their rider and driver details on Profile, and the changes stick after a reload.
+// #190 and #195: rider details and an active car persist on the profile pass.
 test('a new user can fill in their profile and see it on their pass', async ({ page }) => {
   const email = `playwright-${randomUUID()}@hawaii.edu`;
   const signUpPage = new SignUpPage(page);
@@ -136,11 +146,23 @@ test('a new user can fill in their profile and see it on their pass', async ({ p
   await profilePage.goto();
   await profilePage.isDisplayed();
   await expect(profilePage.pass()).toContainText('UH verified');
-  await profilePage.saveProfile({ firstName: 'Kalena', lastName: 'Test', homeArea: 'Kaimukī', car: 'Blue Honda Fit', seats: 3 });
+  await profilePage.saveProfile({ firstName: 'Kalena', lastName: 'Test', homeArea: 'Kaimukī' });
+
+  await profilePage.addCar('Blue Honda Fit', 3);
+  await profilePage.addCar('Silver Toyota Corolla', 4);
+  await expect(profilePage.pass()).toContainText('Blue Honda Fit');
+  await profilePage.useCar('Silver Toyota Corolla');
+  await expect(profilePage.pass()).toContainText('Silver Toyota Corolla');
+  await profilePage.editCar('Silver Toyota Corolla', 2);
 
   await page.reload();
   await expect(profilePage.pass()).toContainText('Kalena Test');
   await expect(profilePage.pass()).toContainText('Home area: Kaimukī');
-  await expect(profilePage.pass()).toContainText('Blue Honda Fit · 3 seats');
+  await expect(profilePage.pass()).toContainText('Silver Toyota Corolla · 2 seats');
   await expect(profilePage.pass()).toContainText('Driver Pass');
+  await profilePage.tab('Driver profile').click();
+  await profilePage.removeCar('Silver Toyota Corolla');
+  await expect(profilePage.pass()).toContainText('Blue Honda Fit');
+  await profilePage.removeCar('Blue Honda Fit');
+  await expect(profilePage.pass()).toContainText('Rider Pass');
 });
