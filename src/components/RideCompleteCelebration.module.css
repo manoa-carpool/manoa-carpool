@@ -1,0 +1,88 @@
+/* #218: ride complete celebration */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(16 60 48 / 70%);
+  animation: fade 0.2s ease-out;
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 380px);
+  padding: 28px 22px 22px;
+  border-radius: 22px;
+  background: #fffdf9;
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 50%);
+  text-align: center;
+  animation: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.eyebrow {
+  margin: 0;
+  color: #197653;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.card h2 {
+  margin: 6px 0 4px;
+  color: #103c30;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.points {
+  margin: 8px 0;
+  color: #d66a4c;
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.noPoints,
+.detail {
+  margin: 8px 0;
+  color: #3f5a4f;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.confetti i {
+  position: absolute;
+  top: -10px;
+  left: calc(var(--i) * 3.6%);
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: hsl(calc(var(--i) * 47) 75% 55%);
+  animation: fall calc(1.6s + (var(--i) * 0.05s)) linear infinite;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+
+@keyframes fall {
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+
+@keyframes pop {
+  from { transform: scale(0.7); opacity: 0; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .card, .backdrop { animation: none; }
+}

@@ -6,7 +6,7 @@ import { prisma } from './prisma';
 
 // The navbar bell (#193): the latest notifications and how many are unread.
 
-export type BellItem = { id: number; text: string; href: string; read: boolean; createdAt: string };
+export type BellItem = { id: number; kind: string; text: string; href: string; read: boolean; createdAt: string };
 
 async function me() {
   const email = (await auth())?.user?.email;
@@ -23,7 +23,7 @@ async function getMyNotificationsAction(): Promise<{ unread: number; items: Bell
   ]);
   return {
     unread,
-    items: rows.map((row) => ({ id: row.id, text: row.text, href: row.href, read: Boolean(row.readAt), createdAt: row.createdAt.toISOString() })),
+    items: rows.map((row) => ({ id: row.id, kind: row.kind, text: row.text, href: row.href, read: Boolean(row.readAt), createdAt: row.createdAt.toISOString() })),
   };
 }
 

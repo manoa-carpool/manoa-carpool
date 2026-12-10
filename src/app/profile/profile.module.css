@@ -53,14 +53,24 @@
 .verified { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: #9fd9bd; color: var(--pine); font-size: .74rem; font-weight: 700; }
 .facts { display: grid; gap: 4px; }
 .facts p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; }
+.facts p, .driverCard p span { min-width: 0; overflow-wrap: anywhere; }
+.facts p svg { flex: 0 0 auto; }
+/* a long car line wraps and stops at 2 lines (#206) */
+.clamp { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 14px; border-top: 1px dashed rgb(250 248 243 / .25); }
 .stats dt { color: rgb(250 248 243 / .7); font: 600 .64rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .stats dd { margin: 2px 0 0; color: #fff; font: 650 1.35rem/1.1 var(--mono); }
 .since { margin: 0; color: rgb(250 248 243 / .6); font: 500 .72rem var(--mono); }
 
 /* Settings list */
-.settings { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
-.settings h2 { margin: 0; padding: 14px 18px 8px; color: var(--muted); font: 650 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.settings, .avatarPicker { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+:is(.settings, .avatarPicker) h2 { margin: 0; padding: 14px 18px 8px; color: var(--muted); font: 650 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.avatarGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 4px 14px 14px; }
+.avatarGrid button { display: grid; place-items: center; min-height: 44px; border: 2px solid transparent; border-radius: 10px; background: transparent; }
+.avatarGrid button:hover { background: var(--cream); }
+.avatarGrid button[aria-pressed='true'] { border-color: var(--pine); background: var(--cream); }
+.avatarGrid button:disabled { cursor: wait; }
+.avatarPicker p { margin: 0; padding: 0 18px 14px; }
 .settings :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-top: 1px solid var(--line); color: var(--pine); font-weight: 600; text-decoration: none; transition: background 150ms ease; width: 100%; border-inline: 0; border-bottom: 0; background: transparent; text-align: left; font-size: 1rem; }
 .settings :is(a, button):hover { background: var(--cream); }
 .settings :is(a, button) svg:last-child { margin-left: auto; color: var(--muted); }
@@ -101,7 +111,7 @@
   .side { display: contents; }
   .passShell { order: 0; }
   .editor { order: 1; }
-  .settings { order: 2; }
+  .avatarPicker, .settings { order: 2; }
 }
 @media (max-width: 520px) {
   .row, .row:has(.narrow) { grid-template-columns: minmax(0, 1fr); }

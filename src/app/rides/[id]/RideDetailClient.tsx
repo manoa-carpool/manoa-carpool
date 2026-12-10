@@ -10,17 +10,16 @@ import Swal from 'sweetalert2';
 import { Badge, Button, Card, Col, Container, Row } from 'react-bootstrap';
 import {
   ArrowLeft,
-  CarFrontFill,
   Clock,
   GeoAltFill,
   PeopleFill,
 } from 'react-bootstrap-icons';
+import Avatar from '@/components/Avatar';
 import RatingBadge from '@/components/RatingBadge';
 import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
 
-import LiveRidePanel from '@/components/LiveRidePanel';
-import RideCoordination from '@/components/RideCoordination';
+import TripCard from '@/components/TripCard';
 
 const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ssr: false,
@@ -42,17 +41,21 @@ const rideAlert = Swal.mixin({
 export type RideDetail = {
   id: number;
   driver: string;
+  driverAvatar: string | null;
   driverRating?: RatingSummary;
   car: string;
+  carSeats: number | null;
+  driverHomeArea: string;
   from: string;
   to: string;
   pickup: [number, number];
   destination: [number, number];
+  status: string;
   departure: string;
   day: string;
   seats: number;
   notes: string;
-  acceptedRiders: { id: number; name: string; homeArea: string }[];
+  acceptedRiders: { id: number; name: string; avatar: string | null; homeArea: string }[];
 };
 
 /** What the signed-in viewer can do on this ride (#157). */
@@ -98,9 +101,13 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
   if (status === 'PENDING') label = 'Requested';
   else if (status === 'ACCEPTED') label = 'Seat confirmed';
 
+  // #216/#220: people on the ride see the Trip card; the sticky request bar is only for people who can still ask
+  const member = viewer.isDriver || status === 'ACCEPTED';
+  const showSeatBar = !viewer.isDriver && status !== 'ACCEPTED';
+
   return (
     <main
-      className={`flex-grow-1 ride-ui-pass ride-details-mobile${!viewer.isDriver ? ' has-seat-action' : ''}`}
+      className={`flex-grow-1 ride-ui-pass ride-details-mobile${showSeatBar ? ' has-seat-action' : ''}`}
     >
       <Container className="py-4 py-md-5">
 
@@ -129,8 +136,12 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
         {/* Live ride (#189): only the driver and accepted riders see it */}
         {/* Meet up (#194, #158): pickup spot, pickup code, and ride chat for the same people */}
-        {(viewer.isDriver || status === 'ACCEPTED') && <RideCoordination rideId={ride.id} />}
-        {(viewer.isDriver || status === 'ACCEPTED') && <LiveRidePanel rideId={ride.id} center={ride.pickup} />}
+        {/* Trip mode (#216): the driver and accepted riders get one step-by-step card */}
+        {member && ride.status !== 'CANCELLED' && <TripCard rideId={ride.id} rideOver={ride.status === 'COMPLETED'} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
+
+        {/* everything else about the ride; folded away for people on the ride so the Trip card stays first */}
+        <details className={member ? 'ride-info-fold' : 'ride-info-open'} open>
+        <summary>Ride info: route, times, driver, and riders</summary>
 
         {/* Full-width route map at the top */}
         <Card className="border-0 shadow-sm overflow-hidden mb-4">
@@ -223,7 +234,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   Driver Notes
                 </h3>
 
-                <p className="mb-0">
+                <p className="mb-0" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>
                   {ride.notes || 'No notes from the driver.'}
                 </p>
               </Card.Body>
@@ -239,26 +250,12 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   className="h4 fw-bold mb-3"
                   style={{ color: green }}
                 >
-                  Your Driver
+                  {viewer.isDriver ? 'You’re driving' : 'Your Driver'}
                 </h2>
 
                 <div className="d-flex align-items-center gap-3 mb-3">
 
-                  {/* Driver avatar */}
-                  <div
-                    className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                    style={{
-                      backgroundColor: '#eef7f0',
-                      color: green,
-                      width: 56,
-                      height: 56,
-                    }}
-                  >
-                    <CarFrontFill
-                      size={28}
-                      aria-hidden="true"
-                    />
-                  </div>
+                  <Avatar name={ride.driver} avatar={ride.driverAvatar} size={56} />
 
                   {/* Driver name and rating */}
                   <div>
@@ -275,12 +272,19 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   <strong>Car:</strong> {ride.car}
                 </p>
 
+                <p className="mb-2">
+                  <strong>Passenger seats:</strong> {ride.carSeats ?? 'Not listed'}
+                </p>
+                <p className="mb-2">
+                  <strong>Home area:</strong> {ride.driverHomeArea}
+                </p>
+
                 <Badge bg="success" className="mb-4">
                   Verified UH driver
                 </Badge>
 
                 {/* Responsive seat request action */}
-                <div className={!viewer.isDriver ? 'ride-seat-action' : undefined}>
+                <div className={showSeatBar ? 'ride-seat-action' : undefined}>
                   {!viewer.isDriver && (
                     <Button
                       className="w-100 fw-bold"
@@ -321,7 +325,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 {ride.acceptedRiders.map((rider) => (
                   <li key={rider.id} className="list-group-item px-0 py-3">
                     <div className="d-flex align-items-center gap-3">
-                      <PeopleFill size={24} style={{ color: green }} aria-hidden="true" />
+                      <Avatar name={rider.name} avatar={rider.avatar} />
                       <div>
                         <div className="fw-semibold">{rider.name}</div>
                         <div className="text-muted small">{rider.homeArea}</div>
@@ -333,6 +337,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
             )}
           </Card.Body>
         </Card>
+        </details>
       </Container>
     </main>
   );

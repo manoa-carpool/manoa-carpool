@@ -16,6 +16,7 @@ export type ProfileCard = {
   id: number;
   name: string;
   initials: string;
+  avatar: string | null;
   homeArea: string | null;
   car: string | null;
   seats: number;
@@ -39,6 +40,7 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
       email: true,
       firstName: true,
       lastName: true,
+      avatar: true,
       homeArea: true,
       activeCar: { select: { description: true, seats: true } },
       points: true,
@@ -55,6 +57,7 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
     id: user.id,
     name,
     initials: `${first[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase(),
+    avatar: user.avatar,
     homeArea: user.homeArea ? getArea(user.homeArea)?.name ?? null : null,
     car: user.activeCar?.description ?? null,
     seats: user.activeCar?.seats ?? 0,

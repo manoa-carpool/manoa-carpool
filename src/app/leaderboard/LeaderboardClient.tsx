@@ -9,6 +9,7 @@ import styles from './leaderboard.module.css';
 export type LeaderboardRow = {
   id: number;
   name: string;
+  avatar: string | null;
   isYou: boolean;
   stats: Record<string, LeaderboardStats>;
 };

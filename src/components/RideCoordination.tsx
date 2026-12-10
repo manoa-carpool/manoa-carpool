@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { ChatDots, GeoAltFill, ShieldCheck } from 'react-bootstrap-icons';
+import { useRouter } from 'next/navigation';
+import { AREAS } from '@/lib/areas';
+import { changeDropoff } from '@/lib/feedbackActions';
 import { unwrap } from '@/lib/actionResult';
 import { currentSpot } from '@/lib/currentSpot';
 import { confirmPickup, getCoordination, sendRideMessage, setPickupSpot, type Coordination } from '@/lib/rideChatActions';
+import { CHAT_MESSAGE_MAX, messageProblem } from '@/lib/textChecks';
 
 const POLL_MS = 4000;
 const green = '#103c30';
@@ -16,7 +20,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { timeZ
  * the exact pickup spot, the rider's pickup code (the driver checks it), and a ride chat.
  */
 export default function RideCoordination({ rideId }: { rideId: number }) {
+  const router = useRouter();
   const [data, setData] = useState<Coordination | null>(null);
+  const [dropoff, setDropoff] = useState('');
   const [error, setError] = useState('');
   const [spot, setSpot] = useState('');
   const [editingSpot, setEditingSpot] = useState(false);
@@ -68,7 +74,33 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
   return (
     <section className="card border-0 shadow-sm mb-4" aria-labelledby="coordination-heading" data-testid="ride-coordination">
       <div className="card-body p-4">
-        <h2 id="coordination-heading" className="h4 fw-bold mb-3" style={{ color: green }}>Meet up</h2>
+        <h2 id="coordination-heading" className="h5 fw-bold mb-3" style={{ color: green }}>Pickup and chat</h2>
+
+        {/* #210: the driver can change where the ride ends, even mid-ride */}
+        {isDriver && !data.over && (
+          <form
+            className="d-flex flex-wrap align-items-end gap-2 mb-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!dropoff) return;
+              act(async () => { unwrap(await changeDropoff(rideId, dropoff)); setDropoff(''); router.refresh(); });
+            }}
+          >
+            <label className="small fw-semibold" style={{ color: green, flex: '1 1 220px' }}>
+              Drop-off: {data.destinationName}
+              <select className="form-select mt-1" aria-label="New drop-off" value={dropoff} onChange={(event) => setDropoff(event.target.value)}>
+                <option value="">Change drop-off…</option>
+                <optgroup label="Campus spots (exact)">
+                  {AREAS.filter((area) => area.spot && area.id !== data.origin).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                </optgroup>
+                <optgroup label="Neighborhoods">
+                  {AREAS.filter((area) => !area.spot && area.id !== data.origin).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                </optgroup>
+              </select>
+            </label>
+            <button type="submit" className="btn btn-outline-success" disabled={pending || !dropoff || dropoff === data.destinationId}>Change</button>
+          </form>
+        )}
 
         {/* pickup spot */}
         <div className="mb-3" data-testid="pickup-spot">
@@ -112,15 +144,9 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
             <ShieldCheck aria-hidden="true" /> Pickup check
           </div>
           {!isDriver && (
-            data.pickedUp ? (
-              <p className="mb-0 mt-1">You’re checked in. Have a good ride!</p>
-            ) : (
-              <p className="mb-0 mt-1">
-                Show the driver this code when you get in:{' '}
-                <strong className="fs-4 ms-1" style={{ letterSpacing: '0.2em' }} data-testid="my-pickup-code">{data.myCode}</strong>
-                <span className="d-block small text-muted">Keep “Share my location” on so the check-in can confirm you’re together.</span>
-              </p>
-            )
+            <p className="mb-0 mt-1">
+              {data.pickedUp ? 'You’re checked in. Have a good ride!' : 'Your 4-digit code is at the top of this card. Keep “Share my location” on so the check-in can confirm you’re together.'}
+            </p>
           )}
           {isDriver && data.riders.length === 0 && <p className="text-muted mb-0 mt-1">No accepted riders yet.</p>}
           {isDriver && data.riders.length > 0 && (
@@ -137,10 +163,12 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
                       className="d-flex gap-2"
                       onSubmit={(event) => {
                         event.preventDefault();
+                        // read what's in the box right now (state can lag a fast tap on a slow phone)
+                        const typed = String(new FormData(event.currentTarget).get('code') ?? '').replace(/\D/g, '');
                         act(async () => {
                           // the driver's location is compared with the rider's live location (#135)
                           const spot = await currentSpot();
-                          const result = unwrap(await confirmPickup(rideId, rider.requestId, codes[rider.requestId] ?? '', spot));
+                          const result = unwrap(await confirmPickup(rideId, rider.requestId, typed, spot));
                           setCodeNote((notes) => ({
                             ...notes,
                             [rider.requestId]: result.ok ? '' : `Wrong code. ${result.triesLeft} ${result.triesLeft === 1 ? 'try' : 'tries'} left.`,
@@ -149,6 +177,7 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
                       }}
                     >
                       <input
+                        name="code"
                         aria-label={`Pickup code for ${rider.name}`}
                         inputMode="numeric"
                         pattern="[0-9]{4}"
@@ -200,13 +229,16 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
             onSubmit={(event) => {
               event.preventDefault();
               const text = message;
+              // the server checks again; this just answers right away (#206)
+              const problem = messageProblem(text, { max: CHAT_MESSAGE_MAX, label: 'Messages' });
+              if (problem) { setError(problem); return; }
               act(async () => { unwrap(await sendRideMessage(rideId, text)); setMessage(''); });
             }}
           >
             <input
               aria-label="Message"
               className="form-control"
-              maxLength={500}
+              maxLength={CHAT_MESSAGE_MAX * 2}
               placeholder="Running 5 min late, I’m in a blue Civic…"
               value={message}
               onChange={(event) => setMessage(event.target.value)}

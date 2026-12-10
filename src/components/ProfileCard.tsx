@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { CarFrontFill, CheckCircleFill, HouseDoor, X } from 'react-bootstrap-icons';
 import { getProfileCard, type ProfileCard } from '@/lib/profileCard';
 import { BadgePins } from './BadgePin';
+import Avatar from './Avatar';
 import styles from './ProfileCard.module.css';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -26,7 +27,7 @@ export function ProfileCardBody({ userId, quiet = false }: { userId: number; qui
       <div className={styles.head}>
         <p className={styles.eyebrow}>UH Mānoa · {card.isDriver ? 'Driver' : 'Rider'}</p>
         <div className={styles.identity}>
-          <span className={styles.avatar} aria-hidden="true">{card.initials}</span>
+          <Avatar name={card.name} initials={card.initials} avatar={card.avatar} className={styles.avatar} />
           <div>
             <h2 id={`profile-card-${card.id}`}>{card.name}</h2>
             {card.verified && <span className={styles.verified}><CheckCircleFill aria-hidden="true" /> UH verified</span>}
@@ -36,7 +37,7 @@ export function ProfileCardBody({ userId, quiet = false }: { userId: number; qui
       <div className={styles.body}>
         <div className={styles.facts}>
           <p><HouseDoor aria-hidden="true" /> {card.homeArea ? `From ${card.homeArea}` : 'Home area not shared'}</p>
-          {card.isDriver && <p><CarFrontFill aria-hidden="true" /> {card.car} · {plural(card.seats, 'seat')}</p>}
+          {card.isDriver && <p><CarFrontFill aria-hidden="true" /> <span className={styles.clamp}>{card.car} · {plural(card.seats, 'seat')}</span></p>}
         </div>
         <dl className={styles.stats}>
           <div><dt>Rating</dt><dd>{rating}</dd></div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BadgePin } from '@/components/BadgePin';
 import { placementBadge, withCompetitionRanks } from '@/lib/badgeLabels';
+import Avatar from '@/components/Avatar';
 import { ProfileCardBody } from '@/components/ProfileCard';
 import type { LeaderboardRow } from './LeaderboardClient';
 import { LeaderboardDialog } from './LeaderboardDialog';
@@ -23,9 +24,9 @@ const podiumPlaces = [1, 2, 3] as const;
 
 function rankDrivers(rows: LeaderboardRow[], period: string, sortKey: SortKey) {
   const sorted = rows
-    .map(({ id, name, isYou, stats }) => {
+    .map(({ id, name, avatar, isYou, stats }) => {
       const values = stats[period] ?? emptyStats;
-      return { id, name, isYou, ...values, rating: values.rating ?? -1 };
+      return { id, name, avatar, isYou, ...values, rating: values.rating ?? -1 };
     })
     .sort((a, b) => b[sortKey] - a[sortKey] || b.points - a.points || a.name.localeCompare(b.name));
 
@@ -43,14 +44,6 @@ const metricValue = (driver: RankedDriver, key: SortKey) => {
   if (key === 'rating') return driver.rating < 0 ? '—' : driver.rating.toFixed(2);
   return driver[key];
 };
-
-function Avatar({ name, isYou }: Pick<LeaderboardRow, 'name' | 'isYou'>) {
-  const initials = name.trim().split(/\s+/).slice(0, 2)
-    .map((part) => Array.from(part)[0]?.toUpperCase())
-    .join('');
-
-  return <span className={styles.avatar} data-you={isYou || undefined} aria-hidden="true">{initials || '?'}</span>;
-}
 
 function Progress({ value, highest }: { value: number; highest: number }) {
   const width = highest > 0 ? (Math.max(0, value) / highest) * 100 : 0;
@@ -144,7 +137,7 @@ export default function DriverRankings({ rows, period, periodLabel, livePeriod }
                     >
                       <span className={styles.spotAvatar}>
                         {place === 1 && <Crown />}
-                        <Avatar name={driver.name} isYou={driver.isYou} />
+                        <Avatar name={driver.name} avatar={driver.avatar} className={styles.avatar} data-you={driver.isYou || undefined} />
                       </span>
                       <span className={styles.srOnly}>{driver.tied ? 'Tied rank' : 'Rank'} {driver.rank}{', '}</span>
                       <span className={styles.spotName}>{driver.name}</span>
@@ -192,7 +185,7 @@ export default function DriverRankings({ rows, period, periodLabel, livePeriod }
                       <td>{driver.rank}{driver.tied && <span className={styles.tied}>Tied</span>}</td>
                       <th scope="row">
                         <button type="button" className={styles.driverButton} aria-haspopup="dialog" onClick={() => setSelectedId(driver.id)}>
-                          <Avatar name={driver.name} isYou={driver.isYou} />
+                          <Avatar name={driver.name} avatar={driver.avatar} className={styles.avatar} data-you={driver.isYou || undefined} />
                           <span>
                             {driver.name}{driver.isYou && <span className={styles.you}>You</span>}
                             {rankBadge(driver)}
@@ -223,7 +216,7 @@ export default function DriverRankings({ rows, period, periodLabel, livePeriod }
         {selected && (
           <>
             <div className={styles.profileTitle}>
-              <Avatar name={selected.name} isYou={selected.isYou} />
+              <Avatar name={selected.name} avatar={selected.avatar} className={styles.avatar} data-you={selected.isYou || undefined} />
               <div>
                 <h2 id="leaderboard-driver-name">{selected.name}</h2>
                 <p>{selected.tied ? 'Tied rank' : 'Rank'} {selected.rank} by {metric.heading} · {periodLabel}</p>
