@@ -99,7 +99,12 @@ const LeaderboardClient = ({ rows, areaRows, periods, currentSemester, initialTa
           aria-labelledby="leaderboard-tab-drivers"
           hidden={tab !== 'drivers'}
         >
-          <DriverRankings rows={rows} period={period} periodLabel={periodLabel} />
+          <DriverRankings
+            rows={rows}
+            period={period}
+            periodLabel={periodLabel}
+            livePeriod={period === 'all-time' || period === currentSemester}
+          />
         </section>
         <section
           id="leaderboard-panel-areas"

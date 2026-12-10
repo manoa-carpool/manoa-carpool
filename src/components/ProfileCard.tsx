@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CarFrontFill, CheckCircleFill, HouseDoor, X } from 'react-bootstrap-icons';
 import { getProfileCard, type ProfileCard } from '@/lib/profileCard';
+import { BadgePins } from './BadgePin';
 import styles from './ProfileCard.module.css';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -43,6 +44,7 @@ export function ProfileCardBody({ userId, quiet = false }: { userId: number; qui
           <div><dt>Taken</dt><dd>{card.ridesTaken}</dd></div>
           <div><dt>Points</dt><dd>{card.points}</dd></div>
         </dl>
+        <BadgePins badges={card.badgePins} />
         <p className={styles.since}>Member since {card.memberSince}</p>
       </div>
     </article>

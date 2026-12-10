@@ -6,6 +6,8 @@
 // #177 can extend this with the optional bio/photo fields once they exist.
 import { RequestStatus, RideStatus } from '@prisma/client';
 import { getArea } from './areas';
+import type { Badge } from './badgeLabels';
+import { getEarnedBadges, visibleBadgePins } from './badges';
 import { auth } from './auth';
 import { prisma } from './prisma';
 import { getAverageRating, type RatingSummary } from './ratings';
@@ -20,6 +22,7 @@ export type ProfileCard = {
   isDriver: boolean;
   verified: boolean;
   points: number;
+  badgePins: Badge[];
   ridesGiven: number;
   ridesTaken: number;
   rating: RatingSummary;
@@ -39,6 +42,7 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
       homeArea: true,
       activeCar: { select: { description: true, seats: true } },
       points: true,
+      badgePins: true,
       createdAt: true,
       ridesDriven: { select: { status: true, requests: { select: { status: true } } } },
       rideRequests: { select: { status: true, ride: { select: { status: true } } } },
@@ -57,6 +61,7 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
     isDriver: Boolean(user.activeCar?.description) && (user.activeCar?.seats ?? 0) > 0,
     verified: /@hawaii\.edu$/i.test(user.email),
     points: user.points,
+    badgePins: user.badgePins.length ? visibleBadgePins(user.badgePins, await getEarnedBadges(user.id)) : [],
     ridesGiven: user.ridesDriven.filter((ride) => (
       ride.status === RideStatus.COMPLETED && ride.requests.some((request) => request.status === RequestStatus.ACCEPTED)
     )).length,

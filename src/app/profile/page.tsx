@@ -1,4 +1,5 @@
 import { RequestStatus, RideStatus } from '@prisma/client';
+import { getEarnedBadges, visibleBadgePins } from '@/lib/badges';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { loggedInProtectedPage } from '@/lib/page-protection';
@@ -21,7 +22,7 @@ const ProfilePage = async () => {
       rideRequests: { select: { status: true, ride: { select: { status: true } } } },
     },
   });
-  const rating = await getAverageRating(user.id);
+  const [rating, earnedBadges] = await Promise.all([getAverageRating(user.id), getEarnedBadges(user.id)]);
 
   return (
     <ProfileClient
@@ -29,6 +30,8 @@ const ProfilePage = async () => {
       memberSince={user.createdAt.toLocaleDateString('en-US', { timeZone: 'Pacific/Honolulu', month: 'short', year: 'numeric' })}
       points={user.points}
       rating={rating}
+      earnedBadges={earnedBadges}
+      badgePins={visibleBadgePins(user.badgePins, earnedBadges)}
       ridesGiven={user.ridesDriven.filter((ride) => (
         ride.status === RideStatus.COMPLETED && ride.requests.some((request) => request.status === RequestStatus.ACCEPTED)
       )).length}

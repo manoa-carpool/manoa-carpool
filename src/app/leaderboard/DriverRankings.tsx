@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { BadgePin } from '@/components/BadgePin';
+import { placementBadge, withCompetitionRanks } from '@/lib/badgeLabels';
 import { ProfileCardBody } from '@/components/ProfileCard';
 import type { LeaderboardRow } from './LeaderboardClient';
 import { LeaderboardDialog } from './LeaderboardDialog';
@@ -32,18 +34,12 @@ function rankDrivers(rows: LeaderboardRow[], period: string, sortKey: SortKey) {
   }
 
   // Equal values in the chosen metric share a rank, even when points break the display order.
-  let rank = 1;
-  return sorted.map((driver, index) => {
-    const tiedWithPrevious = sorted[index - 1]?.[sortKey] === driver[sortKey];
-    if (!tiedWithPrevious) rank = index + 1;
-
-    return { ...driver, rank, tied: tiedWithPrevious || sorted[index + 1]?.[sortKey] === driver[sortKey] };
-  });
+  return withCompetitionRanks(sorted, (driver) => driver[sortKey]);
 }
 
 type RankedDriver = ReturnType<typeof rankDrivers>[number];
 
-const rankLabel = ({ rank, tied }: RankedDriver) => (tied ? `T-${rank}` : rank);
+const rankLabel = ({ rank, tied }: RankedDriver) => (tied ? `${rank} · Tied` : rank);
 const metricValue = (driver: RankedDriver, key: SortKey) => {
   if (key === 'rating') return driver.rating < 0 ? '—' : driver.rating.toFixed(2);
   return driver[key];
@@ -78,10 +74,11 @@ function Crown() {
 
 const tableMetrics = [metrics[0], metrics[2], metrics[1], metrics[3]];
 
-export default function DriverRankings({ rows, period, periodLabel }: {
+export default function DriverRankings({ rows, period, periodLabel, livePeriod }: {
   rows: LeaderboardRow[];
   period: string;
   periodLabel: string;
+  livePeriod: boolean;
 }) {
   const [sortKey, setSortKey] = useState<SortKey>('points');
   const [animating, setAnimating] = useState(true);
@@ -98,6 +95,12 @@ export default function DriverRankings({ rows, period, periodLabel }: {
   const rest = ranked.slice(3);
   const metric = metrics.find(({ key }) => key === sortKey) ?? metrics[0];
   const highest = ranked[0]?.[sortKey] ?? 0;
+  const rankBadge = (driver: RankedDriver) => {
+    const badge = livePeriod && sortKey === 'points' && driver.points > 0
+      ? placementBadge({ id: period, label: periodLabel }, driver.rank)
+      : undefined;
+    return badge && <BadgePin badge={badge} compact />;
+  };
   const selected = ranked.find(({ id }) => id === selectedId);
 
   return (
@@ -150,6 +153,7 @@ export default function DriverRankings({ rows, period, periodLabel }: {
                       <span className={styles.spotScore}>
                         <strong>{value}</strong>{metric.unit && ` ${metric.unit}`}
                       </span>
+                      {rankBadge(driver)}
                       <Progress value={driver[sortKey]} highest={highest} />
                       <span
                         className={styles.block}
@@ -189,7 +193,10 @@ export default function DriverRankings({ rows, period, periodLabel }: {
                       <th scope="row">
                         <button type="button" className={styles.driverButton} aria-haspopup="dialog" onClick={() => setSelectedId(driver.id)}>
                           <Avatar name={driver.name} isYou={driver.isYou} />
-                          <span>{driver.name}{driver.isYou && <span className={styles.you}>You</span>}</span>
+                          <span>
+                            {driver.name}{driver.isYou && <span className={styles.you}>You</span>}
+                            {rankBadge(driver)}
+                          </span>
                         </button>
                       </th>
                       {tableMetrics.map(({ key }) => (

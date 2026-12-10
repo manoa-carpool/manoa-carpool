@@ -14,6 +14,9 @@ import { addCar, removeCar, setActiveCar, updateCar, updateProfile } from '@/lib
 import { unwrap } from '@/lib/actionResult';
 import type { RatingSummary } from '@/lib/ratings';
 import { ProfileSchema, type ProfileFormValues } from '@/lib/validationSchemas';
+import { BadgePins } from '@/components/BadgePin';
+import type { Badge } from '@/lib/badgeLabels';
+import BadgePinForm from './BadgePinForm';
 import styles from './profile.module.css';
 
 type Props = {
@@ -21,6 +24,8 @@ type Props = {
   memberSince: string;
   points: number;
   rating: RatingSummary;
+  earnedBadges: Badge[];
+  badgePins: Badge[];
   ridesGiven: number;
   ridesTaken: number;
   initial: ProfileFormValues;
@@ -48,7 +53,7 @@ function resetPass(event: PointerEvent<HTMLDivElement>) {
   delete event.currentTarget.dataset.tilt;
 }
 
-const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTaken, initial, cars, activeCarId }: Props) => {
+const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTaken, initial, cars, activeCarId, earnedBadges, badgePins }: Props) => {
   const router = useRouter();
   const [editingCarId, setEditingCarId] = useState<number | null>(null);
   const [carPending, setCarPending] = useState(false);
@@ -174,6 +179,7 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
                   <div><dt>Taken</dt><dd>{ridesTaken}</dd></div>
                 </dl>
                 <p className={styles.since}>Member since {memberSince}</p>
+                <BadgePins badges={badgePins} />
               </article>
             </div>
 
@@ -238,6 +244,7 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
                   </button>
                 </div>
               </form>
+              <BadgePinForm earned={earnedBadges} saved={badgePins} />
             </section>
 
             <section id="panel-driver" role="tabpanel" aria-labelledby="tab-driver" hidden={tab !== 'driver'} className={styles.panel}>

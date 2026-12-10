@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "badgePins" TEXT[] DEFAULT ARRAY[]::TEXT[];

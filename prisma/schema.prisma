@@ -51,6 +51,7 @@ model User {
   points         Int      @default(0)
   createdAt      DateTime @default(now())
 
+  badgePins       String[]       @default([])
   activeCarId     Int?
   activeCar       Car?           @relation("ActiveCar", fields: [activeCarId], references: [id], onDelete: SetNull)
   cars            Car[]          @relation("OwnedCars")
