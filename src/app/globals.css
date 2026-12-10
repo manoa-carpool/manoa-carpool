@@ -641,3 +641,15 @@ input:focus-visible {
   .posted-request-actions { width: 100%; margin-left: 0; }
   .posted-request-actions .btn { flex: 1; min-height: 44px; }
 }
+
+/* #215: on phones the bell sits mid-navbar, so its list opens full-width under the navbar instead of off-screen */
+@media (max-width: 575px) {
+  .site-bell-panel {
+    position: fixed !important;
+    top: 76px !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+    max-height: 70vh !important;
+  }
+}

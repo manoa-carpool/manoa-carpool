@@ -9,7 +9,9 @@ import { Prisma, RequestStatus, RideStatus, Role } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { getArea, miles as milesBetweenPoints } from './areas';
 import { auth } from './auth';
+import { notify } from './notify';
 import { prisma } from './prisma';
+import { rideCode } from './rideOverlap';
 import { REPORT_REASONS } from './reportReasons';
 import { confirmSide, sharedCompletedRide, sharedRide, type ConfirmResult } from './rideCompletion';
 
@@ -44,6 +46,21 @@ const VERIFY_WINDOW_HOURS = 6;
 
 export type ConfirmOutcome = ConfirmResult & { verified: boolean; miles: number | null; reason: string };
 
+/** #135: is this spot at the drop-off, soon enough after departure? Returns only yes/no, miles, and why not. */
+function checkDropoff(departure: Date, destinationId: string, spot?: { lat: number; lng: number } | null) {
+  const destination = getArea(destinationId);
+  const valid = spot && Number.isFinite(spot.lat) && Number.isFinite(spot.lng) && Math.abs(spot.lat) <= 90 && Math.abs(spot.lng) <= 180;
+  const miles = valid && destination ? milesFrom(spot, destination) : null;
+  const hoursSince = (Date.now() - departure.getTime()) / 3_600_000;
+  // exact campus spots use a tight radius (#200); neighborhoods use the 3-mile one
+  const radius = destination?.radiusMiles ?? DROPOFF_RADIUS_MILES;
+  let reason = '';
+  if (miles === null) reason = 'We couldn’t get your location. Turn location on for this site and try again at the drop-off.';
+  else if (hoursSince > VERIFY_WINDOW_HOURS) reason = `It's been more than ${VERIFY_WINDOW_HOURS} hours since the ride left, so it can't be finished anymore.`;
+  else if (miles > radius) reason = `You're ${miles.toFixed(radius < 1 ? 2 : 1)} mi from ${destination?.name}. You can finish once you're within ${radius} miles.`;
+  return { verified: !reason, miles, reason };
+}
+
 /**
  * #134 + #135: the driver or a rider says the ride happened. The phone sends where it is right now;
  * the confirm is "verified" when that's within 3 miles of the drop-off area and within 6 hours after
@@ -68,18 +85,9 @@ async function confirmRideAction(requestId: number, spot?: { lat: number; lng: n
   if (request.ride.status === RideStatus.CANCELLED) throw new Error('This ride was cancelled.');
   if (request.ride.departureTime > new Date()) throw new Error('You can confirm the ride after it leaves.');
 
-  const destination = getArea(request.ride.destination);
-  const valid = spot && Number.isFinite(spot.lat) && Number.isFinite(spot.lng) && Math.abs(spot.lat) <= 90 && Math.abs(spot.lng) <= 180;
-  const miles = valid && destination ? milesFrom(spot, destination) : null;
-  const hoursSince = (Date.now() - request.ride.departureTime.getTime()) / 3_600_000;
-  // exact campus spots use a tight radius (#200); neighborhoods use the 3-mile one
-  const radius = destination?.radiusMiles ?? DROPOFF_RADIUS_MILES;
-  let reason = '';
-  if (miles === null) reason = 'Location was off, so this confirm earns no points. Turn location on and confirm again at the drop-off.';
-  else if (hoursSince > VERIFY_WINDOW_HOURS) reason = `It's been more than ${VERIFY_WINDOW_HOURS} hours since the ride left, so it can't be verified anymore.`;
-  else if (miles > radius) reason = `You're ${miles.toFixed(radius < 1 ? 2 : 1)} mi from ${destination?.name}. Confirm again when you're within ${radius} miles to earn points.`;
-  const verified = !reason;
-
+  const { verified, miles, reason } = checkDropoff(request.ride.departureTime, request.ride.destination, spot);
+  // #211: a confirm only counts at the drop-off; anywhere else it's refused and nothing is saved
+  if (!verified) throw new Error(reason);
   const result = await confirmSide(requestId, side, { verified, miles });
   refresh();
   return { ...result, verified, miles, reason };
@@ -213,4 +221,82 @@ async function clearSampleRidesAction(): Promise<{ removed: number }> {
 
 export async function clearSampleRides(...args: Parameters<typeof clearSampleRidesAction>) {
   return toResult(() => clearSampleRidesAction(...args));
+}
+
+/**
+ * #210: the big "Finish ride" button on the ride page. The driver's finishes the ride for every
+ * accepted rider at once; a rider's finishes their own seat. Each is checked by location (#135).
+ */
+async function finishRideAction(rideId: number, spot?: { lat: number; lng: number } | null): Promise<{
+  verified: boolean; reason: string; finished: number; rideCompleted: boolean; pointsAwarded: number;
+}> {
+  const me = await currentUser();
+  const ride = await prisma.ride.findUnique({
+    where: { id: positiveId(rideId, 'ride') },
+    select: {
+      id: true,
+      driverId: true,
+      departureTime: true,
+      status: true,
+      destination: true,
+      requests: {
+        where: { status: RequestStatus.ACCEPTED },
+        select: { id: true, riderId: true, driverConfirmed: true, driverLocVerified: true, riderConfirmed: true, riderLocVerified: true },
+      },
+    },
+  });
+  if (!ride) throw new Error('That ride no longer exists.');
+  if (ride.status === RideStatus.CANCELLED) throw new Error('This ride was cancelled.');
+  if (ride.departureTime > new Date()) throw new Error('You can finish the ride after it leaves.');
+  const isDriver = ride.driverId === me.id;
+  const mine = isDriver
+    ? ride.requests.filter((request) => !(request.driverConfirmed && request.driverLocVerified))
+    : ride.requests.filter((request) => request.riderId === me.id && !(request.riderConfirmed && request.riderLocVerified));
+  if (!isDriver && !ride.requests.some((request) => request.riderId === me.id)) {
+    throw new Error('Only the driver and accepted riders can finish this ride.');
+  }
+  if (isDriver && ride.requests.length === 0) throw new Error('Nobody was on this ride.');
+
+  const check = checkDropoff(ride.departureTime, ride.destination, spot);
+  // #211: finishing only works at the drop-off
+  if (!check.verified) throw new Error(check.reason);
+  let rideCompleted = false;
+  let pointsAwarded = 0;
+  for (const request of mine) {
+    const result = await confirmSide(request.id, isDriver ? 'driver' : 'rider', { verified: check.verified, miles: check.miles });
+    rideCompleted = rideCompleted || result.rideCompleted;
+    pointsAwarded += result.pointsAwarded;
+  }
+  refresh();
+  revalidatePath(`/rides/${ride.id}`);
+  return { verified: check.verified, reason: check.reason, finished: mine.length, rideCompleted, pointsAwarded };
+}
+
+/** #210: the driver changes where the ride ends, even mid-ride. Riders on the ride are told. */
+async function changeDropoffAction(rideId: number, destination: string): Promise<void> {
+  const me = await currentUser();
+  const ride = await prisma.ride.findUnique({
+    where: { id: positiveId(rideId, 'ride') },
+    select: { id: true, driverId: true, origin: true, status: true, requests: { where: { status: { in: [RequestStatus.ACCEPTED, RequestStatus.PENDING] } }, select: { riderId: true } } },
+  });
+  if (!ride || ride.driverId !== me.id) throw new Error('Only the driver can change the drop-off.');
+  if (ride.status === RideStatus.CANCELLED || ride.status === RideStatus.COMPLETED) throw new Error('This ride is already over.');
+  const area = getArea(destination);
+  if (!area) throw new Error('Pick a drop-off from the list.');
+  if (destination === ride.origin) throw new Error('The drop-off has to be different from the pickup.');
+  await prisma.ride.update({ where: { id: ride.id }, data: { destination } });
+  await notify(ride.requests.map((request) => request.riderId), {
+    kind: 'dropoff-changed',
+    text: `The drop-off for ${rideCode(ride.id)} is now ${area.name}.`,
+    href: `/rides/${ride.id}`,
+  });
+  refresh();
+  revalidatePath(`/rides/${ride.id}`);
+}
+
+export async function finishRide(...args: Parameters<typeof finishRideAction>) {
+  return toResult(() => finishRideAction(...args));
+}
+export async function changeDropoff(...args: Parameters<typeof changeDropoffAction>) {
+  return toResult(() => changeDropoffAction(...args));
 }

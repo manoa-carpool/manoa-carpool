@@ -82,7 +82,7 @@ export default function NotificationBell() {
         <div
           role="region"
           aria-label="Notifications"
-          className="shadow"
+          className="shadow site-bell-panel"
           style={{
             position: 'absolute', right: 0, top: 'calc(100% + 8px)', zIndex: 1050, width: 'min(340px, calc(100vw - 32px))',
             maxHeight: 420, overflowY: 'auto', background: '#fffdf9', border: '1px solid #e6e1d6', borderRadius: 14,
