@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path fill="#276e63" d="M0 0h64v64H0z"/>
+  <g fill="#fff3dc" stroke="#fff3dc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="32" cy="33" rx="12" ry="15"/>
+    <circle cx="32" cy="15" r="5"/>
+    <path d="M22 30Q6 26 13 19Q23 20 26 25M42 30Q58 26 51 19Q41 20 38 25M24 40Q10 47 18 51L28 44M40 40Q54 47 46 51L36 44"/>
+  </g>
+</svg>

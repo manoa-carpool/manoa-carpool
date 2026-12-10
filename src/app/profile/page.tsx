@@ -24,6 +24,7 @@ const ProfilePage = async () => {
 
   return (
     <ProfileClient
+      avatar={user.avatar}
       email={user.email}
       memberSince={user.createdAt.toLocaleDateString('en-US', { timeZone: 'Pacific/Honolulu', month: 'short', year: 'numeric' })}
       points={user.points}

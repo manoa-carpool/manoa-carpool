@@ -15,6 +15,10 @@ export class ProfilePage extends BasePage {
     return this.page.getByTestId('profile-pass');
   }
 
+  avatarChoice(name: string): Locator {
+    return this.page.getByRole('region', { name: 'Profile avatar' }).getByRole('button', { name, exact: true });
+  }
+
   tab(name: 'Rider profile' | 'Driver profile'): Locator {
     return this.page.getByRole('tab', { name, exact: true });
   }
