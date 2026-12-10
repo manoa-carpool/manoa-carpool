@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "RideRequest" ADD COLUMN "pickupMiles" DOUBLE PRECISION,
+ADD COLUMN "driverLocVerified" BOOLEAN,
+ADD COLUMN "driverLocMiles" DOUBLE PRECISION,
+ADD COLUMN "riderLocVerified" BOOLEAN,
+ADD COLUMN "riderLocMiles" DOUBLE PRECISION;

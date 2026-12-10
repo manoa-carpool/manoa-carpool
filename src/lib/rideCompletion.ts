@@ -7,6 +7,8 @@ import { retryOnConflict } from './retryOnConflict';
 
 export type Side = 'driver' | 'rider';
 export type ConfirmResult = { bothConfirmed: boolean; pointsAwarded: number; rideCompleted: boolean };
+/** #135: was this person near the drop-off when they confirmed? Only yes/no and miles are stored. */
+export type LocationCheck = { verified: boolean; miles: number | null };
 
 const hawaiiDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: 'Pacific/Honolulu' });
 
@@ -16,19 +18,25 @@ const hawaiiDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: '
  * counted rides per Hawaii day), and the ride becomes COMPLETED once every accepted rider is done.
  * Runs in one serializable transaction so two people confirming at once can't double-award points.
  */
-export async function confirmSide(requestId: number, side: Side): Promise<ConfirmResult> {
-  return retryOnConflict(() => confirmOnce(requestId, side));
+export async function confirmSide(requestId: number, side: Side, check: LocationCheck): Promise<ConfirmResult> {
+  return retryOnConflict(() => confirmOnce(requestId, side, check));
 }
 
-async function confirmOnce(requestId: number, side: Side): Promise<ConfirmResult> {
+async function confirmOnce(requestId: number, side: Side, check: LocationCheck): Promise<ConfirmResult> {
   return prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.update({
       where: { id: requestId },
-      data: side === 'driver' ? { driverConfirmed: true } : { riderConfirmed: true },
+      data: side === 'driver'
+        ? { driverConfirmed: true, driverLocVerified: check.verified, driverLocMiles: check.miles }
+        : { riderConfirmed: true, riderLocVerified: check.verified, riderLocMiles: check.miles },
       include: { ride: { select: { id: true, driverId: true, departureTime: true } } },
     });
-    if (!request.driverConfirmed || !request.riderConfirmed || request.pointsAwarded) {
-      return { bothConfirmed: request.driverConfirmed && request.riderConfirmed, pointsAwarded: 0, rideCompleted: false };
+    const bothConfirmed = request.driverConfirmed && request.riderConfirmed;
+    // #135: points only when both confirmed near the drop-off (a later, verified confirm can still earn them)
+    const bothVerified = Boolean(request.driverLocVerified && request.riderLocVerified);
+    if (!bothConfirmed || !bothVerified || request.pointsAwarded) {
+      const rideCompleted = bothConfirmed ? await completeIfDone(tx, request.ride.id) : false;
+      return { bothConfirmed, pointsAwarded: 0, rideCompleted };
     }
 
     const { ride } = request;
@@ -49,14 +57,17 @@ async function confirmOnce(requestId: number, side: Side): Promise<ConfirmResult
     await tx.rideRequest.update({ where: { id: request.id }, data: { pointsAwarded: true } });
     if (points > 0) await tx.user.update({ where: { id: ride.driverId }, data: { points: { increment: points } } });
 
-    const unfinished = await tx.rideRequest.count({
-      where: { rideId: ride.id, status: RequestStatus.ACCEPTED, pointsAwarded: false },
-    });
-    if (unfinished === 0) {
-      await tx.ride.update({ where: { id: ride.id }, data: { status: RideStatus.COMPLETED } });
-    }
-    return { bothConfirmed: true, pointsAwarded: points, rideCompleted: unfinished === 0 };
+    return { bothConfirmed: true, pointsAwarded: points, rideCompleted: await completeIfDone(tx, ride.id) };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+/** The ride is COMPLETED once every accepted rider and the driver confirmed it happened. */
+async function completeIfDone(tx: Prisma.TransactionClient, rideId: number): Promise<boolean> {
+  const unfinished = await tx.rideRequest.count({
+    where: { rideId, status: RequestStatus.ACCEPTED, OR: [{ driverConfirmed: false }, { riderConfirmed: false }] },
+  });
+  if (unfinished === 0) await tx.ride.update({ where: { id: rideId }, data: { status: RideStatus.COMPLETED } });
+  return unfinished === 0;
 }
 
 /** True when these two people shared this ride as driver and rider, and both confirmed it happened. */

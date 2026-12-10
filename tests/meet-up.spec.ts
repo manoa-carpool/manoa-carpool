@@ -46,9 +46,23 @@ test('request, accept, meet up: bell, pickup spot, chat, and pickup code', async
     await riderBox.getByRole('button', { name: 'Send' }).click();
     await expect(driverBox.getByTestId('ride-chat')).toContainText('I’m here, blue backpack', { timeout: 15_000 });
 
-    // a wrong code is refused, the right one checks the rider in
+    // #135: the rider shares live location from across town, so the check-in is refused
+    await riderPage.context().grantPermissions(['geolocation']);
+    await riderPage.context().setGeolocation({ latitude: 21.3355, longitude: -158.0790 });
+    await riderPage.getByTestId('live-ride').getByRole('button', { name: 'Share my location' }).click();
+    await expect(riderPage.getByTestId('live-ride').getByRole('button', { name: 'Stop sharing' })).toBeVisible();
+    await driverPage.context().grantPermissions(['geolocation']);
+    await driverPage.context().setGeolocation({ latitude: 21.2795, longitude: -157.8025 });
     const { pickupCode } = await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } });
     const row = driverBox.getByTestId('pickup-rider').filter({ hasText: 'Remy T.' });
+    await row.getByLabel('Pickup code for Remy T.').fill(pickupCode!);
+    await row.getByRole('button', { name: 'Check in' }).click();
+    await expect(driverBox).toContainText(/Remy T\.’s phone is \d+\.\d mi away/);
+
+    // the rider walks up to the car: now a wrong code is refused and the right one checks them in
+    await riderPage.context().setGeolocation({ latitude: 21.2796, longitude: -157.8026 });
+    await expect.poll(async () => (await prisma.liveLocation.findFirst({ where: { rideId: ride.id, userId: rider.id } }))?.lng, { timeout: 20_000 })
+      .toBeCloseTo(-157.8026, 3);
     await row.getByLabel('Pickup code for Remy T.').fill(pickupCode === '0000' ? '1111' : '0000');
     await row.getByRole('button', { name: 'Check in' }).click();
     await expect(row).toContainText('Wrong code. 4 tries left.');
@@ -56,7 +70,11 @@ test('request, accept, meet up: bell, pickup spot, chat, and pickup code', async
     await row.getByRole('button', { name: 'Check in' }).click();
     await expect(row).toContainText('Picked up');
     await expect(riderBox).toContainText('You’re checked in', { timeout: 15_000 });
-    expect((await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } })).driverConfirmed).toBe(true);
+    const checkedIn = await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } });
+    expect(checkedIn.pickedUpAt).not.toBeNull();
+    expect(checkedIn.pickupMiles).toBeLessThan(0.3);
+    // the ride isn't "done" at pickup: both confirm at the drop-off (#135)
+    expect(checkedIn.driverConfirmed).toBe(false);
   } finally {
     await removeTestUser(driver.id);
     await removeTestUser(rider.id);

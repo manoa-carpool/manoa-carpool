@@ -4,8 +4,9 @@ import { unwrap } from '@/lib/actionResult';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircleFill, Flag, StarFill } from 'react-bootstrap-icons';
+import { CheckCircleFill, Flag, GeoAltFill, StarFill } from 'react-bootstrap-icons';
 import { confirmRide, rateUser, reportUser } from '@/lib/feedbackActions';
+import { currentSpot } from '@/lib/currentSpot';
 import { REPORT_REASONS } from '@/lib/reportReasons';
 import styles from './my-rides.module.css';
 
@@ -18,6 +19,11 @@ export type FeedbackEntry = {
   myRole: 'Driver' | 'Rider';
   myConfirmed: boolean;
   otherConfirmed: boolean;
+  /** #135: confirmed within 3 miles of the drop-off; only yes/no and miles are stored. */
+  myVerified: boolean;
+  otherVerified: boolean;
+  myMiles: number | null;
+  pointsAwarded: boolean;
   rated: boolean;
 };
 
@@ -38,9 +44,11 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
   const [confirmedNow, setConfirmedNow] = useState(false);
   const [otherConfirmedNow, setOtherConfirmedNow] = useState(false);
   const [ratedNow, setRatedNow] = useState(false);
+  const [verifiedNow, setVerifiedNow] = useState(false);
   const myConfirmed = entry.myConfirmed || confirmedNow;
   const otherConfirmed = entry.otherConfirmed || otherConfirmedNow;
   const rated = entry.rated || ratedNow;
+  const myVerified = entry.myVerified || verifiedNow;
   const who = entry.myRole === 'Rider' ? 'driver' : 'rider';
   const rateLabel = showName ? `Rate ${entry.otherName}` : `Rate ${who}`;
 
@@ -49,8 +57,8 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
     startTransition(async () => {
       try {
         const result = await action();
+        if (done) setMessage(done);
         after?.(result);
-        setMessage(done);
         setPanel(null);
         router.refresh();
       } catch (err) {
@@ -70,13 +78,38 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
             type="button"
             className={`btn ${styles.rateButton}`}
             disabled={pending}
-            onClick={() => run(async () => unwrap(await confirmRide(entry.requestId)), 'Thanks! Ride confirmed.', (result) => {
+            onClick={() => run(async () => {
+              // #135: the phone's location now is checked against the drop-off area
+              setMessage('Checking your location…');
+              return unwrap(await confirmRide(entry.requestId, await currentSpot()));
+            }, '', (result) => {
               setConfirmedNow(true);
               if (result.bothConfirmed) setOtherConfirmedNow(true);
+              if (result.verified) setVerifiedNow(true);
+              setMessage(result.verified ? 'Confirmed at the drop-off. Location verified ✓' : result.reason);
             })}
           >
             {showName ? `Confirm ride with ${entry.otherName}` : 'Confirm ride happened'}
           </button>
+        )}
+        {myConfirmed && !myVerified && !entry.pointsAwarded && (
+          <button
+            type="button"
+            className="btn btn-outline-success btn-sm"
+            disabled={pending}
+            onClick={() => run(async () => {
+              setMessage('Checking your location…');
+              return unwrap(await confirmRide(entry.requestId, await currentSpot()));
+            }, '', (result) => {
+              if (result.verified) setVerifiedNow(true);
+              setMessage(result.verified ? 'Location verified ✓' : result.reason);
+            })}
+          >
+            <GeoAltFill aria-hidden="true" /> Verify at drop-off
+          </button>
+        )}
+        {myConfirmed && myVerified && (
+          <span className={styles.feedbackNote} data-testid="location-verified"><GeoAltFill aria-hidden="true" /> Verified by location</span>
         )}
         {myConfirmed && !otherConfirmed && (
           <span className={styles.feedbackNote}>Waiting for {entry.otherName} to confirm</span>

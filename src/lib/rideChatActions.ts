@@ -5,9 +5,9 @@
 import { RequestStatus } from '@prisma/client';
 import { toResult } from '@/lib/actionResult';
 import { auth } from './auth';
+import { miles } from './areas';
 import { newPickupCode, notify, notifyChat, personName } from './notify';
 import { prisma } from './prisma';
-import { confirmSide } from './rideCompletion';
 import { rideCode } from './rideOverlap';
 
 const MAX_MESSAGE = 500;
@@ -22,7 +22,7 @@ export type Coordination = {
   myCode: string | null;
   pickedUp: boolean;
   /** Driver only: the accepted riders and whether each was picked up. */
-  riders: { requestId: number; name: string; pickedUp: boolean; triesLeft: number }[];
+  riders: { requestId: number; name: string; pickedUp: boolean; triesLeft: number; pickupMiles: number | null }[];
   messages: ChatMessage[];
 };
 
@@ -44,6 +44,7 @@ async function member(rideId: number) {
           pickupCode: true,
           pickupAttempts: true,
           pickedUpAt: true,
+          pickupMiles: true,
           rider: { select: { id: true, email: true, firstName: true, lastName: true } },
         },
       },
@@ -81,6 +82,7 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
       name: personName(request.rider),
       pickedUp: Boolean(request.pickedUpAt),
       triesLeft: Math.max(0, MAX_CODE_TRIES - request.pickupAttempts),
+      pickupMiles: request.pickupMiles,
     })) : [],
     messages: messages.map((message) => ({
       id: message.id,
@@ -117,26 +119,48 @@ async function setPickupSpotAction(rideId: number, spot: string): Promise<void> 
   }
 }
 
-/** #158: the driver types the rider's 4-digit code at pickup. A right code marks the rider picked up. */
-async function confirmPickupAction(rideId: number, requestId: number, code: string): Promise<{ ok: boolean; triesLeft: number }> {
+const TOGETHER_MILES = 0.3;
+const FRESH_MS = 2 * 60 * 1000;
+
+/**
+ * #158 + #135: the driver types the rider's 4-digit code at pickup. The driver's phone sends where it
+ * is; if the rider is sharing live location (#189), the two must be within 0.3 miles, so a code read
+ * over text from across town doesn't count. Only the distance is stored, never coordinates.
+ */
+async function confirmPickupAction(
+  rideId: number,
+  requestId: number,
+  code: string,
+  driverSpot?: { lat: number; lng: number } | null,
+): Promise<{ ok: boolean; triesLeft: number; miles: number | null }> {
   const { ride, isDriver } = await member(rideId);
   if (!isDriver) throw new Error('Only the driver can check pickup codes.');
   const request = ride.requests.find((item) => item.id === requestId);
   if (!request) throw new Error('That rider is not on this ride.');
-  if (request.pickedUpAt) return { ok: true, triesLeft: MAX_CODE_TRIES - request.pickupAttempts };
+  if (request.pickedUpAt) return { ok: true, triesLeft: MAX_CODE_TRIES - request.pickupAttempts, miles: null };
   if (request.pickupAttempts >= MAX_CODE_TRIES) throw new Error('Too many wrong codes. Ask the rider to show their code on the app.');
+
+  // are the driver and rider actually together?
+  const riderSpot = await prisma.liveLocation.findFirst({
+    where: { rideId, userId: request.rider.id, updatedAt: { gte: new Date(Date.now() - FRESH_MS) } },
+    select: { lat: true, lng: true },
+  });
+  const validDriver = driverSpot && Number.isFinite(driverSpot.lat) && Number.isFinite(driverSpot.lng);
+  const apart = validDriver && riderSpot ? miles(driverSpot, riderSpot) : null;
+  if (apart !== null && apart > TOGETHER_MILES) {
+    throw new Error(`${personName(request.rider)}’s phone is ${apart.toFixed(1)} mi away. Check them in when you’re together.`);
+  }
+
   const right = Boolean(request.pickupCode) && String(code ?? '').trim() === request.pickupCode;
   const saved = await prisma.rideRequest.update({
     where: { id: requestId },
-    data: right ? { pickedUpAt: new Date() } : { pickupAttempts: { increment: 1 } },
+    data: right ? { pickedUpAt: new Date(), pickupMiles: apart } : { pickupAttempts: { increment: 1 } },
     select: { pickupAttempts: true },
   });
   if (right) {
-    // a matching code is the driver saying the ride happened (#134)
-    await confirmSide(requestId, 'driver');
     await notify([request.rider.id], { kind: 'picked-up', text: `You're checked in on ${rideCode(ride.id)}. Have a good ride!`, href: `/rides/${ride.id}` });
   }
-  return { ok: right, triesLeft: Math.max(0, MAX_CODE_TRIES - saved.pickupAttempts) };
+  return { ok: right, triesLeft: Math.max(0, MAX_CODE_TRIES - saved.pickupAttempts), miles: apart };
 }
 
 export async function getCoordination(...args: Parameters<typeof getCoordinationAction>) {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { ChatDots, GeoAltFill, ShieldCheck } from 'react-bootstrap-icons';
 import { unwrap } from '@/lib/actionResult';
+import { currentSpot } from '@/lib/currentSpot';
 import { confirmPickup, getCoordination, sendRideMessage, setPickupSpot, type Coordination } from '@/lib/rideChatActions';
 
 const POLL_MS = 4000;
@@ -117,6 +118,7 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
               <p className="mb-0 mt-1">
                 Show the driver this code when you get in:{' '}
                 <strong className="fs-4 ms-1" style={{ letterSpacing: '0.2em' }} data-testid="my-pickup-code">{data.myCode}</strong>
+                <span className="d-block small text-muted">Keep “Share my location” on so the check-in can confirm you’re together.</span>
               </p>
             )
           )}
@@ -127,14 +129,18 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
                 <li key={rider.requestId} className="d-flex flex-wrap align-items-center gap-2 py-1" data-testid="pickup-rider">
                   <strong style={{ minWidth: 90 }}>{rider.name}</strong>
                   {rider.pickedUp ? (
-                    <span className="badge text-bg-success">Picked up</span>
+                    <span className="badge text-bg-success">
+                      Picked up{rider.pickupMiles !== null ? ` · ${rider.pickupMiles < 0.05 ? 'same spot' : `${rider.pickupMiles.toFixed(2)} mi apart`}` : ''}
+                    </span>
                   ) : (
                     <form
                       className="d-flex gap-2"
                       onSubmit={(event) => {
                         event.preventDefault();
                         act(async () => {
-                          const result = unwrap(await confirmPickup(rideId, rider.requestId, codes[rider.requestId] ?? ''));
+                          // the driver's location is compared with the rider's live location (#135)
+                          const spot = await currentSpot();
+                          const result = unwrap(await confirmPickup(rideId, rider.requestId, codes[rider.requestId] ?? '', spot));
                           setCodeNote((notes) => ({
                             ...notes,
                             [rider.requestId]: result.ok ? '' : `Wrong code. ${result.triesLeft} ${result.triesLeft === 1 ? 'try' : 'tries'} left.`,

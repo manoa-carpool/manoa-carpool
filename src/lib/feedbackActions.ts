@@ -7,13 +7,14 @@ import { toResult } from '@/lib/actionResult';
 // Every action reads who you are from the session, never from the caller.
 import { Prisma, RequestStatus, RideStatus, Role } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
-import { getArea } from './areas';
+import { getArea, miles as milesBetweenPoints } from './areas';
 import { auth } from './auth';
 import { prisma } from './prisma';
 import { REPORT_REASONS } from './reportReasons';
 import { confirmSide, sharedCompletedRide, sharedRide, type ConfirmResult } from './rideCompletion';
 
 const MAX_COMMENT = 500;
+const milesFrom = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => milesBetweenPoints(a, b);
 
 async function currentUser() {
   const session = await auth();
@@ -37,14 +38,27 @@ const refresh = () => {
  * #134: the driver or the rider says the ride happened. Only for ACCEPTED requests whose ride has
  * already left. Points go to the driver once both have confirmed (see rideCompletion.ts).
  */
-async function confirmRideAction(requestId: number): Promise<ConfirmResult> {
+/** #135: drop-off radius (area centers are approximate) and how long after departure a confirm can be verified. */
+const DROPOFF_RADIUS_MILES = 3;
+const VERIFY_WINDOW_HOURS = 6;
+
+export type ConfirmOutcome = ConfirmResult & { verified: boolean; miles: number | null; reason: string };
+
+/**
+ * #134 + #135: the driver or a rider says the ride happened. The phone sends where it is right now;
+ * the confirm is "verified" when that's within 3 miles of the drop-off area and within 6 hours after
+ * departure. Unverified confirms still count as the ride happening but earn no points, and the person
+ * can confirm again from the drop-off. Only yes/no and the distance are stored, never coordinates.
+ */
+async function confirmRideAction(requestId: number, spot?: { lat: number; lng: number } | null): Promise<ConfirmOutcome> {
   const me = await currentUser();
   const request = await prisma.rideRequest.findUnique({
     where: { id: positiveId(requestId, 'request') },
     select: {
       status: true,
       riderId: true,
-      ride: { select: { driverId: true, departureTime: true, status: true } },
+      pointsAwarded: true,
+      ride: { select: { driverId: true, departureTime: true, status: true, destination: true } },
     },
   });
   if (!request) throw new Error('That seat request no longer exists.');
@@ -54,9 +68,19 @@ async function confirmRideAction(requestId: number): Promise<ConfirmResult> {
   if (request.ride.status === RideStatus.CANCELLED) throw new Error('This ride was cancelled.');
   if (request.ride.departureTime > new Date()) throw new Error('You can confirm the ride after it leaves.');
 
-  const result = await confirmSide(requestId, side);
+  const destination = getArea(request.ride.destination);
+  const valid = spot && Number.isFinite(spot.lat) && Number.isFinite(spot.lng) && Math.abs(spot.lat) <= 90 && Math.abs(spot.lng) <= 180;
+  const miles = valid && destination ? milesFrom(spot, destination) : null;
+  const hoursSince = (Date.now() - request.ride.departureTime.getTime()) / 3_600_000;
+  let reason = '';
+  if (miles === null) reason = 'Location was off, so this confirm earns no points. Turn location on and confirm again at the drop-off.';
+  else if (hoursSince > VERIFY_WINDOW_HOURS) reason = `It's been more than ${VERIFY_WINDOW_HOURS} hours since the ride left, so it can't be verified anymore.`;
+  else if (miles > DROPOFF_RADIUS_MILES) reason = `You're ${miles.toFixed(1)} mi from ${destination?.name}. Confirm again when you're within ${DROPOFF_RADIUS_MILES} miles to earn points.`;
+  const verified = !reason;
+
+  const result = await confirmSide(requestId, side, { verified, miles });
   refresh();
-  return result;
+  return { ...result, verified, miles, reason };
 }
 
 /**
@@ -152,8 +176,9 @@ async function simulateCompletedRideAction(input: {
     select: { id: true, requests: { select: { id: true } } },
   });
   const requestId = ride.requests[0].id;
-  await confirmSide(requestId, 'driver');
-  const result = await confirmSide(requestId, 'rider');
+  // simulated rides count as confirmed at the drop-off (#135), so demos still earn points
+  await confirmSide(requestId, 'driver', { verified: true, miles: 0 });
+  const result = await confirmSide(requestId, 'rider', { verified: true, miles: 0 });
   refresh();
   return { rideId: ride.id, ...result };
 }

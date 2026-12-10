@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcrypt';
 import { prisma } from '../src/lib/prisma';
+import type { Page } from '@playwright/test';
 import { test, expect } from './auth-utils';
 import { MyRidesLists } from './pages/MyRidesLists';
 
@@ -9,6 +10,14 @@ import { MyRidesLists } from './pages/MyRidesLists';
 // (Test setup only writes the starting ride; everything under test goes through the app.)
 
 const PASSWORD = 'changeme';
+// #135: confirms are checked against the drop-off area (UH Mānoa campus here)
+const CAMPUS = { latitude: 21.2995, longitude: -157.8170 };
+const KAPOLEI = { latitude: 21.3355, longitude: -158.0790 };
+
+async function phoneAt(page: Page, spot: { latitude: number; longitude: number }) {
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation(spot);
+}
 
 async function makeUser(first: string, project: string) {
   return prisma.user.create({
@@ -42,13 +51,16 @@ test('both people confirm a past ride, the driver gets points, and they rate and
   try {
     // the rider confirms first, then waits for the driver
     const riderRides = new MyRidesLists(await getUserPage(rider.email, PASSWORD));
+    await phoneAt(riderRides.page, CAMPUS);
     await riderRides.goto();
     const riderRow = riderRides.rows(riderRides.past, 'Kaimukī → UH Mānoa');
     await riderRow.getByRole('button', { name: 'Confirm ride happened' }).click();
+    await expect(riderRow).toContainText('Location verified');
     await expect(riderRow).toContainText('Waiting for Dana T. to confirm');
 
     // the driver confirms: the ride completes and the driver earns 10 + 5 first-ride bonus
     const driverRides = new MyRidesLists(await getUserPage(driver.email, PASSWORD));
+    await phoneAt(driverRides.page, CAMPUS);
     await driverRides.goto();
     const driverRow = driverRides.rows(driverRides.past, 'Kaimukī → UH Mānoa');
     await driverRow.getByRole('button', { name: 'Confirm ride happened' }).click();
@@ -99,6 +111,48 @@ test('an admin can simulate a completed ride', async ({ getUserPage }, testInfo)
     const saved = await prisma.ride.findFirstOrThrow({ where: { driverId: driver.id }, include: { requests: true } });
     expect(saved.status).toBe('COMPLETED');
     expect(saved.requests[0]).toMatchObject({ riderId: rider.id, driverConfirmed: true, riderConfirmed: true, pointsAwarded: true });
+  } finally {
+    await prisma.user.deleteMany({ where: { id: { in: [driver.id, rider.id] } } });
+  }
+});
+
+test('a confirm far from the drop-off earns no points until it is verified there (#135)', async ({ getUserPage }, testInfo) => {
+  const driver = await makeUser('Far', testInfo.project.name);
+  const rider = await makeUser('Near', testInfo.project.name);
+  const ride = await prisma.ride.create({
+    data: {
+      driverId: driver.id,
+      origin: 'kaimuki',
+      destination: 'manoa-campus',
+      departureTime: new Date(Date.now() - 60 * 60 * 1000),
+      seats: 1,
+      requests: { create: { riderId: rider.id, status: 'ACCEPTED' } },
+    },
+  });
+  try {
+    const riderRides = new MyRidesLists(await getUserPage(rider.email, PASSWORD));
+    await phoneAt(riderRides.page, CAMPUS);
+    await riderRides.goto();
+    await riderRides.rows(riderRides.past, 'Kaimukī → UH Mānoa').getByRole('button', { name: 'Confirm ride happened' }).click();
+    await expect(riderRides.rows(riderRides.past, 'Kaimukī → UH Mānoa')).toContainText('Location verified');
+
+    // the driver "confirms" from Kapolei, 15+ miles away: the ride happened, but no points
+    const driverRides = new MyRidesLists(await getUserPage(driver.email, PASSWORD));
+    await phoneAt(driverRides.page, KAPOLEI);
+    await driverRides.goto();
+    const row = driverRides.rows(driverRides.past, 'Kaimukī → UH Mānoa');
+    await row.getByRole('button', { name: 'Confirm ride happened' }).click();
+    await expect(row).toContainText(/You're \d+\.\d mi from UH Mānoa/);
+    const saved = await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } });
+    expect(saved).toMatchObject({ driverConfirmed: true, driverLocVerified: false, pointsAwarded: false });
+    expect(saved.driverLocMiles).toBeGreaterThan(10);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: driver.id } })).points).toBe(0);
+
+    // at the drop-off, the driver verifies and the points arrive
+    await phoneAt(driverRides.page, CAMPUS);
+    await row.getByRole('button', { name: 'Verify at drop-off' }).click();
+    await expect(row).toContainText('Location verified');
+    await expect.poll(async () => (await prisma.user.findUniqueOrThrow({ where: { id: driver.id } })).points).toBe(15);
   } finally {
     await prisma.user.deleteMany({ where: { id: { in: [driver.id, rider.id] } } });
   }
