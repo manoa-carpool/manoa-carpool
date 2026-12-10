@@ -95,6 +95,37 @@
   text-align: left;
 }
 
+.popupList li {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
 .popupList li + li {
   margin-top: 4px;
+}
+
+.popupList button span {
+  display: block;
+  color: #4d6158;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.open {
+  display: grid;
+  min-width: 64px;
+  place-items: center;
+  border-radius: 8px;
+  background: #103c30;
+  color: #fff !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* hover details on the car markers: wrap instead of running off the map */
+.tip {
+  width: 240px;
+  white-space: normal;
+  line-height: 1.35;
 }
