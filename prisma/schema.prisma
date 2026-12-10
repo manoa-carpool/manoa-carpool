@@ -212,6 +212,8 @@ model Notification {
   text      String
   href      String
   readAt    DateTime?
+  // #174: when this notification was emailed (null = not emailed)
+  emailedAt DateTime?
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
