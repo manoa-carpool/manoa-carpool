@@ -216,7 +216,7 @@ const RideRow = ({ ride, action }: { ride: Ride; action: ReactNode }) => {
   const faces = ride.people.slice(0, 2);
 
   return (
-    <div className={styles.rideRow} data-testid="my-ride">
+    <div className={ride.isPast ? `${styles.rideRow} ${styles.pastRow}` : styles.rideRow} data-testid="my-ride">
       <time className={styles.departure} dateTime={ride.start.toISOString()}>
         <strong className={styles.clock}>{clock}<small>{meridiem}</small></strong>
         <span className={styles.day}>{day}</span>
