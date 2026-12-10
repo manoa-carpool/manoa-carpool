@@ -1,57 +1,94 @@
 'use client';
 
-import { signIn } from 'next-auth/react'; // v5 compatible
-import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
+import { Suspense, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { signIn, useSession } from 'next-auth/react';
+import { ExclamationCircleFill } from 'react-bootstrap-icons';
+import AuthShell from '../AuthShell';
+import PasswordField from '../PasswordField';
+import styles from '../auth.module.css';
 
-/** The sign in page. */
-const SignIn = () => {
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const target = e.target as typeof e.target & {
-      email: { value: string };
-      password: { value: string };
-    };
-    const email = target.email.value;
-    const password = target.password.value;
+const errorText = (code: string | null) => {
+  if (!code) return '';
+  if (code === 'CredentialsSignin') return 'That email and password don’t match. Check them and try again.';
+  return 'We couldn’t sign you in. Try again in a moment.';
+};
+
+/** The sign in form; reads ?error= and ?callbackUrl= from the URL. */
+function SignInForm() {
+  const params = useSearchParams();
+  const { data: session, status } = useSession();
+  const [submitting, setSubmitting] = useState(false);
+  const error = errorText(params.get('error'));
+  const callbackUrl = params.get('callbackUrl') || '/';
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setSubmitting(true);
     await signIn('credentials', {
-      callbackUrl: '/',
-      email,
-      password,
+      callbackUrl,
+      email: String(form.get('email') ?? '').trim(),
+      password: String(form.get('password') ?? ''),
     });
+    setSubmitting(false);
   };
 
+  if (status === 'authenticated' && !error) {
+    return (
+      <>
+        <h1>Sign In</h1>
+        <p className={styles.lede}>You’re already signed in as <strong>{session.user?.email}</strong>.</p>
+        <Link href="/" className={styles.primary}>Go to Home</Link>
+        <p className={styles.switch}>Not you? <Link href="/auth/signout">Sign out</Link></p>
+      </>
+    );
+  }
+
   return (
-    <main>
-      <Container>
-        <Row className="justify-content-center">
-          <Col xs={5}>
-            <h1 className="text-center">Sign In</h1>
-            <Card>
-              <Card.Body>
-                <Form method="post" onSubmit={handleSubmit}>
-                  <Form.Group controlId="formBasicEmail">
-                    <Form.Label>Email</Form.Label>
-                    <input name="email" type="text" className="form-control" />
-                  </Form.Group>
-                  <Form.Group>
-                    <Form.Label>Password</Form.Label>
-                    <input name="password" type="password" className="form-control" />
-                  </Form.Group>
-                  <Button type="submit" className="mt-3">
-                    Signin
-                  </Button>
-                </Form>
-              </Card.Body>
-              <Card.Footer>
-                Don&apos;t have an account?
-                <a href="/auth/signup">Sign up</a>
-              </Card.Footer>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
-    </main>
+    <>
+      <h1>Sign In</h1>
+      <p className={styles.lede}>Welcome back. Sign in with your UH email.</p>
+      {error && (
+        <div className={styles.alert} role="alert">
+          <ExclamationCircleFill aria-hidden="true" className="mt-1" />
+          <span>{error}</span>
+        </div>
+      )}
+      <form method="post" onSubmit={handleSubmit} noValidate>
+        <div className={styles.field}>
+          <label htmlFor="signin-email">Email</label>
+          <input
+            id="signin-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            placeholder="you@hawaii.edu"
+            className={styles.input}
+            required
+          />
+        </div>
+        <PasswordField id="signin-password" name="password" label="Password" autoComplete="current-password" required />
+        <button type="submit" className={styles.primary} disabled={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+      <p className={styles.switch}>
+        New to Manoa Carpool? <Link href="/auth/signup">Create an account</Link>
+      </p>
+    </>
   );
-};
+}
+
+/** The sign in page (#187). */
+const SignIn = () => (
+  <AuthShell>
+    <Suspense>
+      <SignInForm />
+    </Suspense>
+  </AuthShell>
+);
 
 export default SignIn;
