@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
-import { ChatDots, FlagFill, GeoAltFill, ShieldCheck } from 'react-bootstrap-icons';
+import { ChatDots, GeoAltFill, ShieldCheck } from 'react-bootstrap-icons';
 import { useRouter } from 'next/navigation';
 import { AREAS } from '@/lib/areas';
-import { changeDropoff, finishRide } from '@/lib/feedbackActions';
+import { changeDropoff } from '@/lib/feedbackActions';
 import { unwrap } from '@/lib/actionResult';
 import { currentSpot } from '@/lib/currentSpot';
 import { confirmPickup, getCoordination, sendRideMessage, setPickupSpot, type Coordination } from '@/lib/rideChatActions';
@@ -21,7 +21,6 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { timeZ
 export default function RideCoordination({ rideId }: { rideId: number }) {
   const router = useRouter();
   const [data, setData] = useState<Coordination | null>(null);
-  const [finishNote, setFinishNote] = useState('');
   const [dropoff, setDropoff] = useState('');
   const [error, setError] = useState('');
   const [spot, setSpot] = useState('');
@@ -74,43 +73,7 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
   return (
     <section className="card border-0 shadow-sm mb-4" aria-labelledby="coordination-heading" data-testid="ride-coordination">
       <div className="card-body p-4">
-        <h2 id="coordination-heading" className="h4 fw-bold mb-3" style={{ color: green }}>Meet up</h2>
-
-        {/* #210: finish the ride at the drop-off (checked by location), shown once the ride has left */}
-        {data.departed && (!data.over || data.finished) && (
-          <div className="p-3 mb-3 rounded-3" style={{ background: '#eef7f0', border: '1px solid #cfe7d6' }} data-testid="finish-ride">
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div>
-                <strong className="d-flex align-items-center gap-2" style={{ color: green }}>
-                  <FlagFill aria-hidden="true" /> Arrived at {data.destinationName}?
-                </strong>
-                <span className="small text-muted">
-                  {isDriver ? 'Finish the ride for all your riders. Your phone checks you’re at the drop-off.' : 'Finish your ride. Your phone checks you’re at the drop-off.'}
-                </span>
-              </div>
-              {data.finished ? (
-                <span className="badge text-bg-success fs-6">Finished ✓ Location verified</span>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-success btn-lg"
-                  disabled={pending}
-                  onClick={() => act(async () => {
-                    setFinishNote('Checking your location…');
-                    const result = unwrap(await finishRide(rideId, await currentSpot()));
-                    setFinishNote(result.verified
-                      ? `Finished at ${data.destinationName}. Location verified ✓${result.pointsAwarded ? ` · +${result.pointsAwarded} points` : ''}`
-                      : result.reason);
-                    router.refresh();
-                  })}
-                >
-                  Finish ride
-                </button>
-              )}
-            </div>
-            {finishNote && <p className="small mb-0 mt-2" role="status">{finishNote}</p>}
-          </div>
-        )}
+        <h2 id="coordination-heading" className="h5 fw-bold mb-3" style={{ color: green }}>Pickup and chat</h2>
 
         {/* #210: the driver can change where the ride ends, even mid-ride */}
         {isDriver && !data.over && (
@@ -180,15 +143,9 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
             <ShieldCheck aria-hidden="true" /> Pickup check
           </div>
           {!isDriver && (
-            data.pickedUp ? (
-              <p className="mb-0 mt-1">You’re checked in. Have a good ride!</p>
-            ) : (
-              <p className="mb-0 mt-1">
-                Show the driver this code when you get in:{' '}
-                <strong className="fs-4 ms-1" style={{ letterSpacing: '0.2em' }} data-testid="my-pickup-code">{data.myCode}</strong>
-                <span className="d-block small text-muted">Keep “Share my location” on so the check-in can confirm you’re together.</span>
-              </p>
-            )
+            <p className="mb-0 mt-1">
+              {data.pickedUp ? 'You’re checked in. Have a good ride!' : 'Your 4-digit code is at the top of this card. Keep “Share my location” on so the check-in can confirm you’re together.'}
+            </p>
           )}
           {isDriver && data.riders.length === 0 && <p className="text-muted mb-0 mt-1">No accepted riders yet.</p>}
           {isDriver && data.riders.length > 0 && (

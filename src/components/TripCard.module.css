@@ -1,0 +1,135 @@
+/* Trip mode (#216) */
+.card {
+  margin-bottom: 1.5rem;
+}
+
+.header {
+  padding: 18px 18px 12px;
+  border-radius: 18px 18px 0 0;
+  background: #103c30;
+  color: #fff;
+}
+
+.header h2 {
+  margin: 0 0 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.header h2 span {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 15%);
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  padding: 6px 2px 0;
+  border-top: 4px solid rgb(255 255 255 / 25%);
+  color: rgb(255 255 255 / 60%);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.steps li[data-state='done'] {
+  border-color: #8ccf9f;
+  color: #8ccf9f;
+}
+
+.steps li[data-state='now'] {
+  border-color: #fff;
+  color: #fff;
+}
+
+.now {
+  padding: 18px;
+  margin-bottom: 14px;
+  border: 1px solid #cfe7d6;
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  background: #eef7f0;
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: #103c30;
+  font-size: 1.1rem;
+}
+
+.sub {
+  margin: 0 0 12px;
+  color: #3f5a4f;
+}
+
+.code {
+  margin: 0 0 12px;
+  color: #103c30;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+}
+
+.primary {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  font-weight: 700;
+}
+
+.note {
+  margin: 10px 0 0;
+  color: #103c30;
+  font-size: 0.9rem;
+}
+
+.arrive {
+  position: fixed;
+  right: 12px;
+  bottom: 16px;
+  left: 12px;
+  z-index: 2000;
+  max-width: 480px;
+  padding: 16px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: #103c30;
+  box-shadow: 0 20px 40px -12px rgb(0 0 0 / 50%);
+  color: #fff;
+  animation: rise 0.25s ease-out;
+}
+
+.arrive p {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+@keyframes rise {
+  from { transform: translateY(20px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive { animation: none; }
+}

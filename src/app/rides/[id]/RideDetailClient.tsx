@@ -19,8 +19,7 @@ import RatingBadge from '@/components/RatingBadge';
 import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
 
-import LiveRidePanel from '@/components/LiveRidePanel';
-import RideCoordination from '@/components/RideCoordination';
+import TripCard from '@/components/TripCard';
 
 const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ssr: false,
@@ -98,9 +97,13 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
   if (status === 'PENDING') label = 'Requested';
   else if (status === 'ACCEPTED') label = 'Seat confirmed';
 
+  // #216/#220: people on the ride see the Trip card; the sticky request bar is only for people who can still ask
+  const member = viewer.isDriver || status === 'ACCEPTED';
+  const showSeatBar = !viewer.isDriver && status !== 'ACCEPTED';
+
   return (
     <main
-      className={`flex-grow-1 ride-ui-pass ride-details-mobile${!viewer.isDriver ? ' has-seat-action' : ''}`}
+      className={`flex-grow-1 ride-ui-pass ride-details-mobile${showSeatBar ? ' has-seat-action' : ''}`}
     >
       <Container className="py-4 py-md-5">
 
@@ -129,8 +132,12 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
         {/* Live ride (#189): only the driver and accepted riders see it */}
         {/* Meet up (#194, #158): pickup spot, pickup code, and ride chat for the same people */}
-        {(viewer.isDriver || status === 'ACCEPTED') && <RideCoordination rideId={ride.id} />}
-        {(viewer.isDriver || status === 'ACCEPTED') && <LiveRidePanel rideId={ride.id} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
+        {/* Trip mode (#216): the driver and accepted riders get one step-by-step card */}
+        {member && <TripCard rideId={ride.id} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
+
+        {/* everything else about the ride; folded away for people on the ride so the Trip card stays first */}
+        <details className={member ? 'ride-info-fold' : 'ride-info-open'} open={!member}>
+        <summary>Ride info: route, times, driver, and riders</summary>
 
         {/* Full-width route map at the top */}
         <Card className="border-0 shadow-sm overflow-hidden mb-4">
@@ -239,7 +246,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   className="h4 fw-bold mb-3"
                   style={{ color: green }}
                 >
-                  Your Driver
+                  {viewer.isDriver ? 'You’re driving' : 'Your Driver'}
                 </h2>
 
                 <div className="d-flex align-items-center gap-3 mb-3">
@@ -280,7 +287,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 </Badge>
 
                 {/* Responsive seat request action */}
-                <div className={!viewer.isDriver ? 'ride-seat-action' : undefined}>
+                <div className={showSeatBar ? 'ride-seat-action' : undefined}>
                   {!viewer.isDriver && (
                     <Button
                       className="w-100 fw-bold"
@@ -333,6 +340,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
             )}
           </Card.Body>
         </Card>
+        </details>
       </Container>
     </main>
   );
