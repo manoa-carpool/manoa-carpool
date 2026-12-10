@@ -157,3 +157,34 @@ test('a confirm far from the drop-off earns no points until it is verified there
     await prisma.user.deleteMany({ where: { id: { in: [driver.id, rider.id] } } });
   }
 });
+
+test('rides between exact campus spots verify only right at the drop-off spot (#200)', async ({ getUserPage }, testInfo) => {
+  const driver = await makeUser('Spot', testInfo.project.name);
+  const rider = await makeUser('Dot', testInfo.project.name);
+  const ride = await prisma.ride.create({
+    data: {
+      driverId: driver.id,
+      origin: 'uh-hamilton',
+      destination: 'uh-hale-aloha',
+      departureTime: new Date(Date.now() - 15 * 60 * 1000),
+      seats: 1,
+      requests: { create: { riderId: rider.id, status: 'ACCEPTED' } },
+    },
+  });
+  try {
+    const riderRides = new MyRidesLists(await getUserPage(rider.email, PASSWORD));
+    const row = riderRides.rows(riderRides.past, 'UH · Hamilton Library → UH · Hale Aloha dorms');
+    // Hamilton Library is under a mile away, but not within 0.3 mi of the dorms
+    await phoneAt(riderRides.page, { latitude: 21.3005, longitude: -157.8162 });
+    await riderRides.goto();
+    await row.getByRole('button', { name: 'Confirm ride happened' }).click();
+    await expect(row).toContainText(/You're 0\.\d\d mi from UH · Hale Aloha dorms\. Confirm again when you're within 0\.3 miles/);
+
+    await phoneAt(riderRides.page, { latitude: 21.2959, longitude: -157.8133 });
+    await row.getByRole('button', { name: 'Verify at drop-off' }).click();
+    await expect(row).toContainText('Location verified');
+    expect((await prisma.rideRequest.findFirstOrThrow({ where: { rideId: ride.id } })).riderLocVerified).toBe(true);
+  } finally {
+    await prisma.user.deleteMany({ where: { id: { in: [driver.id, rider.id] } } });
+  }
+});

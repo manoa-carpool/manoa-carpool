@@ -72,10 +72,12 @@ async function confirmRideAction(requestId: number, spot?: { lat: number; lng: n
   const valid = spot && Number.isFinite(spot.lat) && Number.isFinite(spot.lng) && Math.abs(spot.lat) <= 90 && Math.abs(spot.lng) <= 180;
   const miles = valid && destination ? milesFrom(spot, destination) : null;
   const hoursSince = (Date.now() - request.ride.departureTime.getTime()) / 3_600_000;
+  // exact campus spots use a tight radius (#200); neighborhoods use the 3-mile one
+  const radius = destination?.radiusMiles ?? DROPOFF_RADIUS_MILES;
   let reason = '';
   if (miles === null) reason = 'Location was off, so this confirm earns no points. Turn location on and confirm again at the drop-off.';
   else if (hoursSince > VERIFY_WINDOW_HOURS) reason = `It's been more than ${VERIFY_WINDOW_HOURS} hours since the ride left, so it can't be verified anymore.`;
-  else if (miles > DROPOFF_RADIUS_MILES) reason = `You're ${miles.toFixed(1)} mi from ${destination?.name}. Confirm again when you're within ${DROPOFF_RADIUS_MILES} miles to earn points.`;
+  else if (miles > radius) reason = `You're ${miles.toFixed(radius < 1 ? 2 : 1)} mi from ${destination?.name}. Confirm again when you're within ${radius} miles to earn points.`;
   const verified = !reason;
 
   const result = await confirmSide(requestId, side, { verified, miles });

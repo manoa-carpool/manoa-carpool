@@ -185,7 +185,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                     <Form.Label>From</Form.Label>
                     <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin')}>
                       <option value="">Choose starting area</option>
-                      {AREAS.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                      <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
+                      <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                     </Form.Select>
                     <Form.Control.Feedback type="invalid">{errors.origin?.message}</Form.Control.Feedback>
                   </Form.Group>
@@ -194,7 +195,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                     <Form.Label>Destination</Form.Label>
                     <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination')}>
                       <option value="">Choose destination</option>
-                      {AREAS.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                      <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
+                      <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                     </Form.Select>
                     <Form.Control.Feedback type="invalid">{errors.destination?.message}</Form.Control.Feedback>
                   </Form.Group>
