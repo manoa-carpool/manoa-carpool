@@ -61,6 +61,7 @@ const DrivePage = async () => {
           ).length,
           requests: requests.map((request) => ({
             id: request.id,
+            riderId: request.rider.id,
             status: request.status,
             riderName: request.rider.firstName
               ? [

@@ -6,6 +6,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
+import ProfileLink from '@/components/ProfileCard';
 import RatingBadge from '@/components/RatingBadge';
 import { AREAS } from '@/lib/areas';
 import type { RatingSummary } from '@/lib/ratings';
@@ -23,7 +24,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
-  requests: { id: number; status: string; riderName: string; riderRating?: RatingSummary }[];
+  requests: { id: number; riderId: number; status: string; riderName: string; riderRating?: RatingSummary }[];
 };
 
 type DriveClientProps = {
@@ -331,7 +332,9 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                             <li key={request.id} data-testid="seat-request" className="border rounded p-2 mb-2">
                               <div className="d-flex justify-content-between align-items-center gap-2">
                                 <span>
-                                  <strong>{request.riderName}</strong>
+                                  <ProfileLink userId={request.riderId} label={request.riderName}>
+                                    <strong>{request.riderName}</strong>
+                                  </ProfileLink>
                                   <RatingBadge rating={request.riderRating} className="ms-2" />
                                 </span>
                                 <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
