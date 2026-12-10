@@ -31,6 +31,11 @@ input:focus-visible {
   flex-direction: column;
 }
 
+/* Leaflet layers use z-index 400-1000; keep them inside each map so they can't cover the sticky navbar (#205) */
+.leaflet-container {
+  isolation: isolate;
+}
+
 .site-navbar {
   position: sticky;
   top: 0;

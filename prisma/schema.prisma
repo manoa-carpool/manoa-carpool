@@ -44,6 +44,7 @@ model User {
   lastName       String   @default("")
   avatar         String?
   homeArea       String?
+  // Legacy columns retained for compatibility with the previous deployment.
   carDescription String?
   seatsAvailable Int      @default(0)
   sameGenderOnly Boolean  @default(false)
@@ -51,6 +52,9 @@ model User {
   points         Int      @default(0)
   createdAt      DateTime @default(now())
 
+  activeCarId     Int?
+  activeCar       Car?           @relation("ActiveCar", fields: [activeCarId], references: [id], onDelete: SetNull)
+  cars            Car[]          @relation("OwnedCars")
   ridesDriven     Ride[]         @relation("DriverRides")
   rideRequests    RideRequest[]  @relation("RiderRequests")
   ratingsGiven    Rating[]       @relation("RatingsGiven")
@@ -60,6 +64,18 @@ model User {
   liveLocations   LiveLocation[]
   notifications   Notification[]
   rideMessages    RideMessage[]
+}
+
+model Car {
+  id          Int      @id @default(autoincrement())
+  ownerId     Int
+  owner       User     @relation("OwnedCars", fields: [ownerId], references: [id], onDelete: Cascade)
+  description String
+  seats       Int
+  createdAt   DateTime @default(now())
+  activeFor   User[]   @relation("ActiveCar")
+
+  @@index([ownerId])
 }
 
 // seats left is never stored: seats minus this ride's ACCEPTED requests

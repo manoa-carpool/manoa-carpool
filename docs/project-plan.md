@@ -48,7 +48,8 @@ Based on Donald's draft (issue #6), adjusted to fit the template: ids are `Int` 
 
 | Model | Key fields | Notes |
 |---|---|---|
-| `User` | `id`, `email` (unique, `@hawaii.edu` for real sign-ups), `password`, `role` (USER/ADMIN), `firstName`, `lastName`, `homeArea` (optional area id), `carDescription` (optional), `seatsAvailable`, `sameGenderOnly`, `gender` (optional), `points`, `createdAt` | Template fields plus profile. Rating is calculated from `Rating`, not stored. |
+| `User` | `id`, `email` (unique, `@hawaii.edu` for real sign-ups), `password`, `role` (USER/ADMIN), `firstName`, `lastName`, `homeArea` (optional area id), `activeCarId` (optional), `sameGenderOnly`, `gender` (optional), `points`, `createdAt` | Template fields plus profile. Rating is calculated from `Rating`, not stored. |
+| `Car` | `id`, `ownerId` → User, `description`, `seats`, `createdAt` | Drivers can save several cars. Profiles and ride listings show the driver’s active car. |
 | `Ride` | `id`, `driverId` → User, `origin` and `destination` (area ids from `src/lib/areas.ts`, like `pearl-city`), `departureTime`, `seats`, `notes`, `status` (OPEN/FULL/COMPLETED/CANCELLED), `createdAt` | Seats left = `seats` minus accepted requests, never stored. Indexed on (`status`, `departureTime`) for Find a Ride. |
 | `RideRequest` | `id`, `rideId` → Ride, `riderId` → User, `status` (PENDING/ACCEPTED/DECLINED/CANCELLED), `driverConfirmed`, `riderConfirmed`, `pointsAwarded`, `createdAt` | Unique on (`rideId`, `riderId`). A driver can't request their own ride (checked in `requestSeat`). |
 | `Rating` | `id`, `rideId` → Ride, `raterId` → User, `rateeId` → User, `score` (1–5), `comment`, `createdAt` | Unique on (`rideId`, `raterId`, `rateeId`). Only people who shared a confirmed ride can rate (checked in `rateUser`). |
@@ -64,7 +65,7 @@ All writes are server actions. Reads are Prisma queries called from server pages
 
 | Area | Functions | File |
 |---|---|---|
-| Accounts | `createUser` (rejects non-`@hawaii.edu` emails), `updateProfile` | `src/lib/dbActions.ts` |
+| Accounts | `createUser` (rejects non-`@hawaii.edu` emails), `updateProfile`, `addCar`, `updateCar`, `removeCar`, `setActiveCar` | `src/lib/dbActions.ts` |
 | Rides | `createRide`, `cancelRide`, `getOpenRides(filters)`, `getRidesForDriver` | `src/lib/rideActions.ts` |
 | Requests | `requestSeat`, `cancelRequest`, `respondToRequest` (accept/decline in a transaction that checks seats), `confirmRide` (awards points once, when both confirm) | `src/lib/requestActions.ts` |
 | Points | `pointsForRide` (10 per rider, +5 first ride with that rider, max 2 counted rides per day), `getLeaderboard` | `src/lib/points.ts` |

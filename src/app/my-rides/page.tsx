@@ -69,6 +69,7 @@ const loadMyRides = async (email: string) => {
   const user = await prisma.user.findUnique({
     where: { email },
     include: {
+      activeCar: { select: { description: true, seats: true } },
       ratingsReceived: { select: { score: true } },
       ratingsGiven: { select: { rideId: true, rateeId: true } },
       ridesDriven: {
@@ -181,8 +182,8 @@ const loadMyRides = async (email: string) => {
       name,
       email: user.email,
       homeArea: areaName(user.homeArea),
-      car: user.carDescription,
-      seats: user.seatsAvailable,
+      car: user.activeCar?.description ?? null,
+      seats: user.activeCar?.seats ?? 0,
       rating,
       points: user.points,
       ridesTaken: user.rideRequests.filter((request) => (
