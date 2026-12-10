@@ -43,7 +43,7 @@ test('trip mode: start, check in, change the drop-off, arrive, finish, and both 
 
     // nobody checked in yet: finishing is refused (#217)
     await expect(trip.getByTestId('trip-now')).toContainText('Heading to Mānoa Marketplace');
-    await trip.getByRole('button', { name: 'Finish trip' }).click();
+    await trip.getByTestId('trip-now').getByRole('button', { name: 'Finish trip' }).click();
     await expect(trip).toContainText('Check in your riders with their pickup code first.');
 
     // check the rider in with their code (rider isn't sharing yet, so no distance check)
@@ -60,7 +60,8 @@ test('trip mode: start, check in, change the drop-off, arrive, finish, and both 
 
     // the driver finishes at Puck's Alley; points wait for the rider
     await at(driverPage, 21.2935, -157.8227);
-    await trip.getByRole('button', { name: 'Finish trip' }).click();
+    // (the arrival pop-up may also be showing its own Finish button; use the Trip card's)
+    await trip.getByTestId('trip-now').getByRole('button', { name: 'Finish trip' }).click();
     await expect(trip).toContainText('Location verified ✓');
     await expect(trip).toContainText('Points arrive when your rider finishes too.');
 
