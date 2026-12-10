@@ -385,7 +385,6 @@
 
 .day {
   display: block;
-  white-space: nowrap;
   margin-top: 3px;
   color: var(--muted);
   font-size: 0.6875rem;
