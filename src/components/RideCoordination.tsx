@@ -8,6 +8,7 @@ import { changeDropoff, finishRide } from '@/lib/feedbackActions';
 import { unwrap } from '@/lib/actionResult';
 import { currentSpot } from '@/lib/currentSpot';
 import { confirmPickup, getCoordination, sendRideMessage, setPickupSpot, type Coordination } from '@/lib/rideChatActions';
+import { CHAT_MESSAGE_MAX, messageProblem } from '@/lib/textChecks';
 
 const POLL_MS = 4000;
 const green = '#103c30';
@@ -268,13 +269,16 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
             onSubmit={(event) => {
               event.preventDefault();
               const text = message;
+              // the server checks again; this just answers right away (#206)
+              const problem = messageProblem(text, { max: CHAT_MESSAGE_MAX, label: 'Messages' });
+              if (problem) { setError(problem); return; }
               act(async () => { unwrap(await sendRideMessage(rideId, text)); setMessage(''); });
             }}
           >
             <input
               aria-label="Message"
               className="form-control"
-              maxLength={500}
+              maxLength={CHAT_MESSAGE_MAX * 2}
               placeholder="Running 5 min late, I’m in a blue Civic…"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
