@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { compare, hash } from 'bcrypt';
 import { toResult } from '@/lib/actionResult';
 import { getArea } from './areas';
+import { findPresetAvatar } from './avatars';
 import { auth } from './auth';
 import { prisma } from './prisma';
 import { CarSchema, ProfileSchema, type CarFormValues, type ProfileFormValues } from './validationSchemas';
@@ -109,6 +110,16 @@ async function updateProfileAction(values: ProfileFormValues): Promise<void> {
 
 export async function updateProfile(...args: Parameters<typeof updateProfileAction>) {
   return toResult(() => updateProfileAction(...args));
+}
+
+export async function setAvatar(key: string) {
+  return toResult(async () => {
+    const email = (await auth())?.user?.email;
+    if (!email) throw new Error('Please sign in again.');
+    const preset = findPresetAvatar(key);
+    if (!preset) throw new Error('Choose an avatar from the list.');
+    await prisma.user.update({ where: { email }, data: { avatar: preset.key } });
+  });
 }
 
 // Serialize changes for the same owner so setting or replacing the active car cannot race a delete.

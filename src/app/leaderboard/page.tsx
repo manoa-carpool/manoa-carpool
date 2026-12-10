@@ -16,8 +16,8 @@ const LeaderboardPage = async ({ searchParams }: { searchParams: Promise<{ tab?:
     email ? getLeaderboardViewerId(email) : undefined,
   ]);
 
-  // only names and stats go to the browser; the signed-in user's row is marked here
-  const rows: LeaderboardRow[] = entries.map(({ id, name, stats }) => ({ id, name, stats, isYou: id === viewerId }));
+  // only public profile fields and stats go to the browser; the signed-in user's row is marked here
+  const rows: LeaderboardRow[] = entries.map(({ id, name, avatar, stats }) => ({ id, name, avatar, stats, isYou: id === viewerId }));
   const areaRows = Object.fromEntries(periods.map(({ id }) => [id, rankAreas(entries, id)]));
   const options = periods.map(({ id, label }) => ({ value: id, label }));
   const initialTab = params.tab === 'areas' ? 'areas' : 'drivers';

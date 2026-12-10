@@ -11,6 +11,7 @@ import CancelRequestButton from './CancelRequestButton';
 import { formatRideDate } from './formatRideDate';
 import RiderPass from './RiderPass';
 import RideFeedback, { type FeedbackEntry } from './RideFeedback';
+import ProfileLink from '@/components/ProfileCard';
 import styles from './my-rides.module.css';
 
 type Status = 'Confirmed' | 'Requested' | 'Open' | 'Full' | 'Cancelled' | 'Declined';
@@ -23,6 +24,8 @@ type Ride = {
   start: Date;
   route: string;
   detail: string;
+  /** The other people on the ride: the driver for a seat, or the accepted riders for a drive. */
+  people: { id: number; name: string }[];
   status: Status;
   isPast: boolean;
   /** False for a drive nobody joined, so there is no one to rate. */
@@ -115,6 +118,9 @@ const loadMyRides = async (email: string) => {
       start: ride.departureTime,
       route: `${areaName(ride.origin)} → ${areaName(ride.destination)}`,
       detail,
+      people: ride.requests
+        .filter((r) => r.status === RequestStatus.ACCEPTED)
+        .map((r) => ({ id: r.riderId, name: shortName(r.rider) })),
       status: rideStatus[ride.status],
       isPast,
       canRate: riders > 0,
@@ -144,6 +150,7 @@ const loadMyRides = async (email: string) => {
     start: request.ride.departureTime,
     route: `${areaName(request.ride.origin)} → ${areaName(request.ride.destination)}`,
     detail: `With ${shortName(request.ride.driver)}`,
+    people: [{ id: request.ride.driverId, name: shortName(request.ride.driver) }],
     status: request.ride.status === RideStatus.CANCELLED ? 'Cancelled' : requestStatus[request.status],
     isPast: hasEnded(request.ride),
     canRate: true,
@@ -198,28 +205,55 @@ const loadMyRides = async (email: string) => {
   };
 };
 
-/** A departure-board row with time first, then its route, status and actions. */
+const initials = (name: string) => name.split(' ').map((part) => part.charAt(0)).join('').slice(0, 2).toUpperCase();
+
+/** A departure-board row in the Find a Ride hierarchy: time, face, route, then status and actions. */
 const RideRow = ({ ride, action }: { ride: Ride; action: ReactNode }) => {
   const roleClass = ride.role === 'Driver' ? styles.driver : styles.rider;
   const when = formatRideDate(ride.start);
   const [day, time] = when.split(' · ');
+  const [clock, meridiem] = time.split(' ');
+  const faces = ride.people.slice(0, 2);
 
   return (
-    <div className={styles.rideRow} data-testid="my-ride">
+    <div className={ride.isPast ? `${styles.rideRow} ${styles.pastRow}` : styles.rideRow} data-testid="my-ride">
       <time className={styles.departure} dateTime={ride.start.toISOString()}>
-        <strong className={styles.clock}>{time}</strong>
+        <strong className={styles.clock}>{clock}<small>{meridiem}</small></strong>
         <span className={styles.day}>{day}</span>
       </time>
+      <div className={styles.faces}>
+        {faces.length === 0 && (
+          <span className={`${styles.face} ${styles.faceEmpty}`} aria-hidden="true">
+            {ride.role === 'Driver' ? <CarFrontFill /> : <PersonFill />}
+          </span>
+        )}
+        {faces.map((person) => (
+          <ProfileLink key={person.id} userId={person.id} label={person.name} className={styles.faceLink}>
+            <span className={styles.face} aria-hidden="true">{initials(person.name)}</span>
+          </ProfileLink>
+        ))}
+        {ride.people.length > 2 && <span className={styles.faceMore}>+{ride.people.length - 2}</span>}
+      </div>
       <div className={styles.rideBody}>
-        <strong className={styles.route}>{ride.route}</strong>
+        <strong className={styles.route}>
+          {ride.route.split(' → ').map((place, index) => (
+            <span key={index}>
+              {index > 0 && <span className={styles.arrow}> → </span>}
+              {place}
+            </span>
+          ))}
+        </strong>
         <div className={styles.rideMeta}>
           <span className={`${styles.roleTag} ${roleClass}`}>
             {ride.role === 'Driver' ? <CarFrontFill aria-hidden="true" /> : <PersonFill aria-hidden="true" />}
-            {ride.role}
+            {ride.role === 'Driver' ? 'Driving' : 'Riding'}
           </span>
           <span className={styles.detail}>{ride.detail}</span>
-          <span className={styles.detail}>Ride #{ride.rideId}</span>
+          <span className={styles.code}>Ride #{ride.rideId}</span>
         </div>
+      </div>
+      <div className={styles.actions}>
+        {action}
         <Link
           href={`/rides/${ride.rideId}`}
           className={styles.detailsLink}
@@ -228,7 +262,6 @@ const RideRow = ({ ride, action }: { ride: Ride; action: ReactNode }) => {
           Details <ArrowRight aria-hidden="true" />
         </Link>
       </div>
-      {action && <div className={styles.actions}>{action}</div>}
     </div>
   );
 };

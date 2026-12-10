@@ -31,9 +31,25 @@ function Fit({ points, fitKey }: { points: LatLngTuple[]; fitKey: number }) {
   return null;
 }
 
-/** The live ride map (#189): the driver as a car, riders as initials, you outlined in gold. */
-export default function LiveRideMap({ people, center, fitKey }: { people: LivePerson[]; center: LatLngTuple; fitKey: number }) {
-  const points = people.map((person): LatLngTuple => [person.lat, person.lng]);
+export type RideStops = { pickup: LatLngTuple; dropoff: LatLngTuple; from: string; to: string };
+
+const stopIcon = (label: string, color: string) => divIcon({
+  className: '',
+  html: `<span style="display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+    background:${color};border:3px solid #fff;box-shadow:0 3px 8px rgb(0 0 0 / 30%)"><b style="transform:rotate(45deg);color:#fff;
+    font:800 13px system-ui,sans-serif">${label}</b></span>`,
+  iconSize: [34, 40],
+  iconAnchor: [17, 38],
+});
+const pickupIcon = stopIcon('P', '#197653');
+const dropoffIcon = stopIcon('🏁', '#d66a4c');
+
+/** The live ride map (#189): the driver as a car, riders as initials, you outlined in gold, plus pickup and drop-off (#213). */
+export default function LiveRideMap({ people, center, fitKey, stops }: { people: LivePerson[]; center: LatLngTuple; fitKey: number; stops?: RideStops }) {
+  const points = [
+    ...people.map((person): LatLngTuple => [person.lat, person.lng]),
+    ...(stops ? [stops.pickup, stops.dropoff] : []),
+  ];
   return (
     <MapContainer center={center} zoom={13} scrollWheelZoom={false} style={{ height: 320, width: '100%' }}>
       <TileLayer
@@ -41,6 +57,16 @@ export default function LiveRideMap({ people, center, fitKey }: { people: LivePe
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Fit points={points} fitKey={fitKey} />
+      {stops && (
+        <>
+          <Marker position={stops.pickup} icon={pickupIcon}>
+            <Tooltip direction="top" offset={[0, -34]}>Pickup: {stops.from}</Tooltip>
+          </Marker>
+          <Marker position={stops.dropoff} icon={dropoffIcon}>
+            <Tooltip direction="top" offset={[0, -34]} permanent>Drop-off: {stops.to}</Tooltip>
+          </Marker>
+        </>
+      )}
       {people.map((person) => (
         <Marker key={person.userId} position={[person.lat, person.lng]} icon={icon(person)}>
           <Tooltip direction="top" offset={[0, -18]}>{person.isMe ? 'You' : person.name} · {person.role}</Tooltip>

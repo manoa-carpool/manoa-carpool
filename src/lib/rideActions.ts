@@ -5,6 +5,7 @@ import { toResult } from '@/lib/actionResult';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { AREAS } from '@/lib/areas';
+import { isOnOahu, nearestArea, type Point } from '@/lib/matching';
 import { ACCEPTED_ONLY, OVERLAP_MINUTES, atTime, drivingAround, rideCode, seatsAround } from './rideOverlap';
 import { notify } from './notify';
 import { prisma } from '@/lib/prisma';
@@ -13,11 +14,23 @@ import { RideSchema } from '@/lib/validationSchemas';
 type CreateRideInput = {
   origin: string;
   destination: string;
+  pickup?: Point;
+  dropoff?: Point;
   departureTime: Date;
   seats: number;
   notes?: string;
   driverEmail: string;
 };
+
+function validatePin(pin: Point | undefined, area: string) {
+  if (pin === undefined) return;
+  if (!pin || !Number.isFinite(pin.lat) || !Number.isFinite(pin.lng) || !isOnOahu(pin)) {
+    throw new Error('Choose a point on Oʻahu.');
+  }
+  if (nearestArea(pin).id !== area) {
+    throw new Error('The map pin must match the selected area.');
+  }
+}
 
 async function createRideAction(ride: CreateRideInput) {
   const session = await auth();
@@ -32,6 +45,8 @@ async function createRideAction(ride: CreateRideInput) {
   if (!validAreaIds.has(validated.origin) || !validAreaIds.has(validated.destination)) {
     throw new Error('Choose a valid From and To area.');
   }
+  validatePin(ride.pickup, validated.origin);
+  validatePin(ride.dropoff, validated.destination);
 
   const driver = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (!driver) throw new Error('Driver account was not found.');
@@ -51,6 +66,10 @@ async function createRideAction(ride: CreateRideInput) {
       driverId: driver.id,
       origin: validated.origin,
       destination: validated.destination,
+      originLat: ride.pickup?.lat,
+      originLng: ride.pickup?.lng,
+      destinationLat: ride.dropoff?.lat,
+      destinationLng: ride.dropoff?.lng,
       departureTime: validated.departureTime,
       seats: validated.seats,
       notes: validated.notes ?? '',
@@ -113,7 +132,7 @@ export async function getRidesForDriver(driverEmail: string) {
         select: {
           id: true,
           status: true,
-          rider: { select: { id: true, firstName: true, lastName: true, email: true } },
+          rider: { select: { id: true, firstName: true, lastName: true, email: true, avatar: true } },
         },
       },
     },
