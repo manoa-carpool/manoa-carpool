@@ -120,7 +120,9 @@ const SignUp = () => {
       <p className={styles.switch}>
         Already have an account? <Link href="/auth/signin">Sign in</Link>
       </p>
-      <p className={styles.fine}>Meet at public campus spots, and never share your home address.</p>
+      <p className={styles.fine}>
+        Meet at public spots and never share your home address. <Link href="/safety">Safety and privacy</Link>
+      </p>
     </AuthShell>
   );
 };

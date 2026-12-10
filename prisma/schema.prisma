@@ -57,6 +57,8 @@ model User {
   reportsMade     Report[]       @relation("ReportsMade")
   reportsAgainst  Report[]       @relation("ReportsAgainst")
   liveLocations   LiveLocation[]
+  notifications   Notification[]
+  rideMessages    RideMessage[]
 }
 
 // seats left is never stored: seats minus this ride's ACCEPTED requests
@@ -69,6 +71,8 @@ model Ride {
   departureTime DateTime
   seats         Int
   notes         String     @default("")
+  // exact meeting place the driver shares with accepted riders (#194)
+  pickupSpot    String     @default("")
   status        RideStatus @default(OPEN)
   createdAt     DateTime   @default(now())
 
@@ -76,6 +80,7 @@ model Ride {
   ratings       Rating[]
   reports       Report[]
   liveLocations LiveLocation[]
+  messages      RideMessage[]
 
   @@index([status, departureTime])
   @@index([driverId])
@@ -92,6 +97,10 @@ model RideRequest {
   driverConfirmed Boolean       @default(false)
   riderConfirmed  Boolean       @default(false)
   pointsAwarded   Boolean       @default(false)
+  // 4-digit code the rider shows the driver at pickup (#158)
+  pickupCode      String?
+  pickupAttempts  Int           @default(0)
+  pickedUpAt      DateTime?
   createdAt       DateTime      @default(now())
 
   @@unique([rideId, riderId])
@@ -162,4 +171,31 @@ model LiveLocation {
   updatedAt DateTime @updatedAt
 
   @@unique([rideId, userId])
+}
+
+// In-app notifications (#193): the navbar bell shows the unread ones.
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  text      String
+  href      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+// Ride chat (#194): only the driver and accepted riders can read or write.
+model RideMessage {
+  id        Int      @id @default(autoincrement())
+  rideId    Int
+  ride      Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([rideId, createdAt])
 }

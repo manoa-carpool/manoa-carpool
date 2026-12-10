@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from './prisma';
 import { retryOnConflict } from './retryOnConflict';
+import { newPickupCode, notify, personName } from './notify';
 import { ACCEPTED_ONLY, PENDING_ONLY, drivingAround, rideCode, seatsAround } from './rideOverlap';
 
 async function assertSignedInAs(email: string): Promise<void> {
@@ -129,6 +130,13 @@ async function requestSeatAction(
       data: { rideId, riderId: rider.id },
     });
 
+  const riderInfo = await prisma.user.findUniqueOrThrow({ where: { id: rider.id }, select: { firstName: true, lastName: true, email: true } });
+  await notify([ride.driverId], {
+    kind: 'seat-requested',
+    text: `${personName(riderInfo)} requested a seat on ${rideCode(ride.id)}.`,
+    href: '/drive',
+  });
+
   revalidatePath('/drive');
   revalidatePath('/my-rides');
   revalidatePath('/rides');
@@ -170,6 +178,13 @@ async function cancelRequestAction(
       where: { id: requestId },
       data: { status: RequestStatus.CANCELLED },
     });
+
+    const riderInfo = await tx.user.findUniqueOrThrow({ where: { id: request.riderId }, select: { firstName: true, lastName: true, email: true } });
+    await notify([request.ride.driverId], {
+      kind: 'rider-cancelled',
+      text: `${personName(riderInfo)} cancelled their seat on ${rideCode(request.rideId)}.`,
+      href: '/drive',
+    }, tx);
 
     // Reopen a full ride when an accepted rider cancels.
     if (
@@ -254,6 +269,11 @@ async function respondToRequestAction(
         where: { id: requestId },
         data: { status: RequestStatus.DECLINED },
       });
+      await notify([request.riderId], {
+        kind: 'declined',
+        text: `The driver couldn’t take you on ${rideCode(ride.id)}. Try another ride.`,
+        href: '/rides',
+      }, tx);
 
       return;
     }
@@ -287,14 +307,27 @@ async function respondToRequestAction(
 
     await tx.rideRequest.update({
       where: { id: requestId },
-      data: { status: RequestStatus.ACCEPTED },
+      data: { status: RequestStatus.ACCEPTED, pickupCode: newPickupCode(), pickupAttempts: 0 },
     });
+    await notify([request.riderId], {
+      kind: 'accepted',
+      text: `You’re in! Your seat on ${rideCode(ride.id)} is confirmed. Open the ride for your pickup code and chat.`,
+      href: `/rides/${ride.id}`,
+    }, tx);
 
     // ...so their backup requests on look-alike rides around then are cancelled.
-    await tx.rideRequest.updateMany({
+    const backups = await tx.rideRequest.findMany({
       where: seatsAround(request.riderId, ride.departureTime, PENDING_ONLY, ride.id),
-      data: { status: RequestStatus.CANCELLED },
+      select: { id: true, rideId: true, ride: { select: { driverId: true } } },
     });
+    if (backups.length) {
+      await tx.rideRequest.updateMany({ where: { id: { in: backups.map((b) => b.id) } }, data: { status: RequestStatus.CANCELLED } });
+      await notify(backups.map((b) => b.ride.driverId), {
+        kind: 'rider-cancelled',
+        text: `A rider who asked for a seat took another ride around the same time, so their request was withdrawn.`,
+        href: '/drive',
+      }, tx);
+    }
 
     await tx.ride.update({
       where: { id: ride.id },

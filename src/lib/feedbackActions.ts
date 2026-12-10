@@ -171,3 +171,19 @@ export async function reportUser(...args: Parameters<typeof reportUserAction>) {
 export async function simulateCompletedRide(...args: Parameters<typeof simulateCompletedRideAction>) {
   return toResult(() => simulateCompletedRideAction(...args));
 }
+
+/**
+ * #160: removes the sample rides (drivers with @foo.com test accounts) from this database, so
+ * real students only see real rides. The sample accounts stay for demos. Admin only.
+ */
+async function clearSampleRidesAction(): Promise<{ removed: number }> {
+  const me = await currentUser();
+  if (me.role !== Role.ADMIN) throw new Error('Only admins can clear sample rides.');
+  const { count } = await prisma.ride.deleteMany({ where: { driver: { email: { endsWith: '@foo.com' } } } });
+  refresh();
+  return { removed: count };
+}
+
+export async function clearSampleRides(...args: Parameters<typeof clearSampleRidesAction>) {
+  return toResult(() => clearSampleRidesAction(...args));
+}

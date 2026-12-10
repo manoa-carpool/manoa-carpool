@@ -20,6 +20,7 @@ import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
 
 import LiveRidePanel from '@/components/LiveRidePanel';
+import RideCoordination from '@/components/RideCoordination';
 
 const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ssr: false,
@@ -127,6 +128,8 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         </div>
 
         {/* Live ride (#189): only the driver and accepted riders see it */}
+        {/* Meet up (#194, #158): pickup spot, pickup code, and ride chat for the same people */}
+        {(viewer.isDriver || status === 'ACCEPTED') && <RideCoordination rideId={ride.id} />}
         {(viewer.isDriver || status === 'ACCEPTED') && <LiveRidePanel rideId={ride.id} center={ride.pickup} />}
 
         {/* Full-width route map at the top */}

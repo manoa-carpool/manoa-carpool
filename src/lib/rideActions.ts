@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { AREAS } from '@/lib/areas';
 import { ACCEPTED_ONLY, OVERLAP_MINUTES, atTime, drivingAround, rideCode, seatsAround } from './rideOverlap';
+import { notify } from './notify';
 import { prisma } from '@/lib/prisma';
 import { RideSchema } from '@/lib/validationSchemas';
 
@@ -83,6 +84,16 @@ async function cancelRideAction(rideId: number, driverEmail: string) {
   if (updated.count !== 1) {
     throw new Error('Ride not found, already completed/cancelled, or you are not its driver.');
   }
+  // tell everyone who asked for a seat (#193)
+  const riders = await prisma.rideRequest.findMany({
+    where: { rideId, status: { in: ['PENDING', 'ACCEPTED'] } },
+    select: { riderId: true },
+  });
+  await notify(riders.map((r) => r.riderId), {
+    kind: 'ride-cancelled',
+    text: `The driver cancelled ${rideCode(rideId)}. Find another ride on Find a Ride.`,
+    href: '/rides',
+  });
   revalidatePath('/drive');
   revalidatePath('/my-rides');
 }
