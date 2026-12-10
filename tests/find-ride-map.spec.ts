@@ -11,9 +11,11 @@ test('a rider can drop pickup and drop-off pins and see rides ranked by distance
   // every open ride from the seed data has a car marker on its pickup area
   await expect(findRidePage.map().locator('.leaflet-marker-icon').first()).toBeVisible();
 
-  // the map only takes Oʻahu: a tap out in the ocean corner is refused
-  await findRidePage.tapMap(0.98, 0.04);
-  await expect(page.getByText('Pick a spot on Oʻahu')).toBeVisible();
+  // pins only go on Oʻahu: a phone that says it's on Maui doesn't set a pickup
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 20.8893, longitude: -156.4729 });
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await expect(page.getByText('You’re not on Oʻahu right now')).toBeVisible();
   await expect(findRidePage.pinButton('pickup')).toContainText('Set pickup');
 
   // pins can also be set from the area lists (keyboard friendly)
