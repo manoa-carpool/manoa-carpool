@@ -47,6 +47,7 @@ export type RideDetail = {
   to: string;
   pickup: [number, number];
   destination: [number, number];
+  status: string;
   departure: string;
   day: string;
   seats: number;
@@ -133,7 +134,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         {/* Live ride (#189): only the driver and accepted riders see it */}
         {/* Meet up (#194, #158): pickup spot, pickup code, and ride chat for the same people */}
         {/* Trip mode (#216): the driver and accepted riders get one step-by-step card */}
-        {member && <TripCard rideId={ride.id} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
+        {member && ride.status !== 'CANCELLED' && <TripCard rideId={ride.id} rideOver={ride.status === 'COMPLETED'} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
 
         {/* everything else about the ride; folded away for people on the ride so the Trip card stays first */}
         <details className={member ? 'ride-info-fold' : 'ride-info-open'} open>

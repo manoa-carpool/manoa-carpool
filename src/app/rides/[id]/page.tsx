@@ -53,6 +53,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         to: areaLabel(ride.destination),
         pickup: point(ride.origin, ride.originLat, ride.originLng),
         destination: point(ride.destination, ride.destinationLat, ride.destinationLng),
+        status: ride.status,
         departure: rideTime(ride.departureTime),
         day: rideDay(ride.departureTime),
         seats: await seatsLeft(ride.id),

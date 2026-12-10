@@ -26,7 +26,7 @@ type Stage = 0 | 1 | 2 | 3;
  * Trip mode (#216): one card that tells the driver and each rider the next thing to do.
  * Meet up → On the way → Arrived (pop-up at the drop-off) → Done (celebration with points).
  */
-export default function TripCard({ rideId, center, stops }: { rideId: number; center: LatLngTuple; stops: RideStops }) {
+export default function TripCard({ rideId, center, stops, rideOver = false }: { rideId: number; center: LatLngTuple; stops: RideStops; rideOver?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<Coordination | null>(null);
   const [pending, setPending] = useState(false);
@@ -175,7 +175,8 @@ export default function TripCard({ rideId, center, stops }: { rideId: number; ce
       )}
 
       {!finished && <RideCoordination rideId={rideId} />}
-      <LiveRidePanel rideId={rideId} center={center} stops={stops} shareRequest={shareRequest} stopNow={finished} onPosition={onPosition} />
+      {/* #223: no Live ride box once the whole ride is completed */}
+      {!rideOver && <LiveRidePanel rideId={rideId} center={center} stops={stops} shareRequest={shareRequest} stopNow={finished} onPosition={onPosition} />}
     </section>
   );
 }
