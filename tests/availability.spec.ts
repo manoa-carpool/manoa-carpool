@@ -11,6 +11,7 @@ import {
   MyRidesPage,
   NotAuthorizedPage,
   NotFoundPage,
+  ProfilePage,
   RideDetailsPage,
   SignInPage,
   SignOutPage,
@@ -33,6 +34,7 @@ const userPages: PageFactory[] = [
   { name: 'Ride Details', make: (page) => new RideDetailsPage(page, 1) },
   { name: 'My Rides', make: (page) => new MyRidesPage(page) },
   { name: 'Leaderboard', make: (page) => new LeaderboardPage(page) },
+  { name: 'Profile', make: (page) => new ProfilePage(page) },
   { name: 'Change Password', make: (page) => new ChangePasswordPage(page) },
   { name: 'Sign Out', make: (page) => new SignOutPage(page) },
 ];
