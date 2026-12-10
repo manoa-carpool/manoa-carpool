@@ -285,6 +285,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                         dropoff={pins.dropoff ?? getArea(destination) ?? null}
                         mode={pinMode}
                         scrollWheelZoom={false}
+                        doubleClickZoom={false}
                         onPick={pickPin}
                         onOutside={() => setPinError(true)}
                       />

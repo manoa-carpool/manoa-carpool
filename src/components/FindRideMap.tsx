@@ -20,6 +20,7 @@ type Props = {
   mode: PinMode;
   selectedId?: number;
   scrollWheelZoom?: boolean;
+  doubleClickZoom?: boolean;
   onPick: (mode: PinMode, point: Point) => void;
   onSelectRide?: (id: number) => void;
   /** Called when a tap or drag lands off Oʻahu (the pin is not moved). */
@@ -77,7 +78,8 @@ function FitView({ start, focus }: { start: LatLngTuple[]; focus: LatLngTuple[] 
 
 /** Oʻahu pin picker with an optional overlay of open rides. */
 export default function FindRideMap({
-  rides = NO_RIDES, pickup, dropoff, mode, selectedId, scrollWheelZoom = true, onPick, onSelectRide, onOutside,
+  rides = NO_RIDES, pickup, dropoff, mode, selectedId, scrollWheelZoom = true,
+  doubleClickZoom = true, onPick, onSelectRide, onOutside,
 }: Props) {
   const router = useRouter();
   const canHover = useCanHover();
@@ -115,6 +117,7 @@ export default function FindRideMap({
       maxBounds={OAHU_BOUNDS}
       maxBoundsViscosity={1}
       scrollWheelZoom={scrollWheelZoom}
+      doubleClickZoom={doubleClickZoom}
       className={styles.map}
       aria-label="Map of open rides on Oʻahu"
     >
