@@ -13,7 +13,8 @@ import pinStyles from './pins.module.css';
 import type { DemoRide } from './demoRides';
 import RideRow from '@/components/RideRow';
 import type { PinMode } from '@/components/FindRideMap';
-import { MATCH_RADIUS_MILES, nearestArea, rankRides, type Point } from '@/lib/matching';
+import { AREAS } from '@/lib/areas';
+import { isOnOahu, MATCH_RADIUS_MILES, nearestArea, rankRides, type Point } from '@/lib/matching';
 
 // Leaflet needs the browser, so the map loads on the client only (#188)
 const FindRideMap = dynamic(() => import('@/components/FindRideMap'), {
@@ -36,6 +37,7 @@ const FindRideClient = ({ rides, initialFrom = '', initialTo = '' }: { rides: De
   const [locationError, setLocationError] = useState('');
 
   const pick = useCallback((which: PinMode, point: Point) => {
+    setLocationError('');
     if (which === 'pickup') {
       setPickup(point);
       setMode('dropoff');
@@ -59,7 +61,9 @@ const FindRideClient = ({ rides, initialFrom = '', initialTo = '' }: { rides: De
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocating(false);
-        pick('pickup', { lat: coords.latitude, lng: coords.longitude });
+        const here = { lat: coords.latitude, lng: coords.longitude };
+        if (isOnOahu(here)) pick('pickup', here);
+        else setLocationError('You’re not on Oʻahu right now. Tap the map to set your pickup.');
       },
       () => {
         setLocating(false);
@@ -193,6 +197,22 @@ const FindRideClient = ({ rides, initialFrom = '', initialTo = '' }: { rides: De
                 {dropoff ? `Drop-off near ${nearestArea(dropoff).name}` : 'Set drop-off'}
               </button>
             </div>
+            <div className={pinStyles.areaPicks}>
+              {(['pickup', 'dropoff'] as const).map((which) => (
+                <select
+                  key={which}
+                  aria-label={which === 'pickup' ? 'Or choose a pickup area' : 'Or choose a drop-off area'}
+                  value=""
+                  onChange={(event) => {
+                    const area = AREAS.find((item) => item.id === event.target.value);
+                    if (area) pick(which, { lat: area.lat, lng: area.lng });
+                  }}
+                >
+                  <option value="">{which === 'pickup' ? 'or pick a pickup area' : 'or pick a drop-off area'}</option>
+                  {AREAS.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                </select>
+              ))}
+            </div>
             <div className={pinStyles.extras}>
               <button type="button" onClick={useMyLocation} disabled={locating}>
                 <Crosshair aria-hidden="true" /> {locating ? 'Finding you…' : 'Use my location'}
@@ -210,6 +230,7 @@ const FindRideClient = ({ rides, initialFrom = '', initialTo = '' }: { rides: De
               selectedId={selectedId}
               onPick={pick}
               onSelectRide={selectRide}
+              onOutside={() => setLocationError('Pick a spot on Oʻahu. Rides only run on the island.')}
             />
           </div>
         </div>

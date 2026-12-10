@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { divIcon, type LatLngTuple, type LeafletMouseEvent } from 'leaflet';
 import type { DemoRide } from '@/app/rides/demoRides';
-import type { Point } from '@/lib/matching';
+import { isOnOahu, OAHU_BOUNDS, type Point } from '@/lib/matching';
 import styles from './FindRideMap.module.css';
 import 'leaflet/dist/leaflet.css';
 
@@ -18,6 +18,8 @@ type Props = {
   selectedId?: number;
   onPick: (mode: PinMode, point: Point) => void;
   onSelectRide: (id: number) => void;
+  /** Called when a tap or drag lands off Oʻahu (the pin is not moved). */
+  onOutside: () => void;
 };
 
 const OAHU_CENTER: LatLngTuple = [21.39, -157.93];
@@ -41,10 +43,12 @@ const pinIcon = (label: string, kind: PinMode) => divIcon({
 const dropoffDot = divIcon({ className: '', html: `<span class="${styles.dest}"></span>`, iconSize: [16, 16], iconAnchor: [8, 8] });
 
 /** Map taps drop the pin for the current mode. */
-function ClickToPin({ mode, onPick }: { mode: PinMode; onPick: Props['onPick'] }) {
+function ClickToPin({ mode, onPick, onOutside }: { mode: PinMode; onPick: Props['onPick']; onOutside: () => void }) {
   useMapEvents({
     click(event: LeafletMouseEvent) {
-      onPick(mode, { lat: event.latlng.lat, lng: event.latlng.lng });
+      const point = { lat: event.latlng.lat, lng: event.latlng.lng };
+      if (isOnOahu(point)) onPick(mode, point);
+      else onOutside();
     },
   });
   return null;
@@ -67,7 +71,13 @@ function FitView({ start, focus }: { start: LatLngTuple[]; focus: LatLngTuple[] 
 }
 
 /** Find a Ride's real map (#188): rides at their pickup areas, plus the rider's draggable pins. */
-export default function FindRideMap({ rides, pickup, dropoff, mode, selectedId, onPick, onSelectRide }: Props) {
+export default function FindRideMap({ rides, pickup, dropoff, mode, selectedId, onPick, onSelectRide, onOutside }: Props) {
+  // a dragged pin that ends off Oʻahu snaps back to where it was
+  const dropPin = (which: PinMode, previous: Point) => (event: { target: { getLatLng: () => Point; setLatLng: (p: LatLngTuple) => void } }) => {
+    const p = event.target.getLatLng();
+    if (isOnOahu(p)) onPick(which, { lat: p.lat, lng: p.lng });
+    else { event.target.setLatLng([previous.lat, previous.lng]); onOutside(); }
+  };
   // one car marker per pickup area, listing every ride that leaves from there
   const groups = useMemo(() => {
     const byArea = new Map<string, { point: [number, number]; rides: DemoRide[] }>();
@@ -89,12 +99,21 @@ export default function FindRideMap({ rides, pickup, dropoff, mode, selectedId, 
     : [];
 
   return (
-    <MapContainer center={OAHU_CENTER} zoom={10} scrollWheelZoom className={styles.map} aria-label="Map of open rides on Oʻahu">
+    <MapContainer
+      center={OAHU_CENTER}
+      zoom={10}
+      minZoom={9}
+      maxBounds={OAHU_BOUNDS}
+      maxBoundsViscosity={1}
+      scrollWheelZoom
+      className={styles.map}
+      aria-label="Map of open rides on Oʻahu"
+    >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <ClickToPin mode={mode} onPick={onPick} />
+      <ClickToPin mode={mode} onPick={onPick} onOutside={onOutside} />
       <FitView start={start} focus={focus} />
 
       {groups.map((group) => {
@@ -129,7 +148,7 @@ export default function FindRideMap({ rides, pickup, dropoff, mode, selectedId, 
           position={[pickup.lat, pickup.lng]}
           icon={pinIcon('A', 'pickup')}
           draggable
-          eventHandlers={{ dragend: (event) => { const p = event.target.getLatLng(); onPick('pickup', { lat: p.lat, lng: p.lng }); } }}
+          eventHandlers={{ dragend: dropPin('pickup', pickup) }}
           title="Your pickup"
         />
       )}
@@ -138,7 +157,7 @@ export default function FindRideMap({ rides, pickup, dropoff, mode, selectedId, 
           position={[dropoff.lat, dropoff.lng]}
           icon={pinIcon('B', 'dropoff')}
           draggable
-          eventHandlers={{ dragend: (event) => { const p = event.target.getLatLng(); onPick('dropoff', { lat: p.lat, lng: p.lng }); } }}
+          eventHandlers={{ dragend: dropPin('dropoff', dropoff) }}
           title="Your drop-off"
         />
       )}

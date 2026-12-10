@@ -44,3 +44,26 @@ export function rankRides<T extends RidePoints>(rides: T[], pickup?: Point | nul
     .sort((a, b) => a.match.score - b.match.score || a.index - b.index)
     .map(({ ride, match }) => ({ ride, match }));
 }
+
+// Oʻahu only (#188): the map can't pan to other islands, and pins must land on (or right next to) Oʻahu.
+// A rough outline around the coast, a little offshore so beach-side pickups still count.
+const OAHU_OUTLINE: [number, number][] = [
+  [21.585, -158.30], [21.62, -158.14], [21.69, -158.06], [21.735, -157.98], [21.67, -157.90],
+  [21.57, -157.84], [21.50, -157.80], [21.475, -157.70], [21.40, -157.69], [21.32, -157.63],
+  [21.25, -157.69], [21.235, -157.80], [21.26, -157.86], [21.285, -157.92], [21.29, -158.02],
+  [21.28, -158.12], [21.35, -158.15], [21.44, -158.21], [21.50, -158.25],
+];
+
+/** The map's pan limits: Oʻahu plus a little water. */
+export const OAHU_BOUNDS: [[number, number], [number, number]] = [[21.18, -158.40], [21.78, -157.55]];
+
+/** True when a point is on Oʻahu (inside the rough coast outline). */
+export function isOnOahu({ lat, lng }: Point): boolean {
+  let inside = false;
+  for (let i = 0, j = OAHU_OUTLINE.length - 1; i < OAHU_OUTLINE.length; j = i, i += 1) {
+    const [latI, lngI] = OAHU_OUTLINE[i];
+    const [latJ, lngJ] = OAHU_OUTLINE[j];
+    if ((lngI > lng) !== (lngJ > lng) && lat < ((latJ - latI) * (lng - lngI)) / (lngJ - lngI) + latI) inside = !inside;
+  }
+  return inside;
+}
