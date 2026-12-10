@@ -50,4 +50,29 @@ export class FindRidePage extends BasePage {
     await this.page.getByLabel('Destination').fill(to);
     await this.page.getByRole('button', { name: 'Search Rides' }).click();
   }
+
+  map(): Locator {
+    return this.page.getByTestId('find-ride-map');
+  }
+
+  /** Taps the map at a spot given as fractions of its width and height (#188). */
+  async tapMap(x: number, y: number): Promise<void> {
+    await this.map().locator('.leaflet-container').waitFor();
+    await this.map().scrollIntoViewIfNeeded();
+    const box = await this.map().boundingBox();
+    const viewport = this.page.viewportSize();
+    if (!box || !viewport) throw new Error('The Find a Ride map is not visible');
+    // the map can be taller than the window, so only tap the part on screen
+    const top = Math.max(box.y, 0);
+    const bottom = Math.min(box.y + box.height, viewport.height);
+    await this.page.mouse.click(box.x + box.width * x, top + (bottom - top) * y);
+  }
+
+  pinButton(kind: 'pickup' | 'drop-off'): Locator {
+    return this.page.getByRole('group', { name: 'Drop pins on the map' }).getByRole('button', { name: new RegExp(kind, 'i') });
+  }
+
+  matchDetails(): Locator {
+    return this.page.getByTestId('ride-match');
+  }
 }

@@ -17,6 +17,9 @@ export type DemoRide = {
   car: string;
   arrive: string;
   note?: string;
+  /* Map points [lat, lng] for the pickup and drop-off areas, set for database rides (#188). */
+  fromPoint?: [number, number];
+  toPoint?: [number, number];
 };
 
 export const demoRides: DemoRide[] = [

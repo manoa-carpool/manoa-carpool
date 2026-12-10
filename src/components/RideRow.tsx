@@ -4,19 +4,33 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CheckCircleFill, ChevronDown } from 'react-bootstrap-icons';
 import type { DemoRide } from '@/app/rides/demoRides';
+import type { RideMatch } from '@/lib/matching';
 import RatingBadge from './RatingBadge';
 import styles from './RideRow.module.css';
 
 /* One ride as a "departure board" row: time first, then the route, then seats and the action.
    Details opens the ride's pickup, car and note in place, with a link to the full ride page.
    Shared by Home (Rides Leaving Soon) and Find a Ride so both pages stay in step (issue #129). */
-const RideRow = ({ ride }: { ride: DemoRide }) => {
+type RowProps = {
+  ride: DemoRide;
+  /* Find a Ride's pin matching (#188): distances from the rider's pins, and whether this is the top match. */
+  match?: RideMatch;
+  best?: boolean;
+  highlighted?: boolean;
+};
+
+const miles = (value: number) => `${value < 0.1 ? '<0.1' : value.toFixed(1)} mi`;
+
+const RideRow = ({ ride, match, best = false, highlighted = false }: RowProps) => {
   const [open, setOpen] = useState(false);
   const panelId = `ride-details-${ride.id}`;
   const [clock, meridiem] = ride.time.split(' ');
   const seatLabel = `${ride.seats} ${ride.seats === 1 ? 'seat' : 'seats'} open`;
   return (
-    <article className={`${styles.row} ${open ? styles.open : ''}`}>
+    <article
+      id={`ride-row-${ride.id}`}
+      className={`${styles.row} ${open ? styles.open : ''} ${highlighted ? styles.highlighted : ''}`}
+    >
       <div className={styles.when}>
         <time className={styles.clock}>
           {clock}
@@ -42,6 +56,14 @@ const RideRow = ({ ride }: { ride: DemoRide }) => {
           {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
           <RatingBadge rating={ride.driverRating} className="ms-2" />
         </span>
+        {match && (match.pickupMiles !== undefined || match.dropoffMiles !== undefined) && (
+          <span className={styles.match} data-testid="ride-match">
+            {best && <strong className={styles.best}>Best match</strong>}
+            {!best && match.close && <strong className={styles.close}>Close match</strong>}
+            {match.pickupMiles !== undefined && <span>Pickup {miles(match.pickupMiles)} from you</span>}
+            {match.dropoffMiles !== undefined && <span>Drop-off {miles(match.dropoffMiles)} from yours</span>}
+          </span>
+        )}
       </div>
 
       <div className={styles.seats}>

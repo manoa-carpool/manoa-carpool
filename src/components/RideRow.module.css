@@ -314,3 +314,38 @@
     transition: none;
   }
 }
+
+/* Find a Ride pin matching (#188) */
+.highlighted {
+  border-radius: 12px;
+  background: #eef7f0;
+  box-shadow: inset 4px 0 0 #197653;
+}
+
+.match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: #3f5a4f;
+  font-size: 0.82rem;
+}
+
+.best,
+.close {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+}
+
+.best {
+  background: #197653;
+  color: #fff;
+}
+
+.close {
+  background: #dff1e4;
+  color: #103c30;
+}

@@ -20,6 +20,11 @@ export function rideTime(departure: Date): string {
   return departure.toLocaleTimeString('en-US', { timeZone: HST, hour: 'numeric', minute: '2-digit' });
 }
 
+const areaPoint = (id: string): [number, number] | undefined => {
+  const area = getArea(id);
+  return area && [area.lat, area.lng];
+};
+
 export const areaLabel = (id: string) => getArea(id)?.name ?? id;
 
 /** Open, upcoming rides with seats left, soonest first, in the shape the ride rows use (#157). */
@@ -48,6 +53,8 @@ export async function getOpenRides(): Promise<DemoRide[]> {
       car: ride.driver.carDescription || 'Not listed',
       arrive: '—',
       note: ride.notes || undefined,
+      fromPoint: areaPoint(ride.origin),
+      toPoint: areaPoint(ride.destination),
     }))
     .filter((ride) => ride.seats > 0);
 }
