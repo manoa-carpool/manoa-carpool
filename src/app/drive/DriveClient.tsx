@@ -18,6 +18,7 @@ import { nearestArea, type Point } from '@/lib/matching';
 import type { RatingSummary } from '@/lib/ratings';
 import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
+import { RIDE_NOTE_MAX } from '@/lib/textChecks';
 import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
 
 const RidePinMap = dynamic(() => import('@/components/FindRideMap'), {
@@ -386,7 +387,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideNotes">
                     <Form.Label>Notes (optional)</Form.Label>
-                    <Form.Control as="textarea" rows={3} maxLength={1000} isInvalid={!!errors.notes} {...register('notes')} />
+                    <Form.Control as="textarea" rows={3} maxLength={RIDE_NOTE_MAX * 2} isInvalid={!!errors.notes} {...register('notes')} />
                     <Form.Control.Feedback type="invalid">{errors.notes?.message}</Form.Control.Feedback>
                   </Form.Group>
 
