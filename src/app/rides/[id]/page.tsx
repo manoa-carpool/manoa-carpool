@@ -24,7 +24,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
   const ride = await prisma.ride.findUnique({
     where: { id },
     include: {
-      driver: { select: { email: true, firstName: true, lastName: true, avatar: true, activeCar: { select: { description: true } } } },
+      driver: { select: { email: true, firstName: true, lastName: true, avatar: true, homeArea: true, activeCar: { select: { description: true, seats: true } } } },
       requests: { select: { status: true, rider: { select: { email: true } } } },
     },
   });
@@ -50,6 +50,8 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         driverAvatar: ride.driver.avatar,
         driverRating,
         car: ride.driver.activeCar?.description || 'Not listed',
+        carSeats: ride.driver.activeCar?.seats ?? null,
+        driverHomeArea: getArea(ride.driver.homeArea ?? '')?.name ?? 'Not listed',
         from: areaLabel(ride.origin),
         to: areaLabel(ride.destination),
         pickup: point(ride.origin, ride.originLat, ride.originLng),
