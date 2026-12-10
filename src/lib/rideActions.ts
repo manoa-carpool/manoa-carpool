@@ -1,8 +1,11 @@
 'use server';
 
+import { toResult } from '@/lib/actionResult';
+
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { AREAS } from '@/lib/areas';
+import { ACCEPTED_ONLY, OVERLAP_MINUTES, atTime, drivingAround, rideCode, seatsAround } from './rideOverlap';
 import { prisma } from '@/lib/prisma';
 import { RideSchema } from '@/lib/validationSchemas';
 
@@ -15,7 +18,7 @@ type CreateRideInput = {
   driverEmail: string;
 };
 
-export async function createRide(ride: CreateRideInput) {
+async function createRideAction(ride: CreateRideInput) {
   const session = await auth();
   const email = session?.user?.email;
   if (!email || email !== ride.driverEmail) {
@@ -31,6 +34,16 @@ export async function createRide(ride: CreateRideInput) {
 
   const driver = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (!driver) throw new Error('Driver account was not found.');
+
+  // #191: no two rides (or a ride and a seat) for the same person within an hour of each other
+  const driving = await prisma.ride.findFirst({ where: drivingAround(driver.id, validated.departureTime), select: { id: true, departureTime: true } });
+  if (driving) {
+    throw new Error(`You already have ${rideCode(driving.id)} leaving at ${atTime(driving.departureTime)}. Rides need to be at least ${OVERLAP_MINUTES} minutes apart.`);
+  }
+  const riding = await prisma.rideRequest.findFirst({ where: seatsAround(driver.id, validated.departureTime, ACCEPTED_ONLY), select: { rideId: true } });
+  if (riding) {
+    throw new Error(`You have a seat on ${rideCode(riding.rideId)} around that time. Cancel it before offering a ride then.`);
+  }
 
   const created = await prisma.ride.create({
     data: {
@@ -50,7 +63,7 @@ export async function createRide(ride: CreateRideInput) {
 }
 
 /** Cancel an existing ride, but only when it belongs to the signed-in driver. */
-export async function cancelRide(rideId: number, driverEmail: string) {
+async function cancelRideAction(rideId: number, driverEmail: string) {
   const session = await auth();
   const email = session?.user?.email;
   if (!email || email !== driverEmail) {
@@ -94,4 +107,12 @@ export async function getRidesForDriver(driverEmail: string) {
       },
     },
   });
+}
+
+// Exported actions return messages instead of throwing them (see actionResult.ts).
+export async function createRide(...args: Parameters<typeof createRideAction>) {
+  return toResult(() => createRideAction(...args));
+}
+export async function cancelRide(...args: Parameters<typeof cancelRideAction>) {
+  return toResult(() => cancelRideAction(...args));
 }

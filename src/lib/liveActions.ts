@@ -1,5 +1,7 @@
 'use server';
 
+import { toResult } from '@/lib/actionResult';
+
 // Live location sharing during a ride (#189). Phones call shareLocation every few seconds while the
 // rider or driver has sharing on, and everyone on the ride polls getLiveLocations to draw the map.
 // Only the driver and ACCEPTED riders can share or read, and only around the departure time.
@@ -53,7 +55,7 @@ async function rideMember(rideId: number) {
 }
 
 /** Saves the caller's current spot for this ride (overwrites their last one). */
-export async function shareLocation(rideId: number, spot: { lat: number; lng: number; accuracy?: number | null }): Promise<void> {
+async function shareLocationAction(rideId: number, spot: { lat: number; lng: number; accuracy?: number | null }): Promise<void> {
   const { me, open } = await rideMember(rideId);
   if (!open) throw new Error('Live location opens 1 hour before the ride and closes 4 hours after.');
   const { lat, lng } = spot;
@@ -69,13 +71,13 @@ export async function shareLocation(rideId: number, spot: { lat: number; lng: nu
 }
 
 /** Removes the caller's spot, so nobody sees them anymore. */
-export async function stopSharing(rideId: number): Promise<void> {
+async function stopSharingAction(rideId: number): Promise<void> {
   const { me } = await rideMember(rideId);
   await prisma.liveLocation.deleteMany({ where: { rideId, userId: me.id } });
 }
 
 /** Everyone on this ride who shared in the last 2 minutes (driver first). */
-export async function getLiveLocations(rideId: number): Promise<LiveState> {
+async function getLiveLocationsAction(rideId: number): Promise<LiveState> {
   const { me, open, opensAt, closesAt } = await rideMember(rideId);
   const rows = open ? await prisma.liveLocation.findMany({
     where: { rideId, updatedAt: { gte: new Date(Date.now() - STALE_MS) } },
@@ -102,4 +104,15 @@ export async function getLiveLocations(rideId: number): Promise<LiveState> {
     }))
     .sort((a, b) => Number(b.role === 'Driver') - Number(a.role === 'Driver') || a.name.localeCompare(b.name));
   return { open, opensAt: opensAt.toISOString(), closesAt: closesAt.toISOString(), people };
+}
+
+// Exported actions return messages instead of throwing them (see actionResult.ts).
+export async function shareLocation(...args: Parameters<typeof shareLocationAction>) {
+  return toResult(() => shareLocationAction(...args));
+}
+export async function stopSharing(...args: Parameters<typeof stopSharingAction>) {
+  return toResult(() => stopSharingAction(...args));
+}
+export async function getLiveLocations(...args: Parameters<typeof getLiveLocationsAction>) {
+  return toResult(() => getLiveLocationsAction(...args));
 }

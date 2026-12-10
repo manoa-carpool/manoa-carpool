@@ -1,5 +1,7 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { AREAS } from '@/lib/areas';
@@ -24,7 +26,7 @@ export default function AdminSimulator({ emails }: { emails: string[] }) {
     setMessage('');
     startTransition(async () => {
       try {
-        const result = await simulateCompletedRide({ driverEmail: driver, riderEmail: rider, origin, destination });
+        const result = unwrap(await simulateCompletedRide({ driverEmail: driver, riderEmail: rider, origin, destination }));
         setMessage(`Simulated ride #${result.rideId} completed. ${driver} earned ${result.pointsAwarded} points. Both can now rate each other on My Rides.`);
         router.refresh();
       } catch (error) {

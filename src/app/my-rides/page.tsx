@@ -205,6 +205,7 @@ const RideRow = ({ ride, action }: { ride: Ride; action: ReactNode }) => {
             {ride.role}
           </span>
           <span className={styles.detail}>{ride.detail}</span>
+          <span className={styles.detail}>Ride #{ride.rideId}</span>
         </div>
         <Link
           href={`/rides/${ride.rideId}`}

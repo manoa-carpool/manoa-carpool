@@ -1,11 +1,12 @@
-
 'use server';
 
+import { toResult } from '@/lib/actionResult';
 import { Prisma, RequestStatus, RideStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from './prisma';
 import { retryOnConflict } from './retryOnConflict';
+import { ACCEPTED_ONLY, PENDING_ONLY, drivingAround, rideCode, seatsAround } from './rideOverlap';
 
 async function assertSignedInAs(email: string): Promise<void> {
   const session = await auth();
@@ -52,7 +53,7 @@ export async function seatsLeft(rideId: number): Promise<number> {
 }
 
 /** Request a seat on a ride. */
-export async function requestSeat(
+async function requestSeatAction(
   rideId: number,
   riderEmail: string,
 ): Promise<number> {
@@ -110,6 +111,15 @@ export async function requestSeat(
     throw new Error('This ride is full.');
   }
 
+  // #191: backups are fine while pending, but not once you have a seat (or a drive) around then
+  const seat = await prisma.rideRequest.findFirst({
+    where: seatsAround(rider.id, ride.departureTime, ACCEPTED_ONLY, rideId),
+    select: { rideId: true },
+  });
+  if (seat) throw new Error(`You already have a seat on ${rideCode(seat.rideId)} around that time.`);
+  const driving = await prisma.ride.findFirst({ where: drivingAround(rider.id, ride.departureTime), select: { id: true } });
+  if (driving) throw new Error(`You're driving ${rideCode(driving.id)} around that time.`);
+
   const request = existing
     ? await prisma.rideRequest.update({
       where: { id: existing.id },
@@ -127,7 +137,7 @@ export async function requestSeat(
 }
 
 /** Cancel a rider's own seat request. */
-export async function cancelRequest(
+async function cancelRequestAction(
   requestId: number,
   riderEmail: string,
 ): Promise<void> {
@@ -191,7 +201,7 @@ export async function cancelRequest(
 }
 
 /** Accept or decline a pending seat request. */
-export async function respondToRequest(
+async function respondToRequestAction(
   requestId: number,
   driverEmail: string,
   accept: boolean,
@@ -266,9 +276,24 @@ export async function respondToRequest(
       throw new Error('No seats are available.');
     }
 
+    // #191: first accept wins. A rider can't hold two seats around the same time...
+    const otherSeat = await tx.rideRequest.findFirst({
+      where: seatsAround(request.riderId, ride.departureTime, ACCEPTED_ONLY, ride.id),
+      select: { rideId: true },
+    });
+    if (otherSeat) {
+      throw new Error(`This rider already has a seat on ${rideCode(otherSeat.rideId)} around that time.`);
+    }
+
     await tx.rideRequest.update({
       where: { id: requestId },
       data: { status: RequestStatus.ACCEPTED },
+    });
+
+    // ...so their backup requests on look-alike rides around then are cancelled.
+    await tx.rideRequest.updateMany({
+      where: seatsAround(request.riderId, ride.departureTime, PENDING_ONLY, ride.id),
+      data: { status: RequestStatus.CANCELLED },
     });
 
     await tx.ride.update({
@@ -286,4 +311,15 @@ export async function respondToRequest(
   revalidatePath('/drive');
   revalidatePath('/my-rides');
   revalidatePath('/rides');
+}
+
+// Exported actions return messages instead of throwing them (see actionResult.ts).
+export async function requestSeat(...args: Parameters<typeof requestSeatAction>) {
+  return toResult(() => requestSeatAction(...args));
+}
+export async function cancelRequest(...args: Parameters<typeof cancelRequestAction>) {
+  return toResult(() => cancelRequestAction(...args));
+}
+export async function respondToRequest(...args: Parameters<typeof respondToRequestAction>) {
+  return toResult(() => respondToRequestAction(...args));
 }

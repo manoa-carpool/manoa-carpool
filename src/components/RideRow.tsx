@@ -37,6 +37,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false }: RowProps) =
           <span className={styles.meridiem}>{meridiem}</span>
         </time>
         <span className={styles.day}>{ride.day}</span>
+        <span className={styles.code}>Ride #{ride.id}</span>
       </div>
 
       <div className={styles.route}>

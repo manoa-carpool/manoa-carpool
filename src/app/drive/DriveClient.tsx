@@ -1,5 +1,7 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -94,7 +96,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
   const postRide = async (values: RideFormValues) => {
     try {
-      await createRide({ ...values, driverEmail });
+      unwrap(await createRide({ ...values, driverEmail }));
       await rideAlert.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
       router.refresh();
     } catch (error) {
@@ -116,7 +118,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     if (!confirmation.isConfirmed) return;
     setCancelling(rideId);
     try {
-      await cancelRide(rideId, driverEmail);
+      unwrap(await cancelRide(rideId, driverEmail));
       await rideAlert.fire({ icon: 'success', title: 'Ride cancelled' });
       router.refresh();
     } catch (error) {
@@ -133,7 +135,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const handleResponse = async (requestId: number, status: 'ACCEPTED' | 'DECLINED') => {
     setResponding(requestId);
     try {
-      await respondToRequest(requestId, driverEmail, status === 'ACCEPTED');
+      unwrap(await respondToRequest(requestId, driverEmail, status === 'ACCEPTED'));
       router.refresh();
     } catch (error) {
       await rideAlert.fire({
@@ -317,6 +319,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                             })}
                           </p>
                           <h5 className="fw-bold">{ride.from} → {ride.to}</h5>
+                          <p className="small text-muted mb-0">Ride #{ride.id}</p>
                         </div>
                         <Badge bg={ride.status === 'CANCELLED' ? 'secondary' : 'success'}>
                           {ride.status}

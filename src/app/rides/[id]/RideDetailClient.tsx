@@ -1,6 +1,8 @@
 
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -68,7 +70,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
     if (!viewer.email) return;
     setBusy(true);
     try {
-      await requestSeat(ride.id, viewer.email);
+      unwrap(await requestSeat(ride.id, viewer.email));
       setStatus('PENDING');
       await rideAlert.fire({ icon: 'success', title: 'Seat requested!', text: 'The driver will accept or decline.' });
     } catch (error) {
@@ -116,6 +118,8 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
           <h1 className="fw-bold mb-0" style={{ color: green }}>
             Ride Details
           </h1>
+          {/* every ride has its own code, so look-alike rides are easy to tell apart (#191) */}
+          <span className="badge text-bg-light border fs-6 me-auto" data-testid="ride-code">Ride #{ride.id}</span>
 
           <Badge bg="success" className="fs-6">
             {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} available

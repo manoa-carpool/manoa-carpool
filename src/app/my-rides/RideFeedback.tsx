@@ -1,5 +1,7 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircleFill, Flag, StarFill } from 'react-bootstrap-icons';
@@ -68,7 +70,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
             type="button"
             className={`btn ${styles.rateButton}`}
             disabled={pending}
-            onClick={() => run(() => confirmRide(entry.requestId), 'Thanks! Ride confirmed.', (result) => {
+            onClick={() => run(async () => unwrap(await confirmRide(entry.requestId)), 'Thanks! Ride confirmed.', (result) => {
               setConfirmedNow(true);
               if (result.bothConfirmed) setOtherConfirmedNow(true);
             })}
@@ -108,7 +110,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
           onSubmit={(event) => {
             event.preventDefault();
             if (!score) { setError('Pick 1 to 5 stars.'); return; }
-            run(() => rateUser({ rideId: entry.rideId, rateeId: entry.otherId, score, comment }), 'Thanks for rating!', () => setRatedNow(true));
+            run(async () => unwrap(await rateUser({ rideId: entry.rideId, rateeId: entry.otherId, score, comment })), 'Thanks for rating!', () => setRatedNow(true));
           }}
         >
           <fieldset className={styles.stars}>
@@ -140,7 +142,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
           onSubmit={(event) => {
             event.preventDefault();
             run(
-              () => reportUser({ reportedUserId: entry.otherId, rideId: entry.rideId, reason, details }),
+              async () => unwrap(await reportUser({ reportedUserId: entry.otherId, rideId: entry.rideId, reason, details })),
               'Report sent. An admin will review it.',
             );
           }}

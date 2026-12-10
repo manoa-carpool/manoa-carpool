@@ -1,5 +1,7 @@
 'use server';
 
+import { toResult } from '@/lib/actionResult';
+
 // Server actions for finishing a ride (#134), rating each other (#139), reporting a problem (#140),
 // and the admin-only ride simulator used for demos and tests.
 // Every action reads who you are from the session, never from the caller.
@@ -35,7 +37,7 @@ const refresh = () => {
  * #134: the driver or the rider says the ride happened. Only for ACCEPTED requests whose ride has
  * already left. Points go to the driver once both have confirmed (see rideCompletion.ts).
  */
-export async function confirmRide(requestId: number): Promise<ConfirmResult> {
+async function confirmRideAction(requestId: number): Promise<ConfirmResult> {
   const me = await currentUser();
   const request = await prisma.rideRequest.findUnique({
     where: { id: positiveId(requestId, 'request') },
@@ -61,7 +63,7 @@ export async function confirmRide(requestId: number): Promise<ConfirmResult> {
  * #139: rate the other person on a ride you both confirmed. Driver rates rider, rider rates driver.
  * One rating per person per ride; raters stay anonymous (only averages are shown, after 5 ratings).
  */
-export async function rateUser(input: { rideId: number; rateeId: number; score: number; comment?: string }): Promise<void> {
+async function rateUserAction(input: { rideId: number; rateeId: number; score: number; comment?: string }): Promise<void> {
   const me = await currentUser();
   const rideId = positiveId(input.rideId, 'ride');
   const rateeId = positiveId(input.rateeId, 'person');
@@ -88,7 +90,7 @@ export async function rateUser(input: { rideId: number; rateeId: number; score: 
  * #140: report a problem with someone you shared a ride with. Admins review reports on /admin
  * (Robert's console resolves or dismisses them). One open report per person, ride, and reporter.
  */
-export async function reportUser(input: {
+async function reportUserAction(input: {
   reportedUserId: number;
   rideId: number;
   reason: string;
@@ -118,7 +120,7 @@ export async function reportUser(input: {
  * confirms it for both sides through the same confirmSide code a real ride uses. This lets us demo
  * and test points, ratings, and reports without driving anywhere.
  */
-export async function simulateCompletedRide(input: {
+async function simulateCompletedRideAction(input: {
   driverEmail: string;
   riderEmail: string;
   origin: string;
@@ -154,4 +156,18 @@ export async function simulateCompletedRide(input: {
   const result = await confirmSide(requestId, 'rider');
   refresh();
   return { rideId: ride.id, ...result };
+}
+
+// Exported actions return messages instead of throwing them (see actionResult.ts).
+export async function confirmRide(...args: Parameters<typeof confirmRideAction>) {
+  return toResult(() => confirmRideAction(...args));
+}
+export async function rateUser(...args: Parameters<typeof rateUserAction>) {
+  return toResult(() => rateUserAction(...args));
+}
+export async function reportUser(...args: Parameters<typeof reportUserAction>) {
+  return toResult(() => reportUserAction(...args));
+}
+export async function simulateCompletedRide(...args: Parameters<typeof simulateCompletedRideAction>) {
+  return toResult(() => simulateCompletedRideAction(...args));
 }
