@@ -163,10 +163,12 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
                       className="d-flex gap-2"
                       onSubmit={(event) => {
                         event.preventDefault();
+                        // read what's in the box right now (state can lag a fast tap on a slow phone)
+                        const typed = String(new FormData(event.currentTarget).get('code') ?? '').replace(/\D/g, '');
                         act(async () => {
                           // the driver's location is compared with the rider's live location (#135)
                           const spot = await currentSpot();
-                          const result = unwrap(await confirmPickup(rideId, rider.requestId, codes[rider.requestId] ?? '', spot));
+                          const result = unwrap(await confirmPickup(rideId, rider.requestId, typed, spot));
                           setCodeNote((notes) => ({
                             ...notes,
                             [rider.requestId]: result.ok ? '' : `Wrong code. ${result.triesLeft} ${result.triesLeft === 1 ? 'try' : 'tries'} left.`,
@@ -175,6 +177,7 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
                       }}
                     >
                       <input
+                        name="code"
                         aria-label={`Pickup code for ${rider.name}`}
                         inputMode="numeric"
                         pattern="[0-9]{4}"

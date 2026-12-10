@@ -695,3 +695,18 @@ input:focus-visible {
   cursor: pointer;
   font-weight: 700;
 }
+
+/* #216: rows inside the Ride info section must not stick out past a phone screen */
+@media (max-width: 767.98px) {
+  .ride-info-fold,
+  .ride-info-open {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ride-info-fold .row,
+  .ride-info-open .row {
+    --bs-gutter-x: 0;
+    margin-inline: 0;
+  }
+}
