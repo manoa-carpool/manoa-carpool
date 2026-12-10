@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { CarFrontFill, CheckCircleFill, HouseDoor, X } from 'react-bootstrap-icons';
 import { getProfileCard, type ProfileCard } from '@/lib/profileCard';
 import styles from './ProfileCard.module.css';
@@ -68,7 +69,8 @@ export default function ProfileLink({ userId, label, className, children }: {
       >
         {children}
       </button>
-      {open && (
+      {/* Portal to <body> so the host row's styles (fonts, colors, grid) never leak into the card. */}
+      {open && createPortal(
         <dialog
           ref={dialog}
           className={styles.dialog}
@@ -80,7 +82,8 @@ export default function ProfileLink({ userId, label, className, children }: {
             <X aria-hidden="true" />
           </button>
           <ProfileCardBody userId={userId} />
-        </dialog>
+        </dialog>,
+        document.body,
       )}
     </>
   );
