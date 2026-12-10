@@ -5,7 +5,7 @@
 import { RequestStatus } from '@prisma/client';
 import { toResult } from '@/lib/actionResult';
 import { auth } from './auth';
-import { miles } from './areas';
+import { getArea, miles } from './areas';
 import { newPickupCode, notify, notifyChat, personName } from './notify';
 import { prisma } from './prisma';
 import { rideCode } from './rideOverlap';
@@ -18,6 +18,13 @@ const MAX_CODE_TRIES = 5;
 export type ChatMessage = { id: number; from: string; mine: boolean; driver: boolean; body: string; at: string };
 export type Coordination = {
   role: 'Driver' | 'Rider';
+  /** #210: finishing and changing the drop-off */
+  departed: boolean;
+  over: boolean;
+  destinationId: string;
+  destinationName: string;
+  origin: string;
+  finished: boolean;
   pickupSpot: string;
   /** The rider's own pickup code, to show the driver. */
   myCode: string | null;
@@ -36,6 +43,10 @@ async function member(rideId: number) {
     select: {
       id: true,
       pickupSpot: true,
+      departureTime: true,
+      status: true,
+      origin: true,
+      destination: true,
       driver: { select: { id: true, email: true, firstName: true, lastName: true } },
       requests: {
         where: { status: RequestStatus.ACCEPTED },
@@ -46,6 +57,10 @@ async function member(rideId: number) {
           pickupAttempts: true,
           pickedUpAt: true,
           pickupMiles: true,
+          driverConfirmed: true,
+          driverLocVerified: true,
+          riderConfirmed: true,
+          riderLocVerified: true,
           rider: { select: { id: true, email: true, firstName: true, lastName: true } },
         },
       },
@@ -73,8 +88,17 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
     take: 200,
     select: { id: true, body: true, createdAt: true, user: { select: { id: true, email: true, firstName: true, lastName: true } } },
   });
+  const finished = isDriver
+    ? ride.requests.length > 0 && ride.requests.every((request) => request.driverConfirmed && request.driverLocVerified)
+    : Boolean(myRequest?.riderConfirmed && myRequest.riderLocVerified);
   return {
     role: isDriver ? 'Driver' : 'Rider',
+    departed: ride.departureTime <= new Date(),
+    over: ride.status === 'CANCELLED' || ride.status === 'COMPLETED',
+    destinationId: ride.destination,
+    destinationName: getArea(ride.destination)?.name ?? ride.destination,
+    origin: ride.origin,
+    finished,
     pickupSpot: ride.pickupSpot,
     myCode: myRequest?.pickupCode ?? null,
     pickedUp: Boolean(myRequest?.pickedUpAt),

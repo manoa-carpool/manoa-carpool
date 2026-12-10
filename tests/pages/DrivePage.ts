@@ -19,10 +19,25 @@ export class DrivePage extends BasePage {
     return this.page.getByRole('heading', { name: 'Drive', exact: true });
   }
 
+  map(): Locator {
+    return this.page.getByRole('region', { name: 'Ride pin map' }).locator('.leaflet-container');
+  }
+
+  async tapMapFromCenter(x: number, y: number): Promise<void> {
+    const map = this.map();
+    const size = await map.boundingBox();
+    if (!size) throw new Error('Ride pin map is missing.');
+    await map.tap({ position: { x: size.width / 2 + x, y: size.height / 2 + y } });
+  }
+
   /** Fill in the Post a Ride form without submitting it. */
   async fillRideForm(ride: RideInput): Promise<void> {
     await this.page.getByLabel('From').selectOption({ label: ride.from });
     await this.page.getByLabel('Destination').selectOption({ label: ride.to });
+    await this.fillRideDetails(ride);
+  }
+
+  async fillRideDetails(ride: Omit<RideInput, 'from' | 'to'>): Promise<void> {
     await this.page.getByLabel('Departure date and time').fill(ride.when);
     await this.page.getByLabel('Open Seats').fill(String(ride.seats));
     if (ride.notes) await this.page.getByLabel('Notes (optional)').fill(ride.notes);
@@ -31,6 +46,10 @@ export class DrivePage extends BasePage {
   /** Fill in the Post a Ride form and submit it. */
   async postRide(ride: RideInput): Promise<void> {
     await this.fillRideForm(ride);
+    await this.submitRide();
+  }
+
+  async submitRide(): Promise<void> {
     await this.page.getByRole('button', { name: 'Post Ride' }).click();
   }
 

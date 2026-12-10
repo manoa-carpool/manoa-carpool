@@ -10,7 +10,8 @@ import RideDetailClient from './RideDetailClient';
 
 export const dynamic = 'force-dynamic';
 
-const point = (id: string): [number, number] => {
+const point = (id: string, lat: number | null, lng: number | null): [number, number] => {
+  if (lat !== null && lng !== null) return [lat, lng];
   const area = getArea(id);
   return area ? [area.lat, area.lng] : [21.2969, -157.8171];
 };
@@ -50,8 +51,8 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         car: ride.driver.activeCar?.description || 'Not listed',
         from: areaLabel(ride.origin),
         to: areaLabel(ride.destination),
-        pickup: point(ride.origin),
-        destination: point(ride.destination),
+        pickup: point(ride.origin, ride.originLat, ride.originLng),
+        destination: point(ride.destination, ride.destinationLat, ride.destinationLng),
         departure: rideTime(ride.departureTime),
         day: rideDay(ride.departureTime),
         seats: await seatsLeft(ride.id),
