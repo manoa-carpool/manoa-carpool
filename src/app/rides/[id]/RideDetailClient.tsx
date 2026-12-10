@@ -223,7 +223,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   Driver Notes
                 </h3>
 
-                <p className="mb-0">
+                <p className="mb-0" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>
                   {ride.notes || 'No notes from the driver.'}
                 </p>
               </Card.Body>
