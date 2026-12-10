@@ -262,7 +262,8 @@ const FindRideClient = ({
               }}
             >
               <option value="">{which === 'pickup' ? 'or pick a pickup area' : 'or pick a drop-off area'}</option>
-              {AREAS.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+              <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
+              <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
             </select>
           ))}
         </div>

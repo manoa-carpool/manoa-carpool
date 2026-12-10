@@ -1,5 +1,7 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { LatLngTuple } from 'leaflet';
@@ -39,7 +41,7 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
 
   const refresh = useCallback(async () => {
     try {
-      setState(await getLiveLocations(rideId));
+      setState(unwrap(await getLiveLocations(rideId)));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not load live locations.');
     }
@@ -59,7 +61,7 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
     const send = async () => {
       if (!latest.current) return;
       try {
-        await shareLocation(rideId, latest.current);
+        unwrap(await shareLocation(rideId, latest.current));
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'Could not share your location.');
       }
@@ -77,7 +79,7 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
     wakeLock.current = null;
     setSharing(false);
     try {
-      await stopSharing(rideId);
+      unwrap(await stopSharing(rideId));
       if (!silent) setMessage('You stopped sharing your location.');
       refresh();
     } catch {
@@ -103,21 +105,28 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
       ({ coords }) => {
         const first = !latest.current;
         latest.current = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy };
+        if (!first) setMessage((text) => (text.startsWith('Weak') ? 'Sharing your location with this ride. Keep this page open.' : text));
         if (first) {
           setSharing(true);
           setMessage('Sharing your location with this ride. Keep this page open.');
-          shareLocation(rideId, latest.current).then(refresh).catch((error: unknown) => {
+          shareLocation(rideId, latest.current).then(unwrap).then(refresh).catch((error: unknown) => {
             setMessage(error instanceof Error ? error.message : 'Could not share your location.');
           });
         }
       },
       (error) => {
-        setMessage(error.code === error.PERMISSION_DENIED
-          ? 'Location is blocked. Allow location for this site in your browser settings, then try again.'
-          : 'Couldn’t get your location. Try again outside or with Wi-Fi on.');
-        stop(true);
+        // only a blocked permission ends sharing; a weak signal keeps trying and keeps the last spot
+        if (error.code === error.PERMISSION_DENIED) {
+          setMessage('Location is blocked. Allow location for this site in your browser settings, then try again.');
+          stop(true);
+        } else if (!latest.current) {
+          setMessage('Still looking for your location… Try near a window or with Wi-Fi on.');
+        } else {
+          setMessage('Weak location signal. Still sharing your last spot.');
+        }
       },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+      // no timeout: a phone sitting still may not report a new spot for a while, and that's fine
+      { enableHighAccuracy: true, maximumAge: 5000 },
     );
     // keep the screen on so the phone keeps sending (where supported)
     const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLock> } };
@@ -160,6 +169,25 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
           </p>
         )}
         <p role="status" className="small mt-2 mb-0" style={{ color: '#197653' }}>{message}</p>
+        {state?.open && (
+          <details className="small mt-2" open={message.startsWith('Location is blocked')}>
+            <summary className="fw-semibold" style={{ color: '#103c30' }}>Location not working on your phone?</summary>
+            <ul className="mt-2 mb-0 ps-3">
+              <li>
+                <strong>iPhone (Safari):</strong> Settings → Privacy &amp; Security → Location Services → turn it on → Safari Websites →
+                {' '}<em>While Using the App</em>. Then in Safari tap <strong>aA</strong> → Website Settings → Location → <em>Allow</em>, and reload.
+              </li>
+              <li>
+                <strong>iPhone (Chrome):</strong> Settings → Chrome → Location → <em>While Using the App</em>, then reload.
+              </li>
+              <li>
+                <strong>Android (Chrome):</strong> turn on Location in quick settings, then tap the icon left of the address →
+                {' '}Permissions → Location → <em>Allow</em>, and reload.
+              </li>
+              <li>Keep this page open with the screen on. Phones stop sending your spot when the screen locks or you switch apps.</li>
+            </ul>
+          </details>
+        )}
       </div>
 
       {state?.open && (

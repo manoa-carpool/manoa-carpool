@@ -1,5 +1,7 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -154,7 +156,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
   const postRide = async (values: RideFormValues) => {
     try {
-      await createRide({ ...values, driverEmail });
+      unwrap(await createRide({ ...values, driverEmail }));
       await rideAlert.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
       router.refresh();
     } catch (error) {
@@ -176,7 +178,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     if (!confirmation.isConfirmed) return;
     setCancelling(rideId);
     try {
-      await cancelRide(rideId, driverEmail);
+      unwrap(await cancelRide(rideId, driverEmail));
       await rideAlert.fire({ icon: 'success', title: 'Ride cancelled' });
       router.refresh();
     } catch (error) {
@@ -193,7 +195,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const handleResponse = async (requestId: number, status: 'ACCEPTED' | 'DECLINED') => {
     setResponding(requestId);
     try {
-      await respondToRequest(requestId, driverEmail, status === 'ACCEPTED');
+      unwrap(await respondToRequest(requestId, driverEmail, status === 'ACCEPTED'));
       router.refresh();
     } catch (error) {
       await rideAlert.fire({
@@ -241,7 +243,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                     <Form.Label>From</Form.Label>
                     <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin', { onChange: routeChanged })}>
                       <option value="">Choose starting area</option>
-                      {AREAS.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                      <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
+                      <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                     </Form.Select>
                     <Form.Control.Feedback type="invalid">{errors.origin?.message}</Form.Control.Feedback>
                   </Form.Group>
@@ -250,7 +253,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                     <Form.Label>Destination</Form.Label>
                     <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination', { onChange: routeChanged })}>
                       <option value="">Choose destination</option>
-                      {AREAS.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                      <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
+                      <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                     </Form.Select>
                     <Form.Control.Feedback type="invalid">{errors.destination?.message}</Form.Control.Feedback>
                   </Form.Group>
@@ -376,6 +380,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                           Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}
                           {' · '}
                           {ride.requestCount} {ride.requestCount === 1 ? 'request' : 'requests'}
+                          {' · '}
+                          Ride #{ride.id}
                         </p>
                         {ride.notes && <p className="posted-note">{ride.notes}</p>}
                       </div>

@@ -13,12 +13,16 @@ import PasswordField from '../PasswordField';
 import styles from '../auth.module.css';
 
 type SignUpForm = {
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
   confirmPassword: string;
 };
 
 const validationSchema = Yup.object().shape({
+  firstName: Yup.string().trim().required('Enter your first name').max(40, 'Use 40 characters or fewer'),
+  lastName: Yup.string().trim().required('Enter your last name').max(40, 'Use 40 characters or fewer'),
   email: Yup.string()
     .required('Enter your UH email')
     .email('That doesn’t look like an email address')
@@ -43,10 +47,9 @@ const SignUp = () => {
 
   const onSubmit = async (data: SignUpForm) => {
     setServerError('');
-    try {
-      await createUser(data);
-    } catch {
-      setServerError('We couldn’t create that account. If you already signed up, sign in instead.');
+    const result = await createUser(data).catch(() => null);
+    if (!result?.ok) {
+      setServerError(result?.error ?? 'We couldn’t create that account. Try again in a moment.');
       return;
     }
     await signIn('credentials', { callbackUrl: '/', ...data });
@@ -55,7 +58,7 @@ const SignUp = () => {
   return (
     <AuthShell>
       <h1>Sign Up</h1>
-      <p className={styles.lede}>Join with your <strong>@hawaii.edu</strong> email. It takes a minute.</p>
+      <p className={styles.lede}>Join with your <strong>@hawaii.edu</strong> email. Your name shows on rides so drivers and riders can find each other.</p>
       {serverError && (
         <div className={styles.alert} role="alert">
           <ExclamationCircleFill aria-hidden="true" className="mt-1" />
@@ -63,6 +66,23 @@ const SignUp = () => {
         </div>
       )}
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <div className={styles.nameRow}>
+          {(['firstName', 'lastName'] as const).map((field) => (
+            <div className={styles.field} key={field}>
+              <label htmlFor={`signup-${field}`}>{field === 'firstName' ? 'First name' : 'Last name'}</label>
+              <input
+                id={`signup-${field}`}
+                type="text"
+                autoComplete={field === 'firstName' ? 'given-name' : 'family-name'}
+                className={styles.input}
+                aria-invalid={errors[field] ? true : undefined}
+                aria-describedby={errors[field] ? `signup-${field}-error` : undefined}
+                {...register(field)}
+              />
+              {errors[field] && <p id={`signup-${field}-error`} className={styles.fieldError}>{errors[field]?.message}</p>}
+            </div>
+          ))}
+        </div>
         <div className={styles.field}>
           <label htmlFor="signup-email">UH email</label>
           <input
@@ -100,7 +120,9 @@ const SignUp = () => {
       <p className={styles.switch}>
         Already have an account? <Link href="/auth/signin">Sign in</Link>
       </p>
-      <p className={styles.fine}>Meet at public campus spots, and never share your home address.</p>
+      <p className={styles.fine}>
+        Meet at public spots and never share your home address. <Link href="/safety">Safety and privacy</Link>
+      </p>
     </AuthShell>
   );
 };

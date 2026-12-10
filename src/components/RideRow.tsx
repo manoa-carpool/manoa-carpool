@@ -55,6 +55,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
           <span className={styles.meridiem}>{meridiem}</span>
         </time>
         <span className={styles.day}>{ride.minutes ? `${ride.minutes} min` : ride.day}</span>
+        <span className={styles.code}>Ride #{ride.id}</span>
       </div>
 
       <div className={styles.face}>

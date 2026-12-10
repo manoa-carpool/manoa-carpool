@@ -80,6 +80,10 @@ const loadMyRides = async (email: string) => {
               riderId: true,
               driverConfirmed: true,
               riderConfirmed: true,
+              driverLocVerified: true,
+              riderLocVerified: true,
+              driverLocMiles: true,
+              pointsAwarded: true,
               rider: { select: { firstName: true, lastName: true, email: true } },
             },
           },
@@ -123,6 +127,10 @@ const loadMyRides = async (email: string) => {
           myRole: 'Driver' as const,
           myConfirmed: r.driverConfirmed,
           otherConfirmed: r.riderConfirmed,
+          myVerified: Boolean(r.driverLocVerified),
+          otherVerified: Boolean(r.riderLocVerified),
+          myMiles: r.driverLocMiles,
+          pointsAwarded: r.pointsAwarded,
           rated: rated.has(`${ride.id}:${r.riderId}`),
         })),
     };
@@ -147,6 +155,10 @@ const loadMyRides = async (email: string) => {
       myRole: 'Rider' as const,
       myConfirmed: request.riderConfirmed,
       otherConfirmed: request.driverConfirmed,
+      myVerified: Boolean(request.riderLocVerified),
+      otherVerified: Boolean(request.driverLocVerified),
+      myMiles: request.riderLocMiles,
+      pointsAwarded: request.pointsAwarded,
       rated: rated.has(`${request.rideId}:${request.ride.driverId}`),
     }] : [],
   }));
@@ -205,6 +217,7 @@ const RideRow = ({ ride, action }: { ride: Ride; action: ReactNode }) => {
             {ride.role}
           </span>
           <span className={styles.detail}>{ride.detail}</span>
+          <span className={styles.detail}>Ride #{ride.rideId}</span>
         </div>
         <Link
           href={`/rides/${ride.rideId}`}
