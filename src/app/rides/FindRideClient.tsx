@@ -300,10 +300,6 @@ const FindRideClient = ({
       <div className={styles.container}>
         <header className={styles.header}>
           <h1>Find a Ride</h1>
-          <p className={styles.subtitle}>
-            {plural(rides.length, 'open ride')} · {plural(rides.reduce((sum, ride) => sum + ride.seats, 0), 'seat')}
-            {' '}· {plural(areaCount, 'Oʻahu area')}
-          </p>
         </header>
 
         <section className={styles.summary} aria-label="Ride board summary">

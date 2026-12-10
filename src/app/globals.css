@@ -623,8 +623,8 @@ input:focus-visible {
 .posted-ride[data-status='FULL'] .posted-status { background: #fbe9dc; color: #ad5116; }
 .posted-requests { grid-area: requests; display: grid; gap: 6px; margin: 0 0 0 15px; padding: 0 0 0 16px; border-left: 1px dashed #e6e1d6; list-style: none; }
 .posted-requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border-radius: 10px; background: #fbf9f4; }
-.posted-rider { gap: 10px !important; color: #1d2420 !important; }
-.posted-rider-avatar { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #103c30; color: #fff; font-size: .78rem; font-weight: 700; }
+.posted-rider { min-height: 44px; gap: 10px !important; color: #1d2420 !important; overflow-wrap: anywhere; }
+.posted-rider-avatar { display: grid; flex: 0 0 auto; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #103c30; color: #fff; font-size: .78rem; font-weight: 700; }
 .posted-request-status { padding: 2px 8px; border-radius: 999px; background: #ece7db; color: #5f675f; font-size: .72rem; font-weight: 700; }
 .posted-request-status[data-status='ACCEPTED'] { background: #e3f1e8; color: #197653; }
 .posted-request-actions { display: inline-flex; gap: 6px; margin-left: auto; }

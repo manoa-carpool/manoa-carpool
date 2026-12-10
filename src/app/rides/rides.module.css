@@ -339,7 +339,6 @@ html:has(.page):active-view-transition-type(ride-filter)::view-transition-group(
 }
 
 /* ===== exp-8 ride board (#143): next departure, map + stats, area chips, day groups ===== */
-.subtitle { margin: 6px 0 0; color: var(--muted); font: 500 .85rem var(--mono); }
 
 .summary { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr); gap: 16px; align-items: stretch; }
 
