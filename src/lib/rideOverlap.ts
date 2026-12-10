@@ -2,7 +2,10 @@
 // stop one person from being double-booked within an hour of the same departure.
 import { RequestStatus, RideStatus, type Prisma } from '@prisma/client';
 
-export const OVERLAP_MINUTES = 60;
+// How far apart one person's rides must be. 60 minutes by default; the live site can lower it with
+// RIDE_OVERLAP_MINUTES (e.g. 10 for back-to-back short test rides around campus).
+const configured = Number(process.env.RIDE_OVERLAP_MINUTES);
+export const OVERLAP_MINUTES = Number.isFinite(configured) && configured >= 0 ? configured : 60;
 
 export const rideCode = (id: number) => `Ride #${id}`;
 
