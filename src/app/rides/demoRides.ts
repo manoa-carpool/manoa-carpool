@@ -1,7 +1,10 @@
 // Sample rides for the M1 mockups (shared by the landing page and Find a Ride).
 // M2 replaces these with open rides from the database (issue #117).
+import type { RatingSummary } from '@/lib/ratings';
+
 export type DemoRide = {
   driver: string;
+  driverRating?: RatingSummary;
   from: string;
   to: string;
   day: string;
@@ -14,6 +17,9 @@ export type DemoRide = {
   car: string;
   arrive: string;
   note?: string;
+  /* Map points [lat, lng] for the pickup and drop-off areas, set for database rides (#188). */
+  fromPoint?: [number, number];
+  toPoint?: [number, number];
 };
 
 export const demoRides: DemoRide[] = [

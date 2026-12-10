@@ -1,0 +1,100 @@
+/* Find a Ride map (#188) */
+.map {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  cursor: crosshair;
+}
+
+.car {
+  position: relative;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #103c30;
+  box-shadow: 0 4px 12px rgb(16 60 48 / 35%);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.car b {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: #d66a4c;
+  color: #fff;
+  font: 700 11px/16px system-ui, sans-serif;
+  text-align: center;
+}
+
+.carActive {
+  background: #197653;
+  box-shadow: 0 0 0 5px rgb(140 207 159 / 70%), 0 4px 12px rgb(16 60 48 / 35%);
+}
+
+.pin {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 30%);
+  color: #fff;
+  font: 800 14px system-ui, sans-serif;
+  transform: rotate(-45deg);
+  cursor: grab;
+}
+
+.pin i {
+  font-style: normal;
+  transform: rotate(45deg);
+}
+
+.pinPickup {
+  background: #197653;
+}
+
+.pinDropoff {
+  background: #2f6fa6;
+}
+
+.dest {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #197653;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+}
+
+.popupList {
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+}
+
+.popupList button {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #eef7f0;
+  color: #103c30;
+  font-weight: 600;
+  text-align: left;
+}
+
+.popupList li + li {
+  margin-top: 4px;
+}

@@ -6,7 +6,9 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
+import RatingBadge from '@/components/RatingBadge';
 import { AREAS } from '@/lib/areas';
+import type { RatingSummary } from '@/lib/ratings';
 import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
 import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
@@ -21,7 +23,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
-  requests: { id: number; status: string; riderName: string }[];
+  requests: { id: number; status: string; riderName: string; riderRating?: RatingSummary }[];
 };
 
 type DriveClientProps = {
@@ -326,35 +328,38 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                       {ride.requests.length > 0 && (
                         <ul className="list-unstyled mb-3" aria-label="Seat requests">
                           {ride.requests.map((request) => (
-                              <li key={request.id} data-testid="seat-request" className="border rounded p-2 mb-2">
-                                <div className="d-flex justify-content-between align-items-center gap-2">
+                            <li key={request.id} data-testid="seat-request" className="border rounded p-2 mb-2">
+                              <div className="d-flex justify-content-between align-items-center gap-2">
+                                <span>
                                   <strong>{request.riderName}</strong>
-                                  <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
-                                    {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
-                                  </Badge>
+                                  <RatingBadge rating={request.riderRating} className="ms-2" />
+                                </span>
+                                <Badge bg={request.status === 'ACCEPTED' ? 'success' : 'secondary'}>
+                                  {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
+                                </Badge>
+                              </div>
+                              {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
+                                <div className="d-flex flex-wrap gap-2 mt-2">
+                                  <Button
+                                    size="sm"
+                                    variant="success"
+                                    disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
+                                      || ride.acceptedCount >= ride.seats}
+                                    onClick={() => handleResponse(request.id, 'ACCEPTED')}
+                                  >
+                                    Accept
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline-danger"
+                                    disabled={responding !== null || cancelling !== null}
+                                    onClick={() => handleResponse(request.id, 'DECLINED')}
+                                  >
+                                    Decline
+                                  </Button>
                                 </div>
-                                {request.status === 'PENDING' && (ride.status === 'OPEN' || ride.status === 'FULL') && (
-                                  <div className="d-flex flex-wrap gap-2 mt-2">
-                                    <Button
-                                      size="sm"
-                                      variant="success"
-                                      disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
-                                        || ride.acceptedCount >= ride.seats}
-                                      onClick={() => handleResponse(request.id, 'ACCEPTED')}
-                                    >
-                                      Accept
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="outline-danger"
-                                      disabled={responding !== null || cancelling !== null}
-                                      onClick={() => handleResponse(request.id, 'DECLINED')}
-                                    >
-                                      Decline
-                                    </Button>
-                                  </div>
-                                )}
-                              </li>
+                              )}
+                            </li>
                           ))}
                         </ul>
                       )}

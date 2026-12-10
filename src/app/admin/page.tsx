@@ -31,7 +31,7 @@ export default async function AdminPage() {
   const admin = await prisma.user.findUnique({ where: { email }, select: { role: true } });
   if (admin?.role !== 'ADMIN') redirect('/not-authorized');
 
-  const [users, rides, reports, prizes, winners] = await Promise.all([
+  const [users, rides, reports, ratings, prizes, winners] = await Promise.all([
     prisma.user.findMany({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
@@ -68,6 +68,19 @@ export default async function AdminPage() {
         reportedUser: { select: { email: true } },
         createdAt: true,
         rideId: true,
+      },
+    }),
+    // the rater is never selected, so ratings stay anonymous even to admins
+    prisma.rating.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 200,
+      select: {
+        id: true,
+        score: true,
+        comment: true,
+        createdAt: true,
+        ratee: { select: { email: true } },
+        ride: { select: { id: true, origin: true, destination: true } },
       },
     }),
     prisma.semesterPrize.findMany({ orderBy: [{ semester: 'desc' }, { place: 'asc' }] }),
@@ -120,12 +133,27 @@ export default async function AdminPage() {
       ...(report.details ? [{ label: 'Details', value: report.details }] : []),
     ],
   }));
+  const ratingRows: AdminRow[] = ratings.map((rating) => ({
+    id: rating.id,
+    title: rating.ratee.email,
+    subtitle: `${areaName(rating.ride.origin)} → ${areaName(rating.ride.destination)}`,
+    secondary: date.format(rating.createdAt),
+    status: `SCORE_${rating.score}` as AdminRow['status'],
+    details: [
+      { label: 'Rated user', value: rating.ratee.email },
+      { label: 'Score', value: `${rating.score} of 5` },
+      { label: 'Ride ID', value: rating.ride.id },
+      ...(rating.comment ? [{ label: 'Comment', value: rating.comment }] : []),
+      { label: 'Rated on', value: date.format(rating.createdAt) },
+    ],
+  }));
 
   return (
     <AdminClient
       users={userRows}
       rides={rideRows}
       reports={reportRows}
+      ratings={ratingRows}
       prizes={prizes}
       winners={winners}
       semester={currentLeaderboardSemester().id}

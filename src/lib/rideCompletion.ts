@@ -1,0 +1,89 @@
+// Ride completion and points (#134). Plain helpers used by the server actions in feedbackActions.ts
+// and by the admin ride simulator, so a simulated ride goes through exactly the same rules.
+import { Prisma, RequestStatus, RideStatus } from '@prisma/client';
+import { FIRST_RIDE_BONUS, MAX_COUNTED_RIDES_PER_DAY, POINTS_PER_RIDER } from './points';
+import { prisma } from './prisma';
+
+export type Side = 'driver' | 'rider';
+export type ConfirmResult = { bothConfirmed: boolean; pointsAwarded: number; rideCompleted: boolean };
+
+const hawaiiDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: 'Pacific/Honolulu' });
+
+/**
+ * Marks one side of an ACCEPTED seat request as confirmed. When both sides have confirmed, the
+ * driver gets the points once (10 per rider, +5 the first time they drive that rider, at most 2
+ * counted rides per Hawaii day), and the ride becomes COMPLETED once every accepted rider is done.
+ * Runs in one serializable transaction so two people confirming at once can't double-award points.
+ */
+export async function confirmSide(requestId: number, side: Side): Promise<ConfirmResult> {
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.rideRequest.update({
+      where: { id: requestId },
+      data: side === 'driver' ? { driverConfirmed: true } : { riderConfirmed: true },
+      include: { ride: { select: { id: true, driverId: true, departureTime: true } } },
+    });
+    if (!request.driverConfirmed || !request.riderConfirmed || request.pointsAwarded) {
+      return { bothConfirmed: request.driverConfirmed && request.riderConfirmed, pointsAwarded: 0, rideCompleted: false };
+    }
+
+    const { ride } = request;
+    // earlier confirmed rides by this driver, for the first-ride bonus and the daily cap
+    const earlier = await tx.rideRequest.findMany({
+      where: { pointsAwarded: true, ride: { driverId: ride.driverId } },
+      select: { riderId: true, rideId: true, ride: { select: { departureTime: true } } },
+    });
+    const firstTime = !earlier.some((other) => other.riderId === request.riderId);
+    const day = hawaiiDay(ride.departureTime);
+    const thisRideCounted = earlier.some((other) => other.rideId === ride.id);
+    const otherRidesThatDay = new Set(
+      earlier.filter((other) => other.rideId !== ride.id && hawaiiDay(other.ride.departureTime) === day).map((other) => other.rideId),
+    ).size;
+    const capped = !thisRideCounted && otherRidesThatDay >= MAX_COUNTED_RIDES_PER_DAY;
+    const points = capped ? 0 : POINTS_PER_RIDER + (firstTime ? FIRST_RIDE_BONUS : 0);
+
+    await tx.rideRequest.update({ where: { id: request.id }, data: { pointsAwarded: true } });
+    if (points > 0) await tx.user.update({ where: { id: ride.driverId }, data: { points: { increment: points } } });
+
+    const unfinished = await tx.rideRequest.count({
+      where: { rideId: ride.id, status: RequestStatus.ACCEPTED, pointsAwarded: false },
+    });
+    if (unfinished === 0) {
+      await tx.ride.update({ where: { id: ride.id }, data: { status: RideStatus.COMPLETED } });
+    }
+    return { bothConfirmed: true, pointsAwarded: points, rideCompleted: unfinished === 0 };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+/** True when these two people shared this ride as driver and rider, and both confirmed it happened. */
+export async function sharedCompletedRide(rideId: number, a: number, b: number): Promise<boolean> {
+  const request = await prisma.rideRequest.findFirst({
+    where: {
+      rideId,
+      status: RequestStatus.ACCEPTED,
+      driverConfirmed: true,
+      riderConfirmed: true,
+      OR: [
+        { riderId: a, ride: { driverId: b } },
+        { riderId: b, ride: { driverId: a } },
+      ],
+    },
+    select: { id: true },
+  });
+  return Boolean(request);
+}
+
+/** True when these two people were on this ride together as driver and accepted rider (any time). */
+export async function sharedRide(rideId: number, a: number, b: number): Promise<boolean> {
+  const request = await prisma.rideRequest.findFirst({
+    where: {
+      rideId,
+      status: RequestStatus.ACCEPTED,
+      OR: [
+        { riderId: a, ride: { driverId: b } },
+        { riderId: b, ride: { driverId: a } },
+      ],
+    },
+    select: { id: true },
+  });
+  return Boolean(request);
+}

@@ -7,7 +7,7 @@ export type Area = { id: string; name: string; lat: number; lng: number; milesTo
 const CAMPUS = { lat: 21.2969, lng: -157.8171 };
 
 // straight-line miles between two points (haversine), rounded to 0.1
-const miles = (a: { lat: number; lng: number }, b: { lat: number; lng: number }): number => {
+export const miles = (a: { lat: number; lng: number }, b: { lat: number; lng: number }): number => {
   const rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);

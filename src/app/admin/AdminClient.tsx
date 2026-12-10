@@ -3,28 +3,32 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import type { ReportStatus, RideStatus, Role } from '@prisma/client';
 import AdminAwards, { type AwardProps } from './AdminAwards';
+import AdminSimulator from './AdminSimulator';
 import { changeReportStatus } from './consoleActions';
 import styles from './admin.module.css';
+
+export type RatingScore = 'SCORE_1' | 'SCORE_2' | 'SCORE_3' | 'SCORE_4' | 'SCORE_5';
 
 export type AdminRow = {
   id: number;
   title: string;
   subtitle: string;
   secondary: string;
-  status: Role | RideStatus | ReportStatus;
+  status: Role | RideStatus | ReportStatus | RatingScore;
   details: { label: string; value: string | number }[];
 };
 
-type Directory = 'Users' | 'Rides' | 'Reports';
+type Directory = 'Users' | 'Rides' | 'Reports' | 'Ratings';
 type View = 'Overview' | Directory | 'Semester prizes';
-type Props = AwardProps & { users: AdminRow[]; rides: AdminRow[]; reports: AdminRow[] };
+type Props = AwardProps & { users: AdminRow[]; rides: AdminRow[]; reports: AdminRow[]; ratings: AdminRow[] };
 
-const views: View[] = ['Overview', 'Users', 'Rides', 'Reports', 'Semester prizes'];
+const views: View[] = ['Overview', 'Users', 'Rides', 'Reports', 'Ratings', 'Semester prizes'];
 const icons: Record<View, string> = {
   Overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   Users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M16 4a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   Rides: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M6 15V9a4 4 0 0 1 4-4h6 M18 9v6a4 4 0 0 1-4 4H8',
   Reports: 'M5 21V4 M5 4h11l-2 4 2 4H5',
+  Ratings: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
   'Semester prizes': 'M8 21h8m-4 0v-5M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4',
 };
 
@@ -32,11 +36,13 @@ const columns = {
   Users: ['Email', 'Joined', 'Role'],
   Rides: ['Route', 'Departure (HST)', 'Status'],
   Reports: ['Reason', 'Filed', 'Status'],
+  Ratings: ['Rated user', 'Rated on', 'Score'],
 };
 const filters: Record<Directory, AdminRow['status'][]> = {
   Users: ['ADMIN', 'USER'],
   Rides: ['OPEN', 'FULL', 'COMPLETED', 'CANCELLED'],
   Reports: ['OPEN', 'RESOLVED', 'DISMISSED'],
+  Ratings: ['SCORE_5', 'SCORE_4', 'SCORE_3', 'SCORE_2', 'SCORE_1'],
 };
 const statusLabels: Record<AdminRow['status'], string> = {
   ADMIN: 'Admin',
@@ -47,6 +53,11 @@ const statusLabels: Record<AdminRow['status'], string> = {
   CANCELLED: 'Cancelled',
   RESOLVED: 'Resolved',
   DISMISSED: 'Dismissed',
+  SCORE_1: '1 ★',
+  SCORE_2: '2 ★',
+  SCORE_3: '3 ★',
+  SCORE_4: '4 ★',
+  SCORE_5: '5 ★',
 };
 
 const phoneQuery = '(max-width: 767px)';
@@ -250,9 +261,9 @@ function DirectoryView({ view, records, initialId }: { view: Directory; records:
               />
             </div>
             <div>
-              <label htmlFor="admin-filter">{view === 'Users' ? 'Role' : 'Status'}</label>
+              <label htmlFor="admin-filter">{{ Users: 'Role', Ratings: 'Score' }[view as string] ?? 'Status'}</label>
               <select id="admin-filter" value={status} onChange={(event) => { setStatus(event.target.value); setActiveId(undefined); }}>
-                <option value="">{view === 'Users' ? 'All roles' : 'All statuses'}</option>
+                <option value="">{{ Users: 'All roles', Ratings: 'All scores' }[view as string] ?? 'All statuses'}</option>
                 {filters[view].map((option) => <option key={option} value={option}>{statusLabels[option]}</option>)}
               </select>
             </div>
@@ -287,13 +298,13 @@ function DirectoryView({ view, records, initialId }: { view: Directory; records:
   );
 }
 
-export default function AdminClient({ users, rides, reports, prizes, winners, semester }: Props) {
+export default function AdminClient({ users, rides, reports, ratings, prizes, winners, semester }: Props) {
   const [view, setView] = useState<View>('Overview');
   const [initialId, setInitialId] = useState<number>();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousView = useRef(view);
   const openReports = reports.filter((report) => report.status === 'OPEN');
-  const records = { Users: users, Rides: rides, Reports: reports };
+  const records = { Users: users, Rides: rides, Reports: reports, Ratings: ratings };
   const metrics: { label: string; value: number; view: View }[] = [
     { label: 'Users', value: users.length, view: 'Users' },
     { label: 'Rides', value: rides.length, view: 'Rides' },
@@ -368,6 +379,7 @@ export default function AdminClient({ users, rides, reports, prizes, winners, se
                     : <p className={styles.empty}>No open reports.</p>}
                 </section>
               </div>
+              <AdminSimulator emails={users.filter((user) => user.status === 'USER').map((user) => user.title)} />
             </>
           )}
           {view === 'Semester prizes' && <AdminAwards prizes={prizes} winners={winners} semester={semester} />}

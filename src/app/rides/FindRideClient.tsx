@@ -1,13 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { type FormEvent, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { type FormEvent, useCallback, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Search } from 'react-bootstrap-icons';
+import { Crosshair, Search } from 'react-bootstrap-icons';
 import RideRow from '@/components/RideRow';
+import type { PinMode } from '@/components/FindRideMap';
 import { AREAS } from '@/lib/areas';
+import { MATCH_RADIUS_MILES, nearestArea, rankRides, type Point } from '@/lib/matching';
 import type { DemoRide } from './demoRides';
+import pinStyles from './pins.module.css';
 import styles from './rides.module.css';
+
+// Leaflet needs the browser, so the map loads on the client only (#188)
+const FindRideMap = dynamic(() => import('@/components/FindRideMap'), {
+  ssr: false,
+  loading: () => <div className={pinStyles.mapLoading}>Loading map…</div>,
+});
 
 const emptyFilters = { from: '', to: '', day: '', seats: '' };
 const seatOptions = [1, 2, 3, 4, 5, 6, 7];
@@ -26,6 +36,55 @@ const FindRideClient = ({
   const [draft, setDraft] = useState(initialFilters);
   const [search, setSearch] = useState(initialFilters);
   const fromInput = useRef<HTMLInputElement>(null);
+
+  // the rider's dropped pins and which one the next map tap sets (#188)
+  const [pickup, setPickup] = useState<Point | null>(null);
+  const [dropoff, setDropoff] = useState<Point | null>(null);
+  const [mode, setMode] = useState<PinMode>('pickup');
+  const [selectedId, setSelectedId] = useState<number>();
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
+
+  const pick = useCallback((which: PinMode, point: Point) => {
+    if (which === 'pickup') {
+      setPickup(point);
+      setMode('dropoff');
+    } else {
+      setDropoff(point);
+    }
+  }, []);
+
+  const selectRide = useCallback((id: number) => {
+    setSelectedId(id);
+    document.getElementById(`ride-row-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError('Your browser can’t share its location. Tap the map instead.');
+      return;
+    }
+    setLocating(true);
+    setLocationError('');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        pick('pickup', { lat: coords.latitude, lng: coords.longitude });
+      },
+      () => {
+        setLocating(false);
+        setLocationError('Couldn’t get your location. Tap the map to set your pickup.');
+      },
+      { enableHighAccuracy: false, timeout: 8000 },
+    );
+  };
+
+  const clearPins = () => {
+    setPickup(null);
+    setDropoff(null);
+    setMode('pickup');
+    setSelectedId(undefined);
+  };
 
   const departureDays = [...new Set(rides.map((ride) => ride.day))];
   const visibleRides = useMemo(
@@ -52,6 +111,12 @@ const FindRideClient = ({
     });
     void transition.ready.catch(() => { /* A newer search may replace this transition. */ });
   };
+
+  const ranked = useMemo(() => rankRides(visibleRides, pickup, dropoff), [visibleRides, pickup, dropoff]);
+  const pinned = Boolean(pickup || dropoff);
+  // "Best match" only when the top ride is actually close to both pins
+  const bestId = pinned && ranked[0]?.match.close && Number.isFinite(ranked[0].match.score) ? ranked[0].ride.id : undefined;
+  const anyClose = ranked.some(({ match }) => match.close);
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -120,6 +185,7 @@ const FindRideClient = ({
               <h2 id="available-rides-title">Available Rides</h2>
               <p className={styles.count} role="status">
                 {visibleRides.length} {visibleRides.length === 1 ? 'ride' : 'rides'}
+                {pinned ? ' · closest to your pins first' : ''}
               </p>
               {hasFilters && visibleRides.length > 0 && (
                 <button className={`${styles.action} ${styles.clearButton}`} type="button" onClick={clearFilters}>
@@ -127,11 +193,21 @@ const FindRideClient = ({
                 </button>
               )}
             </div>
-            {visibleRides.length > 0 ? (
+            {pinned && ranked.length > 0 && !anyClose && (
+              <p className={pinStyles.noneClose} role="status">
+                No rides start and end within {MATCH_RADIUS_MILES} miles of your pins yet. Here are the closest ones.
+              </p>
+            )}
+            {ranked.length > 0 ? (
               <div className={styles.rideList}>
-                {visibleRides.map((ride) => (
+                {ranked.map(({ ride, match }) => (
                   <div key={ride.id} className={styles.ride} style={{ viewTransitionName: `find-ride-${ride.id}` }}>
-                    <RideRow ride={{ ...ride, verified: false }} />
+                    <RideRow
+                      ride={ride}
+                      match={pinned ? match : undefined}
+                      best={ride.id === bestId}
+                      highlighted={ride.id === selectedId}
+                    />
                   </div>
                 ))}
               </div>
@@ -148,13 +224,52 @@ const FindRideClient = ({
             )}
           </section>
 
-          <aside className={styles.map} aria-labelledby="rides-map-title">
-            <h2 id="rides-map-title">UH Mānoa area</h2>
-            <iframe
-              title="Map around University of Hawaiʻi at Mānoa"
-              src="https://www.openstreetmap.org/export/embed.html?bbox=-157.8290%2C21.2850%2C-157.7960%2C21.3130&layer=mapnik&marker=21.2990%2C-157.8170"
-              loading="lazy"
-            />
+          <aside className={pinStyles.mapColumn} aria-label="Ride map">
+            <div className={pinStyles.pinBar} role="group" aria-label="Drop pins on the map">
+              <p className={pinStyles.pinHelp}>
+                {mode === 'pickup' ? 'Tap the map where you want to be picked up.' : 'Now tap where you’re going.'}
+              </p>
+              <div className={pinStyles.modes}>
+                <button
+                  type="button"
+                  className={pinStyles.mode}
+                  data-kind="pickup"
+                  aria-pressed={mode === 'pickup'}
+                  onClick={() => setMode('pickup')}
+                >
+                  <span aria-hidden="true">A</span>
+                  {pickup ? `Pickup near ${nearestArea(pickup).name}` : 'Set pickup'}
+                </button>
+                <button
+                  type="button"
+                  className={pinStyles.mode}
+                  data-kind="dropoff"
+                  aria-pressed={mode === 'dropoff'}
+                  onClick={() => setMode('dropoff')}
+                >
+                  <span aria-hidden="true">B</span>
+                  {dropoff ? `Drop-off near ${nearestArea(dropoff).name}` : 'Set drop-off'}
+                </button>
+              </div>
+              <div className={pinStyles.extras}>
+                <button type="button" onClick={useMyLocation} disabled={locating}>
+                  <Crosshair aria-hidden="true" /> {locating ? 'Finding you…' : 'Use my location'}
+                </button>
+                {pinned && <button type="button" onClick={clearPins}>Clear pins</button>}
+              </div>
+              {locationError && <p className={pinStyles.error} role="alert">{locationError}</p>}
+            </div>
+            <div className={pinStyles.mapCard} data-testid="find-ride-map">
+              <FindRideMap
+                rides={visibleRides}
+                pickup={pickup}
+                dropoff={dropoff}
+                mode={mode}
+                selectedId={selectedId}
+                onPick={pick}
+                onSelectRide={selectRide}
+              />
+            </div>
           </aside>
         </div>
       </div>

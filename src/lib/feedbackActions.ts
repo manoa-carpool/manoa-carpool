@@ -1,0 +1,157 @@
+'use server';
+
+// Server actions for finishing a ride (#134), rating each other (#139), reporting a problem (#140),
+// and the admin-only ride simulator used for demos and tests.
+// Every action reads who you are from the session, never from the caller.
+import { Prisma, RequestStatus, RideStatus, Role } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
+import { getArea } from './areas';
+import { auth } from './auth';
+import { prisma } from './prisma';
+import { REPORT_REASONS } from './reportReasons';
+import { confirmSide, sharedCompletedRide, sharedRide, type ConfirmResult } from './rideCompletion';
+
+const MAX_COMMENT = 500;
+
+async function currentUser() {
+  const session = await auth();
+  const email = session?.user?.email;
+  if (!email) throw new Error('Please sign in again.');
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
+  if (!user) throw new Error('Please sign in again.');
+  return user;
+}
+
+const positiveId = (value: number, what: string) => {
+  if (!Number.isSafeInteger(value) || value < 1) throw new Error(`Invalid ${what}.`);
+  return value;
+};
+
+const refresh = () => {
+  ['/my-rides', '/drive', '/leaderboard', '/admin', '/rides'].forEach((path) => revalidatePath(path));
+};
+
+/**
+ * #134: the driver or the rider says the ride happened. Only for ACCEPTED requests whose ride has
+ * already left. Points go to the driver once both have confirmed (see rideCompletion.ts).
+ */
+export async function confirmRide(requestId: number): Promise<ConfirmResult> {
+  const me = await currentUser();
+  const request = await prisma.rideRequest.findUnique({
+    where: { id: positiveId(requestId, 'request') },
+    select: {
+      status: true,
+      riderId: true,
+      ride: { select: { driverId: true, departureTime: true, status: true } },
+    },
+  });
+  if (!request) throw new Error('That seat request no longer exists.');
+  const side = request.ride.driverId === me.id ? 'driver' : request.riderId === me.id ? 'rider' : null;
+  if (!side) throw new Error('You can only confirm rides you were on.');
+  if (request.status !== RequestStatus.ACCEPTED) throw new Error('Only accepted seats can be confirmed.');
+  if (request.ride.status === RideStatus.CANCELLED) throw new Error('This ride was cancelled.');
+  if (request.ride.departureTime > new Date()) throw new Error('You can confirm the ride after it leaves.');
+
+  const result = await confirmSide(requestId, side);
+  refresh();
+  return result;
+}
+
+/**
+ * #139: rate the other person on a ride you both confirmed. Driver rates rider, rider rates driver.
+ * One rating per person per ride; raters stay anonymous (only averages are shown, after 5 ratings).
+ */
+export async function rateUser(input: { rideId: number; rateeId: number; score: number; comment?: string }): Promise<void> {
+  const me = await currentUser();
+  const rideId = positiveId(input.rideId, 'ride');
+  const rateeId = positiveId(input.rateeId, 'person');
+  if (!Number.isInteger(input.score) || input.score < 1 || input.score > 5) throw new Error('Pick 1 to 5 stars.');
+  const comment = (input.comment ?? '').trim();
+  if (comment.length > MAX_COMMENT) throw new Error(`Keep comments under ${MAX_COMMENT} characters.`);
+  if (rateeId === me.id) throw new Error('You can’t rate yourself.');
+  if (!(await sharedCompletedRide(rideId, me.id, rateeId))) {
+    throw new Error('You can rate someone after you both confirm the ride happened.');
+  }
+
+  try {
+    await prisma.rating.create({ data: { rideId, raterId: me.id, rateeId, score: input.score, comment } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new Error('You already rated this person for this ride.');
+    }
+    throw error;
+  }
+  refresh();
+}
+
+/**
+ * #140: report a problem with someone you shared a ride with. Admins review reports on /admin
+ * (Robert's console resolves or dismisses them). One open report per person, ride, and reporter.
+ */
+export async function reportUser(input: {
+  reportedUserId: number;
+  rideId: number;
+  reason: string;
+  details?: string;
+}): Promise<void> {
+  const me = await currentUser();
+  const reportedUserId = positiveId(input.reportedUserId, 'person');
+  const rideId = positiveId(input.rideId, 'ride');
+  if (!(REPORT_REASONS as readonly string[]).includes(input.reason)) throw new Error('Pick a reason from the list.');
+  const details = (input.details ?? '').trim();
+  if (details.length > MAX_COMMENT) throw new Error(`Keep details under ${MAX_COMMENT} characters.`);
+  if (input.reason === 'Other' && !details) throw new Error('Tell us what happened.');
+  if (reportedUserId === me.id) throw new Error('You can’t report yourself.');
+  if (!(await sharedRide(rideId, me.id, reportedUserId))) throw new Error('You can only report people from your rides.');
+
+  const existing = await prisma.report.findFirst({
+    where: { reporterId: me.id, reportedUserId, rideId, status: 'OPEN' },
+    select: { id: true },
+  });
+  if (existing) throw new Error('You already reported this. An admin will review it.');
+  await prisma.report.create({ data: { reporterId: me.id, reportedUserId, rideId, reason: input.reason, details } });
+  refresh();
+}
+
+/**
+ * Admin-only simulator: creates a ride that left two hours ago with the rider accepted, then
+ * confirms it for both sides through the same confirmSide code a real ride uses. This lets us demo
+ * and test points, ratings, and reports without driving anywhere.
+ */
+export async function simulateCompletedRide(input: {
+  driverEmail: string;
+  riderEmail: string;
+  origin: string;
+  destination: string;
+}): Promise<{ rideId: number } & ConfirmResult> {
+  const me = await currentUser();
+  if (me.role !== Role.ADMIN) throw new Error('Only admins can simulate rides.');
+  if (!getArea(input.origin) || !getArea(input.destination) || input.origin === input.destination) {
+    throw new Error('Pick two different areas.');
+  }
+  if (input.driverEmail === input.riderEmail) throw new Error('Pick two different people.');
+  const [driver, rider] = await Promise.all([
+    prisma.user.findUnique({ where: { email: input.driverEmail }, select: { id: true } }),
+    prisma.user.findUnique({ where: { email: input.riderEmail }, select: { id: true } }),
+  ]);
+  if (!driver || !rider) throw new Error('Both people need accounts.');
+
+  const ride = await prisma.ride.create({
+    data: {
+      driverId: driver.id,
+      origin: input.origin,
+      destination: input.destination,
+      departureTime: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      seats: 1,
+      status: RideStatus.FULL,
+      notes: 'Simulated ride (admin test)',
+      requests: { create: { riderId: rider.id, status: RequestStatus.ACCEPTED } },
+    },
+    select: { id: true, requests: { select: { id: true } } },
+  });
+  const requestId = ride.requests[0].id;
+  await confirmSide(requestId, 'driver');
+  const result = await confirmSide(requestId, 'rider');
+  refresh();
+  return { rideId: ride.id, ...result };
+}

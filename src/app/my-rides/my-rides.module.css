@@ -550,3 +550,115 @@
     margin-bottom: 6px;
   }
 }
+
+/* Past ride feedback: confirm, rate, report (#134, #139, #140) */
+.feedbackList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.feedback {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.feedbackName {
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.feedbackActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.feedbackNote {
+  display: inline-flex;
+  min-height: 1em;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--emerald);
+  font-size: 0.8rem;
+}
+
+.feedbackError {
+  margin: 0;
+  color: #a3302a;
+  font-size: 0.8rem;
+}
+
+.reportLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #8a4b3a;
+  font-size: 0.8rem;
+}
+
+.feedbackForm {
+  display: grid;
+  width: min(100%, 320px);
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e6e1d6;
+  border-radius: 12px;
+  background: #fffdf9;
+  text-align: left;
+}
+
+.feedbackField {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.feedbackField textarea,
+.feedbackField select {
+  padding: 6px 8px;
+  border: 1px solid #d4d9d4;
+  border-radius: 8px;
+  font-weight: 400;
+}
+
+.stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.stars legend {
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.stars button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #c9cfc9;
+  font-size: 1.4rem;
+}
+
+.stars button[data-on='true'] {
+  color: #e0a526;
+}

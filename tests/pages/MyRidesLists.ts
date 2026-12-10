@@ -18,7 +18,8 @@ export class MyRidesLists {
 
   constructor(page: Page) {
     this.page = page;
-    this.profile = page.getByTestId('my-profile');
+    // by role, so the hidden copy Next.js streams in before swapping it into place never matches
+    this.profile = page.getByRole('article', { name: 'Rider Pass' });
     this.upcoming = page.getByRole('region', { name: 'Upcoming rides' });
     this.past = page.getByRole('region', { name: 'Past rides' });
   }
@@ -31,6 +32,12 @@ export class MyRidesLists {
   /** Ride rows in a list whose text contains `text`, for example a route like "Kapolei → UH Mānoa". */
   rows(list: Locator, text: string): Locator {
     return list.getByTestId('my-ride').filter({ hasText: text });
+  }
+
+  upcomingRide(ridePath: string): Locator {
+    return this.upcoming.getByTestId('my-ride').filter({
+      has: this.page.getByRole('link', { name: /^Details for / }).and(this.page.locator(`[href="${ridePath}"]`)),
+    });
   }
 
   /** The Cancel button on a pending seat request in Upcoming rides. */

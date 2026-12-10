@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { prisma } from '@/lib/prisma';
+import { getAverageRatings } from '@/lib/ratings';
 import { getRidesForDriver } from '@/lib/rideActions';
 import DriveClient from './DriveClient';
 
@@ -27,6 +28,8 @@ const DrivePage = async () => {
   if (!user) redirect('/auth/signin');
 
   const rides = await getRidesForDriver(email);
+  const riderIds = rides.flatMap((ride) => ride.requests.map((request) => request.rider.id));
+  const ratings = await getAverageRatings(riderIds);
 
   return (
     <DriveClient
@@ -67,6 +70,7 @@ const DrivePage = async () => {
                   : '',
               ].filter(Boolean).join(' ')
               : request.rider.email,
+            riderRating: ratings.get(request.rider.id),
           })),
         };
       })}
