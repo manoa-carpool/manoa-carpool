@@ -39,6 +39,10 @@ export class DrivePage extends BasePage {
     return this.page.locator('.swal2-title');
   }
 
+  async dismissStatusMessage(): Promise<void> {
+    await this.page.getByRole('button', { name: 'OK', exact: true }).click();
+  }
+
   /** One ride card in "Your Posted Rides", found by its (unique) notes text. */
   postedRide(notes: string): Locator {
     return this.page.locator('.card .card').filter({ hasText: notes });
@@ -46,5 +50,19 @@ export class DrivePage extends BasePage {
 
   requestRatingBadges(rideNotes: string, rider: string): Locator {
     return this.postedRide(rideNotes).getByTestId('seat-request').filter({ hasText: rider }).getByTestId('rating-badge');
+  }
+
+  seatRequest(notes: string, rider: string): Locator {
+    return this.postedRide(notes).getByTestId('seat-request').filter({
+      has: this.page.getByText(rider, { exact: true }),
+    });
+  }
+
+  pendingRequest(notes: string, rider: string): Locator {
+    return this.seatRequest(notes, rider).getByRole('button', { name: 'Accept', exact: true });
+  }
+
+  async accept(notes: string, rider: string): Promise<void> {
+    await this.pendingRequest(notes, rider).click();
   }
 }

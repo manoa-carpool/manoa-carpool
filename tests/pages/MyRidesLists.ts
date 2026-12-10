@@ -33,6 +33,12 @@ export class MyRidesLists {
     return list.getByTestId('my-ride').filter({ hasText: text });
   }
 
+  upcomingRide(ridePath: string): Locator {
+    return this.upcoming.getByTestId('my-ride').filter({
+      has: this.page.getByRole('link', { name: /^Details for / }).and(this.page.locator(`[href="${ridePath}"]`)),
+    });
+  }
+
   /** The Cancel button on a pending seat request in Upcoming rides. */
   cancelButton(route: string): Locator {
     return this.upcoming.getByRole('button', { name: new RegExp(`^Cancel request for ${route}`) });
