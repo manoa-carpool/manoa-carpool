@@ -23,17 +23,15 @@ const LeaderboardPage = async ({ searchParams }: { searchParams: Promise<{ tab?:
   const initialTab = params.tab === 'areas' ? 'areas' : 'drivers';
 
   return (
-    <>
-      <SemesterAwards />
-      <LeaderboardClient
+    <LeaderboardClient
       key={initialTab}
       rows={rows}
       areaRows={areaRows}
       periods={options}
       currentSemester={current.id}
       initialTab={initialTab}
-      />
-    </>
+      awards={<SemesterAwards />}
+    />
   );
 };
 

@@ -1,60 +1,51 @@
 import type { Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
-type AdminTab = 'Users' | 'Reports' | 'Ratings';
+type AdminSection = 'Overview' | 'Users' | 'Rides' | 'Reports' | 'Ratings' | 'Semester prizes';
 
-/** Admin page (`/admin`), admins only. */
+/** Admin console (`/admin`), admins only. */
 export class AdminPage extends BasePage {
   readonly path = '/admin';
 
   heading(): Locator {
-    return this.page.getByRole('heading', { name: 'Users', exact: true });
+    return this.page.getByRole('heading', { level: 1, name: 'Overview', exact: true });
   }
 
   navigationLink(): Locator {
     return this.navbar().getByRole('link', { name: 'Admin', exact: true });
   }
 
-  tablist(): Locator {
-    return this.page.getByRole('tablist');
+  section(name: AdminSection): Locator {
+    return this.page.getByRole('navigation', { name: 'Admin sections' }).getByRole('button', { name, exact: true });
   }
 
-  tab(name: AdminTab): Locator {
-    return this.tablist().getByRole('tab', { name, exact: true });
+  /** Opens a section and waits for its heading. */
+  async open(name: AdminSection): Promise<void> {
+    await this.section(name).click();
+    await this.page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
   }
 
-  panel(name: AdminTab): Locator {
-    return this.page.getByRole('tabpanel', { name, exact: true });
+  table(name: 'Users' | 'Rides' | 'Reports' | 'Ratings'): Locator {
+    return this.page.getByRole('table', { name, exact: true });
   }
 
-  reportsContent(): Locator {
-    const panel = this.panel('Reports');
-    return panel.getByRole('columnheader', { name: 'Reporter', exact: true })
-      .or(panel.getByText('No reports yet.', { exact: true }));
+  /** Narrows the open section with its search box (searches the inspector details too). */
+  async search(text: string): Promise<void> {
+    await this.page.getByRole('searchbox').fill(text);
   }
 
-  ratingsContent(): Locator {
-    const panel = this.panel('Ratings');
-    return panel.getByRole('columnheader', { name: 'Rated user', exact: true })
-      .or(panel.getByText('No ratings yet.', { exact: true }));
+  /** Searches for text and opens the one matching row in the inspector. */
+  async inspect(text: string): Promise<void> {
+    await this.search(text);
+    await this.page.getByRole('main').getByRole('table').getByRole('row').nth(1).getByRole('button').click();
   }
 
-  reportRow(details: string): Locator {
-    const panel = this.panel('Reports');
-    return panel.getByRole('row').filter({ has: this.page.getByRole('cell', { name: details, exact: true }) });
+  inspector(): Locator {
+    return this.page.locator('#admin-inspector');
   }
 
-  reportButton(details: string, action: 'Resolve' | 'Dismiss'): Locator {
-    return this.reportRow(details).getByRole('button', { name: action, exact: true });
-  }
-
-  reportStatus(details: string): Locator {
-    return this.reportRow(details).locator('.badge');
-  }
-
-  ratingRow(comment: string): Locator {
-    const panel = this.panel('Ratings');
-    return panel.getByRole('row').filter({ has: this.page.getByRole('cell', { name: comment, exact: true }) });
+  inspectorButton(action: 'Resolve' | 'Dismiss'): Locator {
+    return this.inspector().getByRole('button', { name: action, exact: true });
   }
 
   documentWidth(): Promise<number> {

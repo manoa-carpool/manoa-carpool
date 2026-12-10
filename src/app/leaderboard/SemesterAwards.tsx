@@ -1,6 +1,7 @@
-import { Col, Container, Row } from 'react-bootstrap';
 import { prisma } from '@/lib/prisma';
 import { currentLeaderboardSemester } from '@/lib/points';
+import { SeasonPrizes } from './LeaderboardDialog';
+import styles from './leaderboard.module.css';
 
 const formatSemester = (id: string) => {
   const [term, year] = id.split('-');
@@ -25,8 +26,7 @@ const formatPlace = (place: number): string => {
 };
 
 /**
- * Prize announcements are separate from rankings.
- * Past winners are saved snapshots, not recalculated rankings.
+ * Displays current prizes and saved snapshots of past winners.
  */
 export default async function SemesterAwards() {
   const semester = currentLeaderboardSemester();
@@ -56,84 +56,45 @@ export default async function SemesterAwards() {
   );
 
   return (
-    <Container className="pt-4">
-      {/* Current semester prizes */}
-      <section
-        aria-labelledby="semester-prizes-heading"
-        className="mb-4"
-      >
-        <h2
-          id="semester-prizes-heading"
-          className="h4 fw-bold"
-        >
-          {semester.label} Prizes
-        </h2>
+    <SeasonPrizes>
+      <h2 id="season-prizes-title">Season Prizes</h2>
 
+      <section className={styles.awardSection} aria-labelledby="semester-prizes-heading">
+        <h3 id="semester-prizes-heading">{semester.label} Prizes</h3>
         {prizes.length === 0 ? (
-          <p className="text-muted">
-            No prizes announced for this semester yet.
-          </p>
+          <p>No prizes announced for this semester yet.</p>
         ) : (
-          <Row className="g-3">
+          <ol className={styles.awardList}>
             {prizes.map((prize) => (
-              <Col md={4} key={prize.id}>
-                <div className="card h-100 shadow-sm">
-                  <div className="card-body">
-                    <h3 className="h5 card-title fw-bold text-success">
-                      {formatPlace(prize.place)} Place
-                    </h3>
-
-                    <p className="card-text">
-                      {prize.description}
-                    </p>
-                  </div>
-                </div>
-              </Col>
+              <li key={prize.id}>
+                <strong className={styles.prizePlace} data-place={prize.place}>{formatPlace(prize.place)}</strong>
+                <span>{prize.description}</span>
+              </li>
             ))}
-          </Row>
+          </ol>
         )}
       </section>
 
-      {/* Past semester winners */}
-      <section
-        aria-labelledby="past-winners-heading"
-        className="mb-4"
-      >
-        <h2
-          id="past-winners-heading"
-          className="h4 fw-bold"
-        >
-          Past winners
-        </h2>
-
+      <section className={styles.awardSection} aria-labelledby="past-winners-heading">
+        <h3 id="past-winners-heading">Past winners</h3>
         {winners.length === 0 ? (
-          <p className="text-muted">
-            No past winners have been recorded yet.
-          </p>
+          <p>No past winners have been recorded yet.</p>
         ) : (
           Object.entries(groups).map(([term, semesterWinners]) => (
-            <div key={term} className="card shadow-sm mb-3">
-              <div className="card-body">
-                <h3 className="h6 fw-bold text-success">
-                  {formatSemester(term)}
-                </h3>
-
-                <ul className="list-unstyled mb-0">
-                  {semesterWinners.map((winner) => (
-                    <li key={winner.id} className="py-1">
-                      <strong>
-                        {formatPlace(winner.place)} Place:
-                      </strong>
-                      {' '}
-                      {winner.name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div key={term} className={styles.winnerGroup}>
+              <h4>{formatSemester(term)}</h4>
+              <ul className={styles.awardList}>
+                {semesterWinners.map((winner) => (
+                  <li key={winner.id}>
+                    <strong className={styles.prizePlace}>{formatPlace(winner.place)}</strong>
+                    <span>{winner.name}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))
         )}
       </section>
-    </Container>
+    </SeasonPrizes>
   );
 }

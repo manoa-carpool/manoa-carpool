@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Badge, Button, Col, Container, Row } from 'react-bootstrap';
-import { ArrowRight, CarFrontFill, HouseDoor, PersonFill, StarFill } from 'react-bootstrap-icons';
+import { Badge, Button } from 'react-bootstrap';
+import { ArrowRight, CarFrontFill, PersonFill } from 'react-bootstrap-icons';
 import { RequestStatus, RideStatus } from '@prisma/client';
 import { auth } from '@/lib/auth';
 import { loggedInProtectedPage } from '@/lib/page-protection';
@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma';
 import { areaName } from './areaName';
 import CancelRequestButton from './CancelRequestButton';
 import { formatRideDate } from './formatRideDate';
+import RiderPass from './RiderPass';
 import styles from './my-rides.module.css';
 
 type Status = 'Confirmed' | 'Requested' | 'Open' | 'Full' | 'Cancelled' | 'Declined';
@@ -127,44 +128,53 @@ const loadMyRides = async (email: string) => {
       initials,
       name,
       email: user.email,
-      verifiedUh: user.email.toLowerCase().endsWith('@hawaii.edu'),
       homeArea: areaName(user.homeArea),
       car: user.carDescription,
       seats: user.seatsAvailable,
       rating,
       points: user.points,
+      ridesTaken: user.rideRequests.filter((request) => (
+        request.status === RequestStatus.ACCEPTED && request.ride.status === RideStatus.COMPLETED
+      )).length,
+      ridesGiven: user.ridesDriven.filter((ride) => (
+        ride.status === RideStatus.COMPLETED && ride.requests.some((request) => request.status === RequestStatus.ACCEPTED)
+      )).length,
     },
     upcoming,
     past,
   };
 };
 
-/** One ride row: role icon and tag, ride info with the Details link under it, and a status or action on the right. */
+/** A departure-board row with time first, then its route, status and actions. */
 const RideRow = ({ ride, action }: { ride: Ride; action: ReactNode }) => {
   const roleClass = ride.role === 'Driver' ? styles.driver : styles.rider;
   const when = formatRideDate(ride.start);
+  const [day, time] = when.split(' · ');
+
   return (
     <div className={styles.rideRow} data-testid="my-ride">
+      <time className={styles.departure} dateTime={ride.start.toISOString()}>
+        <strong className={styles.clock}>{time}</strong>
+        <span className={styles.day}>{day}</span>
+      </time>
       <div className={styles.rideBody}>
-        <div className={`${styles.roleIcon} ${roleClass}`} aria-hidden="true">
-          {ride.role === 'Driver' ? <CarFrontFill size={22} /> : <PersonFill size={22} />}
+        <strong className={styles.route}>{ride.route}</strong>
+        <div className={styles.rideMeta}>
+          <span className={`${styles.roleTag} ${roleClass}`}>
+            {ride.role === 'Driver' ? <CarFrontFill aria-hidden="true" /> : <PersonFill aria-hidden="true" />}
+            {ride.role}
+          </span>
+          <span className={styles.detail}>{ride.detail}</span>
         </div>
-        <div className={styles.rideText}>
-          <div className={styles.title}>
-            <span className={`${styles.roleTag} ${roleClass}`}>{ride.role}</span>
-            <strong>{when}</strong> <span className={styles.route}>{ride.route}</span>
-          </div>
-          <div className={styles.detail}>{ride.detail}</div>
-          <Link
-            href={`/rides/${ride.rideId}`}
-            className={styles.detailsLink}
-            aria-label={`Details for ${ride.route}, ${when}`}
-          >
-            Details <ArrowRight aria-hidden="true" />
-          </Link>
-        </div>
+        <Link
+          href={`/rides/${ride.rideId}`}
+          className={styles.detailsLink}
+          aria-label={`Details for ${ride.route}, ${when}`}
+        >
+          Details <ArrowRight aria-hidden="true" />
+        </Link>
       </div>
-      <div className={styles.actions}>{action}</div>
+      {action && <div className={styles.actions}>{action}</div>}
     </div>
   );
 };
@@ -178,9 +188,9 @@ const MyRidesPage = async () => {
   if (!data) {
     return (
       <main className={styles.page}>
-        <Container id="my-rides-page">
+        <div id="my-rides-page" className={styles.container}>
           <div className={styles.card}>We couldn&apos;t find your account. Try signing out and back in.</div>
-        </Container>
+        </div>
       </main>
     );
   }
@@ -189,39 +199,20 @@ const MyRidesPage = async () => {
 
   return (
     <main className={styles.page}>
-      <Container id="my-rides-page">
-        <Row className="g-3">
-          <Col md={4}>
-            <div className={`${styles.card} text-center`} data-testid="my-profile">
-              <div className={styles.avatar} aria-hidden="true">{profile.initials}</div>
-              <h2 className="h4 mb-1">{profile.name}</h2>
-              <p className={`${styles.detail} mb-3`}>
-                {profile.email}
-                {profile.verifiedUh && ' · Verified UH'}
-              </p>
-              <hr />
-              <p className="mb-2"><HouseDoor aria-hidden="true" /> Home area: {profile.homeArea}</p>
-              {profile.car && (
-                <p className="mb-2">
-                  <CarFrontFill aria-hidden="true" /> {profile.car} · {plural(profile.seats, 'seat')}
-                </p>
-              )}
-              <p className="mb-2">
-                <StarFill className="text-warning" aria-hidden="true" />
-                {' '}
-                {profile.rating ? `${profile.rating} rating` : 'No ratings yet'}
-              </p>
-              <Badge bg="none" className={styles.points}>{profile.points} points</Badge>
-              <Button variant="outline-secondary" className="w-100 mt-3">Edit profile</Button>
-            </div>
-          </Col>
-          <Col md={8}>
-            <section className={`${styles.card} mb-3`} aria-labelledby="upcoming-heading">
-              <h2 id="upcoming-heading" className="h4 mb-3">Upcoming rides</h2>
+      <div id="my-rides-page" className={styles.container}>
+        <div className={styles.layout}>
+          <RiderPass profile={profile} />
+          <div className={styles.board}>
+            <section className={styles.card} aria-labelledby="upcoming-heading">
+              <h2 id="upcoming-heading" className={styles.boardTitle}>Upcoming rides</h2>
               {upcoming.length === 0 && (
-                <p className={styles.empty}>
-                  No upcoming rides. <Link href="/rides">Find a ride</Link> or <Link href="/drive">offer one</Link>.
-                </p>
+                <div className={styles.empty}>
+                  <p>No upcoming rides.</p>
+                  <div className={styles.emptyActions}>
+                    <Link href="/rides">Find a ride</Link>
+                    <Link href="/drive">Offer a ride</Link>
+                  </div>
+                </div>
               )}
               {upcoming.map((ride) => (
                 <RideRow
@@ -229,7 +220,7 @@ const MyRidesPage = async () => {
                   ride={ride}
                   action={(
                     <>
-                      <Badge bg="none" pill={false} className={`${styles.statusBadge} ${statusClass[ride.status]}`}>
+                      <Badge bg="none" className={`${styles.statusBadge} ${statusClass[ride.status]}`}>
                         {ride.status}
                       </Badge>
                       {ride.cancellableRequestId !== undefined && (
@@ -244,8 +235,15 @@ const MyRidesPage = async () => {
               ))}
             </section>
             <section className={styles.card} aria-labelledby="past-heading">
-              <h2 id="past-heading" className="h4 mb-3">Past rides</h2>
-              {past.length === 0 && <p className={styles.empty}>No past rides yet.</p>}
+              <h2 id="past-heading" className={styles.boardTitle}>Past rides</h2>
+              {past.length === 0 && (
+                <div className={styles.empty}>
+                  <p>No past rides yet.</p>
+                  <div className={styles.emptyActions}>
+                    <Link href="/rides">Browse rides</Link>
+                  </div>
+                </div>
+              )}
               {past.map((ride) => (
                 <RideRow
                   key={ride.key}
@@ -256,9 +254,9 @@ const MyRidesPage = async () => {
                 />
               ))}
             </section>
-          </Col>
-        </Row>
-      </Container>
+          </div>
+        </div>
+      </div>
     </main>
   );
 };

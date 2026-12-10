@@ -19,16 +19,11 @@ test('an admin can open the admin page', async ({ getUserPage }) => {
   await admin.isDisplayed();
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(admin.tab('Users')).toHaveAttribute('aria-selected', 'true');
-  await expect(admin.panel('Users')).toBeVisible();
-
-  await admin.tab('Reports').click();
-  await expect(admin.reportsContent()).toBeVisible();
-  expect(await admin.documentWidth()).toBeLessThanOrEqual(375);
-
-  await admin.tab('Ratings').click();
-  await expect(admin.ratingsContent()).toBeVisible();
-  expect(await admin.documentWidth()).toBeLessThanOrEqual(375);
+  for (const section of ['Users', 'Reports', 'Ratings'] as const) {
+    await admin.open(section);
+    await expect(admin.table(section).or(page.getByText(`No ${section.toLowerCase()} yet.`))).toBeVisible();
+    expect(await admin.documentWidth()).toBeLessThanOrEqual(375);
+  }
 });
 
 for (const { action, status, badge } of [
@@ -50,12 +45,13 @@ for (const { action, status, badge } of [
     try {
       const admin = new AdminPage(await getUserPage(adminEmail, 'changeme'));
       await admin.goto();
-      await admin.tab('Reports').click();
-      await expect(admin.reportStatus(details)).toHaveText('Open');
-      await admin.reportButton(details, action).click();
-      await expect(admin.reportStatus(details)).toHaveText(badge);
-      await expect(admin.reportButton(details, 'Resolve')).toHaveCount(0);
-      await expect(admin.reportButton(details, 'Dismiss')).toHaveCount(0);
+      await admin.open('Reports');
+      await admin.inspect(details);
+      await expect(admin.inspector()).toContainText('Open');
+      await admin.inspectorButton(action).click();
+      await expect(admin.inspector()).toContainText(badge);
+      await expect(admin.inspectorButton('Resolve')).toHaveCount(0);
+      await expect(admin.inspectorButton('Dismiss')).toHaveCount(0);
 
       const saved = await prisma.report.findUniqueOrThrow({ where: { id: report.id } });
       expect(saved.status).toBe(status);
@@ -98,9 +94,11 @@ test('the Ratings panel shows the rated user and keeps the rater anonymous', asy
   try {
     const admin = new AdminPage(await getUserPage(adminEmail, 'changeme'));
     await admin.goto();
-    await admin.tab('Ratings').click();
-    await expect(admin.ratingRow(comment)).toContainText(rateeEmail);
-    await expect(admin.panel('Ratings')).not.toContainText(raterEmail);
+    await admin.open('Ratings');
+    await admin.inspect(comment);
+    await expect(admin.inspector()).toContainText(rateeEmail);
+    await expect(admin.inspector()).toContainText(comment);
+    await expect(admin.inspector()).not.toContainText(raterEmail);
   } finally {
     // Deleting this fixture ride also removes its request and rating.
     await prisma.ride.delete({ where: { id: ride.id } });
