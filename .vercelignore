@@ -1,0 +1,7 @@
+# Never upload local env files with `vercel deploy` (#196): a local AUTH_URL=http://localhost:3000
+# once made the live site send people to localhost after signing in. Vercel's own env vars are used instead.
+.env
+.env.*
+tests/playwright-auth-sessions
+node_modules
+.next
