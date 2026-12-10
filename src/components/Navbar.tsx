@@ -92,6 +92,7 @@ const NavBar: React.FC = () => {
             <Link
               key={link.name}
               className={pathName === link.href ? 'active' : ''}
+              aria-current={pathName === link.href ? 'page' : undefined}
               href={link.href}
               onClick={closeMenu}
             >
