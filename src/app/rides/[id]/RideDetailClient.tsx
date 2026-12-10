@@ -44,6 +44,8 @@ export type RideDetail = {
   driverAvatar: string | null;
   driverRating?: RatingSummary;
   car: string;
+  carSeats: number | null;
+  driverHomeArea: string;
   from: string;
   to: string;
   pickup: [number, number];
@@ -268,6 +270,13 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 {/* Vehicle */}
                 <p className="mb-2">
                   <strong>Car:</strong> {ride.car}
+                </p>
+
+                <p className="mb-2">
+                  <strong>Passenger seats:</strong> {ride.carSeats ?? 'Not listed'}
+                </p>
+                <p className="mb-2">
+                  <strong>Home area:</strong> {ride.driverHomeArea}
                 </p>
 
                 <Badge bg="success" className="mb-4">
