@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CheckCircleFill, ChevronDown } from 'react-bootstrap-icons';
 import type { DemoRide } from '@/app/rides/demoRides';
 import type { RideMatch } from '@/lib/matching';
+import Avatar from './Avatar';
 import RatingBadge from './RatingBadge';
 import styles from './RideRow.module.css';
 
@@ -53,6 +54,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false }: RowProps) =
           </span>
         </div>
         <span className={styles.driver}>
+          <Avatar name={ride.driver} avatar={ride.driverAvatar} />
           Driver {ride.driver}
           {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
           <RatingBadge rating={ride.driverRating} className="ms-2" />

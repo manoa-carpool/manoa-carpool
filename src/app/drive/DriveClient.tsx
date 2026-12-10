@@ -8,6 +8,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
+import Avatar from '@/components/Avatar';
 import ProfileLink from '@/components/ProfileCard';
 import RatingBadge from '@/components/RatingBadge';
 import { AREAS } from '@/lib/areas';
@@ -26,7 +27,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
-  requests: { id: number; riderId: number; status: string; riderName: string; riderRating?: RatingSummary }[];
+  requests: { id: number; riderId: number; status: string; riderName: string; riderAvatar: string | null; riderRating?: RatingSummary }[];
 };
 
 type DriveClientProps = {
@@ -338,6 +339,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                               <div className="d-flex justify-content-between align-items-center gap-2">
                                 <span>
                                   <ProfileLink userId={request.riderId} label={request.riderName}>
+                                    <Avatar name={request.riderName} avatar={request.riderAvatar} className="me-2" />
                                     <strong>{request.riderName}</strong>
                                   </ProfileLink>
                                   <RatingBadge rating={request.riderRating} className="ms-2" />

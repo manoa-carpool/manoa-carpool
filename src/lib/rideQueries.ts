@@ -33,7 +33,7 @@ export async function getOpenRides(): Promise<DemoRide[]> {
     where: { status: RideStatus.OPEN, departureTime: { gt: new Date() } },
     orderBy: { departureTime: 'asc' },
     include: {
-      driver: { select: { firstName: true, lastName: true, carDescription: true } },
+      driver: { select: { firstName: true, lastName: true, carDescription: true, avatar: true } },
       requests: { where: { status: RequestStatus.ACCEPTED }, select: { id: true } },
     },
   });
@@ -42,6 +42,7 @@ export async function getOpenRides(): Promise<DemoRide[]> {
     .map((ride) => ({
       id: ride.id,
       driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+      driverAvatar: ride.driver.avatar,
       driverRating: driverRatings.get(ride.driverId),
       from: areaLabel(ride.origin),
       to: areaLabel(ride.destination),

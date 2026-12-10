@@ -96,6 +96,7 @@ export type LeaderboardStats = {
 export type LeaderboardEntry = {
   id: number;
   name: string;
+  avatar: string | null;
   homeArea: string | null;
   stats: Record<PeriodId, LeaderboardStats>;
 };
@@ -121,6 +122,7 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
       id: true,
       firstName: true,
       lastName: true,
+      avatar: true,
       email: true,
       points: true,
       homeArea: true,
@@ -176,7 +178,7 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
     const name = user.firstName
       ? `${user.firstName}${user.lastName ? ` ${user.lastName[0]}.` : ''}`
       : user.email.split('@')[0];
-    return { id: user.id, name, homeArea: user.homeArea, stats };
+    return { id: user.id, name, avatar: user.avatar, homeArea: user.homeArea, stats };
   });
 }
 

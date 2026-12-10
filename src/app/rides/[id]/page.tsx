@@ -23,7 +23,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
   const ride = await prisma.ride.findUnique({
     where: { id },
     include: {
-      driver: { select: { email: true, firstName: true, lastName: true, carDescription: true } },
+      driver: { select: { email: true, firstName: true, lastName: true, carDescription: true, avatar: true } },
       requests: { select: { status: true, rider: { select: { email: true } } } },
     },
   });
@@ -37,7 +37,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
     orderBy: { id: 'asc' },
     select: {
       id: true,
-      rider: { select: { firstName: true, lastName: true, homeArea: true } },
+      rider: { select: { firstName: true, lastName: true, homeArea: true, avatar: true } },
     },
   }) : [];
 
@@ -46,6 +46,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
       ride={{
         id: ride.id,
         driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+        driverAvatar: ride.driver.avatar,
         driverRating,
         car: ride.driver.carDescription || 'Not listed',
         from: areaLabel(ride.origin),
@@ -60,6 +61,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
           id: requestId,
           name: [rider.firstName.trim(), rider.lastName.trim() ? `${rider.lastName.trim().charAt(0)}.` : '']
             .filter(Boolean).join(' ') || 'Name not listed',
+          avatar: rider.avatar,
           homeArea: rider.homeArea && getArea(rider.homeArea) ? areaLabel(rider.homeArea) : 'Not listed',
         })),
       }}

@@ -4,6 +4,7 @@ import type { RatingSummary } from '@/lib/ratings';
 
 export type DemoRide = {
   driver: string;
+  driverAvatar?: string | null;
   driverRating?: RatingSummary;
   from: string;
   to: string;
