@@ -565,3 +565,26 @@ input:focus-visible {
     font-size: 16px;
   }
 }
+
+/* Post a Ride class-time presets (#143): one quiet row, shown only for trips to or from campus. */
+.drive-presets { margin-bottom: 10px; padding: 12px; border: 1px solid var(--line, #e6e1d6); border-radius: 12px; background: #fbf9f4; }
+.drive-presets-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: .85rem; font-weight: 600; color: var(--pine, #103c30); }
+.drive-days { display: inline-flex; padding: 2px; border-radius: 999px; background: #ece7db; }
+.drive-days button, .drive-preset-chips button { min-height: 36px; border: 0; font-weight: 600; font-size: .85rem; }
+.drive-days button { padding: 0 12px; border-radius: 999px; background: transparent; color: var(--pine, #103c30); }
+.drive-days button[aria-pressed='true'] { background: var(--pine, #103c30); color: #fff; }
+.drive-preset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.drive-preset-chips button { padding: 0 14px; border: 1px solid #cfd8d2; border-radius: 999px; background: #fff; color: var(--pine, #103c30); }
+.drive-preset-chips button[aria-pressed='true'] { border-color: var(--pine, #103c30); background: var(--pine, #103c30); color: #fff; }
+@media (max-width: 575px) { .drive-days button, .drive-preset-chips button { min-height: 44px; } }
+
+/* Drive: one compact driver strip instead of separate profile and stats cards (#143). */
+.driver-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding: 16px 20px; border: 1px solid #e6e1d6; border-radius: 16px; background: #fffdf9; }
+.driver-strip-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.driver-strip-avatar { display: grid; flex: 0 0 auto; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: #103c30; color: #fff; font-weight: 700; }
+.driver-strip h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.driver-strip p { margin: 0; color: #5f6b65; font-size: .9rem; overflow-wrap: anywhere; }
+.driver-strip-stats { display: flex; gap: 24px; margin: 0; }
+.driver-strip-stats div { text-align: center; }
+.driver-strip-stats dt { color: #5f6b65; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.driver-strip-stats dd { margin: 0; color: #103c30; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
