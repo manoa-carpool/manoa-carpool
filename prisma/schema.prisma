@@ -50,12 +50,13 @@ model User {
   points         Int      @default(0)
   createdAt      DateTime @default(now())
 
-  ridesDriven     Ride[]        @relation("DriverRides")
-  rideRequests    RideRequest[] @relation("RiderRequests")
-  ratingsGiven    Rating[]      @relation("RatingsGiven")
-  ratingsReceived Rating[]      @relation("RatingsReceived")
-  reportsMade     Report[]      @relation("ReportsMade")
-  reportsAgainst  Report[]      @relation("ReportsAgainst")
+  ridesDriven     Ride[]         @relation("DriverRides")
+  rideRequests    RideRequest[]  @relation("RiderRequests")
+  ratingsGiven    Rating[]       @relation("RatingsGiven")
+  ratingsReceived Rating[]       @relation("RatingsReceived")
+  reportsMade     Report[]       @relation("ReportsMade")
+  reportsAgainst  Report[]       @relation("ReportsAgainst")
+  liveLocations   LiveLocation[]
 }
 
 // seats left is never stored: seats minus this ride's ACCEPTED requests
@@ -71,9 +72,10 @@ model Ride {
   status        RideStatus @default(OPEN)
   createdAt     DateTime   @default(now())
 
-  requests RideRequest[]
-  ratings  Rating[]
-  reports  Report[]
+  requests      RideRequest[]
+  ratings       Rating[]
+  reports       Report[]
+  liveLocations LiveLocation[]
 
   @@index([status, departureTime])
   @@index([driverId])
@@ -144,4 +146,20 @@ model SemesterWinner {
   name     String
 
   @@unique([semester, place])
+}
+
+// Live location sharing during a ride (#189): one row per person per ride, overwritten every few seconds.
+// Only the driver and accepted riders on that ride can read it; a row is deleted when sharing stops.
+model LiveLocation {
+  id        Int      @id @default(autoincrement())
+  rideId    Int
+  ride      Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lat       Float
+  lng       Float
+  accuracy  Float?
+  updatedAt DateTime @updatedAt
+
+  @@unique([rideId, userId])
 }

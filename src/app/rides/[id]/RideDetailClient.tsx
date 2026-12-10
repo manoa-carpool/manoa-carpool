@@ -17,6 +17,8 @@ import RatingBadge from '@/components/RatingBadge';
 import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
 
+import LiveRidePanel from '@/components/LiveRidePanel';
+
 const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ssr: false,
   loading: () => (
@@ -119,6 +121,9 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
             {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} available
           </Badge>
         </div>
+
+        {/* Live ride (#189): only the driver and accepted riders see it */}
+        {(viewer.isDriver || status === 'ACCEPTED') && <LiveRidePanel rideId={ride.id} center={ride.pickup} />}
 
         {/* Full-width route map at the top */}
         <Card className="border-0 shadow-sm overflow-hidden mb-4">
