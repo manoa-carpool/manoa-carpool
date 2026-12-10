@@ -27,9 +27,7 @@ const NavBar: React.FC = () => {
 
   const currentUser = session?.user?.email;
   const role = session?.user?.role;
-  const profileLink = session
-    ? '/auth/change-password'
-    : '/auth/signin';
+  const profileLink = session ? '/profile' : '/auth/signin';
 
   const closeMenu = () => setMenuOpen(false);
 
