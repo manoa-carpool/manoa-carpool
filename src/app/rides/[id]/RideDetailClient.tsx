@@ -48,6 +48,7 @@ export type RideDetail = {
   to: string;
   pickup: [number, number];
   destination: [number, number];
+  status: string;
   departure: string;
   day: string;
   seats: number;
@@ -130,7 +131,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         {/* Live ride (#189): only the driver and accepted riders see it */}
         {/* Meet up (#194, #158): pickup spot, pickup code, and ride chat for the same people */}
         {(viewer.isDriver || status === 'ACCEPTED') && <RideCoordination rideId={ride.id} />}
-        {(viewer.isDriver || status === 'ACCEPTED') && <LiveRidePanel rideId={ride.id} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
+        {(viewer.isDriver || status === 'ACCEPTED') && ride.status !== 'COMPLETED' && ride.status !== 'CANCELLED' && <LiveRidePanel rideId={ride.id}center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
 
         {/* Full-width route map at the top */}
         <Card className="border-0 shadow-sm overflow-hidden mb-4">

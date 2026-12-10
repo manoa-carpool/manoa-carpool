@@ -51,12 +51,15 @@ async function rideMember(rideId: number) {
   const closesAt = new Date(ride.departureTime.getTime() + AFTER_MS);
   const now = Date.now();
   const open = ride.status !== RideStatus.CANCELLED && now >= opensAt.getTime() && now <= closesAt.getTime();
-  return { me, open, opensAt, closesAt };
+  return { me, open, opensAt, closesAt, status: ride.status };
 }
 
 /** Saves the caller's current spot for this ride (overwrites their last one). */
 async function shareLocationAction(rideId: number, spot: { lat: number; lng: number; accuracy?: number | null }): Promise<void> {
-  const { me, open } = await rideMember(rideId);
+  const { me, open, status } = await rideMember(rideId);
+  if (status === RideStatus.COMPLETED || status === RideStatus.CANCELLED) {
+    throw new Error('This ride is over, so live location is no longer shared.');
+  }
   if (!open) throw new Error('Live location opens 1 hour before the ride and closes 4 hours after.');
   const { lat, lng } = spot;
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
