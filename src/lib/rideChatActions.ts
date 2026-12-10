@@ -9,8 +9,9 @@ import { miles } from './areas';
 import { newPickupCode, notify, notifyChat, personName } from './notify';
 import { prisma } from './prisma';
 import { rideCode } from './rideOverlap';
+import { truncateText } from './textChecks';
+import { ChatMessageSchema } from './validationSchemas';
 
-const MAX_MESSAGE = 500;
 const MAX_SPOT = 200;
 const MAX_CODE_TRIES = 5;
 
@@ -97,13 +98,12 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
 
 async function sendRideMessageAction(rideId: number, text: string): Promise<void> {
   const { ride, me, others } = await member(rideId);
-  const body = String(text ?? '').trim();
-  if (!body) throw new Error('Type a message first.');
-  if (body.length > MAX_MESSAGE) throw new Error(`Keep messages under ${MAX_MESSAGE} characters.`);
+  // the same length, line-break, link and repetition checks as the chat box (#206)
+  const { body } = await ChatMessageSchema.validate({ body: String(text ?? '') }, { stripUnknown: true });
   await prisma.rideMessage.create({ data: { rideId, userId: me.id, body } });
   await notifyChat(others, {
     kind: 'chat',
-    text: `${personName(me)} on ${rideCode(ride.id)}: ${body.length > 80 ? `${body.slice(0, 77)}…` : body}`,
+    text: `${personName(me)} on ${rideCode(ride.id)}: ${truncateText(body, 78)}`,
     href: `/rides/${ride.id}`,
   });
 }
