@@ -88,11 +88,14 @@ export default function TripCard({ rideId, center, stops, rideOver = false }: { 
     const result = unwrap(await finishRide(rideId, await currentSpot()));
     const points = isDriver ? result.pointsAwarded : result.riderPoints;
     const skipped = result.skipped.length ? ` ${result.skipped.join(', ')} wasn’t checked in, so that seat isn’t finished.` : '';
-    setNote(`Finished at ${data?.destinationName}. Location verified ✓${skipped}`);
+    // #226: one tap can finish for the other person too, if their phone shows they're here
+    const also = result.alsoFinished.length ? ` Also finished for ${result.alsoFinished.join(', ')}.` : '';
+    const waiting = result.waitingOn.length
+      ? ` ${result.waitingOn.join(', ')} ${result.waitingOn.length > 1 ? 'aren’t' : 'isn’t'} sharing location at the drop-off, so points arrive when they tap Finish too.`
+      : '';
+    setNote(`Finished at ${data?.destinationName}. Location verified ✓${skipped}${also}${waiting}`);
     if (points > 0) {
       celebrate({ rideId, points, detail: `You finished ${data?.rideCode} at ${data?.destinationName}.` });
-    } else {
-      setNote((text) => `${text} ${isDriver ? 'Points arrive when your rider finishes too.' : 'Points arrive when your driver finishes too.'}`);
     }
     router.refresh();
   });
