@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
-import { ChatDots, GeoAltFill, ShieldCheck } from 'react-bootstrap-icons';
+import { ChatDots, FlagFill, GeoAltFill, ShieldCheck } from 'react-bootstrap-icons';
+import { useRouter } from 'next/navigation';
+import { AREAS } from '@/lib/areas';
+import { changeDropoff, finishRide } from '@/lib/feedbackActions';
 import { unwrap } from '@/lib/actionResult';
 import { currentSpot } from '@/lib/currentSpot';
 import { confirmPickup, getCoordination, sendRideMessage, setPickupSpot, type Coordination } from '@/lib/rideChatActions';
@@ -16,7 +19,10 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { timeZ
  * the exact pickup spot, the rider's pickup code (the driver checks it), and a ride chat.
  */
 export default function RideCoordination({ rideId }: { rideId: number }) {
+  const router = useRouter();
   const [data, setData] = useState<Coordination | null>(null);
+  const [finishNote, setFinishNote] = useState('');
+  const [dropoff, setDropoff] = useState('');
   const [error, setError] = useState('');
   const [spot, setSpot] = useState('');
   const [editingSpot, setEditingSpot] = useState(false);
@@ -69,6 +75,68 @@ export default function RideCoordination({ rideId }: { rideId: number }) {
     <section className="card border-0 shadow-sm mb-4" aria-labelledby="coordination-heading" data-testid="ride-coordination">
       <div className="card-body p-4">
         <h2 id="coordination-heading" className="h4 fw-bold mb-3" style={{ color: green }}>Meet up</h2>
+
+        {/* #210: finish the ride at the drop-off (checked by location), shown once the ride has left */}
+        {data.departed && (!data.over || data.finished) && (
+          <div className="p-3 mb-3 rounded-3" style={{ background: '#eef7f0', border: '1px solid #cfe7d6' }} data-testid="finish-ride">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div>
+                <strong className="d-flex align-items-center gap-2" style={{ color: green }}>
+                  <FlagFill aria-hidden="true" /> Arrived at {data.destinationName}?
+                </strong>
+                <span className="small text-muted">
+                  {isDriver ? 'Finish the ride for all your riders. Your phone checks you’re at the drop-off.' : 'Finish your ride. Your phone checks you’re at the drop-off.'}
+                </span>
+              </div>
+              {data.finished ? (
+                <span className="badge text-bg-success fs-6">Finished ✓ Location verified</span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-success btn-lg"
+                  disabled={pending}
+                  onClick={() => act(async () => {
+                    setFinishNote('Checking your location…');
+                    const result = unwrap(await finishRide(rideId, await currentSpot()));
+                    setFinishNote(result.verified
+                      ? `Finished at ${data.destinationName}. Location verified ✓${result.pointsAwarded ? ` · +${result.pointsAwarded} points` : ''}`
+                      : result.reason);
+                    router.refresh();
+                  })}
+                >
+                  Finish ride
+                </button>
+              )}
+            </div>
+            {finishNote && <p className="small mb-0 mt-2" role="status">{finishNote}</p>}
+          </div>
+        )}
+
+        {/* #210: the driver can change where the ride ends, even mid-ride */}
+        {isDriver && !data.over && (
+          <form
+            className="d-flex flex-wrap align-items-end gap-2 mb-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!dropoff) return;
+              act(async () => { unwrap(await changeDropoff(rideId, dropoff)); setDropoff(''); router.refresh(); });
+            }}
+          >
+            <label className="small fw-semibold" style={{ color: green, flex: '1 1 220px' }}>
+              Drop-off: {data.destinationName}
+              <select className="form-select mt-1" aria-label="New drop-off" value={dropoff} onChange={(event) => setDropoff(event.target.value)}>
+                <option value="">Change drop-off…</option>
+                <optgroup label="Campus spots (exact)">
+                  {AREAS.filter((area) => area.spot && area.id !== data.origin).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                </optgroup>
+                <optgroup label="Neighborhoods">
+                  {AREAS.filter((area) => !area.spot && area.id !== data.origin).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                </optgroup>
+              </select>
+            </label>
+            <button type="submit" className="btn btn-outline-success" disabled={pending || !dropoff || dropoff === data.destinationId}>Change</button>
+          </form>
+        )}
 
         {/* pickup spot */}
         <div className="mb-3" data-testid="pickup-spot">
