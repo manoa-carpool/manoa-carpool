@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { ProfileCardBody } from '@/components/ProfileCard';
 import type { LeaderboardRow } from './LeaderboardClient';
 import { LeaderboardDialog } from './LeaderboardDialog';
 import styles from './leaderboard.module.css';
@@ -229,6 +230,7 @@ export default function DriverRankings({ rows, period, periodLabel }: {
                 </div>
               ))}
             </dl>
+            <ProfileCardBody key={selected.id} userId={selected.id} quiet />
           </>
         )}
       </LeaderboardDialog>

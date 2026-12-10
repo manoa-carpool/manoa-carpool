@@ -1,21 +1,22 @@
 'use client';
 
+import Link from 'next/link';
 import { signOut } from 'next-auth/react'; // v5 compatible
-import { Button, Col } from 'react-bootstrap';
+import AuthShell from '../AuthShell';
+import styles from '../auth.module.css';
 
-/** After the user clicks the "SignOut" link in the NavBar, log them out and display this page. */
+/** Sign Out confirmation, styled like Sign In (#187, #190). The navbar usually asks in a popup instead. */
 const SignOut = () => (
-  <Col id="signout-page" className="text-center py-3">
-    <h2>Do you want to sign out?</h2>
-    <div className="d-flex flex-wrap justify-content-center gap-3">
-      <Button variant="danger" onClick={() => signOut({ callbackUrl: '/', redirect: true })}>
+  <AuthShell>
+    <div id="signout-page">
+      <h1>Do you want to sign out?</h1>
+      <p className={styles.lede}>Your rides and requests stay saved. Sign back in any time with your UH email.</p>
+      <button type="button" className={styles.primary} onClick={() => signOut({ callbackUrl: '/', redirect: true })}>
         Sign Out
-      </Button>
-      <Button variant="secondary" href="/">
-        Cancel
-      </Button>
+      </button>
+      <p className={styles.switch}><Link href="/">Cancel and go home</Link></p>
     </div>
-  </Col>
+  </AuthShell>
 );
 
 export default SignOut;

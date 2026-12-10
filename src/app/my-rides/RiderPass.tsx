@@ -1,7 +1,7 @@
 'use client';
 
 import type { PointerEvent } from 'react';
-import { Button } from 'react-bootstrap';
+import Link from 'next/link';
 import { CarFrontFill, HouseDoor, PersonFill, StarFill } from 'react-bootstrap-icons';
 import styles from './my-rides.module.css';
 
@@ -92,7 +92,7 @@ const RiderPass = ({ profile }: { profile: Profile }) => {
               </dd>
             </div>
           </dl>
-          <Button variant="outline-light" className={styles.editButton}>Edit profile</Button>
+          <Link href="/profile" className={`btn btn-outline-light ${styles.editButton}`}>Edit profile</Link>
         </div>
       </article>
     </div>

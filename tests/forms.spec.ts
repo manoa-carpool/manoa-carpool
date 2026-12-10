@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './auth-utils';
-import { ChangePasswordPage, DrivePage, FindRidePage, SignInPage, SignUpPage } from './pages';
+import { ChangePasswordPage, DrivePage, FindRidePage, ProfilePage, SignInPage, SignUpPage } from './pages';
 
 // M2 (E62) availability tests for submitting forms with valid input.
 
@@ -120,4 +120,24 @@ test('a new user can sign up, change their password, and sign in with it', async
   } finally {
     await context.close();
   }
+});
+
+// #190: a user edits their rider and driver details on Profile, and the changes stick after a reload.
+test('a new user can fill in their profile and see it on their pass', async ({ page }) => {
+  const email = `playwright-${randomUUID()}@hawaii.edu`;
+  const signUpPage = new SignUpPage(page);
+  await signUpPage.goto();
+  await signUpPage.signUp(email, 'profilepass1');
+
+  const profilePage = new ProfilePage(page);
+  await profilePage.goto();
+  await profilePage.isDisplayed();
+  await expect(profilePage.pass()).toContainText('UH verified');
+  await profilePage.saveProfile({ firstName: 'Kalena', lastName: 'Test', homeArea: 'Kaimukī', car: 'Blue Honda Fit', seats: 3 });
+
+  await page.reload();
+  await expect(profilePage.pass()).toContainText('Kalena Test');
+  await expect(profilePage.pass()).toContainText('Home area: Kaimukī');
+  await expect(profilePage.pass()).toContainText('Blue Honda Fit · 3 seats');
+  await expect(profilePage.pass()).toContainText('Driver Pass');
 });

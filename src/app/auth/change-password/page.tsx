@@ -1,47 +1,46 @@
 'use client';
 
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { useSession } from 'next-auth/react'; // v5 compatible
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as Yup from 'yup';
 import swal from 'sweetalert';
-import { Card, Col, Container, Button, Form, Row } from 'react-bootstrap';
 import { changePassword } from '@/lib/dbActions';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import AuthShell from '../AuthShell';
+import PasswordField from '../PasswordField';
+import styles from '../auth.module.css';
 
 type ChangePasswordForm = {
   oldpassword: string;
   password: string;
   confirmPassword: string;
-  // acceptTerms: boolean;
 };
 
-/** The change password page. */
+const validationSchema = Yup.object().shape({
+  oldpassword: Yup.string().required('Enter your current password.'),
+  password: Yup.string()
+    .required('Enter a new password.')
+    .min(6, 'Use at least 6 characters.')
+    .max(40, 'Use 40 characters or fewer.'),
+  confirmPassword: Yup.string()
+    .required('Type the new password again.')
+    .oneOf([Yup.ref('password'), ''], 'The passwords don’t match.'),
+});
+
+/** Change Password, restyled to match Sign In (#187) and reached from the Profile page (#190). */
 const ChangePassword = () => {
   const { data: session, status } = useSession();
   const email = session?.user?.email || '';
-  const validationSchema = Yup.object().shape({
-    oldpassword: Yup.string().required('Password is required'),
-    password: Yup.string()
-      .required('Password is required')
-      .min(6, 'Password must be at least 6 characters')
-      .max(40, 'Password must not exceed 40 characters'),
-    confirmPassword: Yup.string()
-      .required('Confirm Password is required')
-      .oneOf([Yup.ref('password'), ''], 'Confirm Password does not match'),
-  });
-
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
-  } = useForm<ChangePasswordForm>({
-    resolver: yupResolver(validationSchema),
-  });
+    formState: { errors, isSubmitting },
+  } = useForm<ChangePasswordForm>({ resolver: yupResolver(validationSchema) });
 
   const onSubmit = async (data: ChangePasswordForm) => {
-    // console.log(JSON.stringify(data, null, 2));
     await changePassword({ email, ...data });
     await swal('Password Changed', 'Your password has been changed', 'success', { timer: 2000 });
     reset();
@@ -52,63 +51,38 @@ const ChangePassword = () => {
   }
 
   return (
-    <main>
-      <Container>
-        <Row className="justify-content-center">
-          <Col xs={5}>
-            <h1 className="text-center">Change Password</h1>
-            <Card>
-              <Card.Body>
-                <Form onSubmit={handleSubmit(onSubmit)}>
-                  <Form.Group className="form-group">
-                    <Form.Label>Old Passord</Form.Label>
-                    <input
-                      type="password"
-                      {...register('oldpassword')}
-                      className={`form-control ${errors.oldpassword ? 'is-invalid' : ''}`}
-                    />
-                    <div className="invalid-feedback">{errors.oldpassword?.message}</div>
-                  </Form.Group>
-
-                  <Form.Group className="form-group">
-                    <Form.Label>New Password</Form.Label>
-                    <input
-                      type="password"
-                      {...register('password')}
-                      className={`form-control ${errors.password ? 'is-invalid' : ''}`}
-                    />
-                    <div className="invalid-feedback">{errors.password?.message}</div>
-                  </Form.Group>
-                  <Form.Group className="form-group">
-                    <Form.Label>Confirm Password</Form.Label>
-                    <input
-                      type="password"
-                      {...register('confirmPassword')}
-                      className={`form-control ${errors.confirmPassword ? 'is-invalid' : ''}`}
-                    />
-                    <div className="invalid-feedback">{errors.confirmPassword?.message}</div>
-                  </Form.Group>
-                  <Form.Group className="form-group py-3">
-                    <Row>
-                      <Col>
-                        <Button type="submit" className="btn btn-primary">
-                          Change
-                        </Button>
-                      </Col>
-                      <Col>
-                        <Button type="button" onClick={() => reset()} className="btn btn-warning float-right">
-                          Reset
-                        </Button>
-                      </Col>
-                    </Row>
-                  </Form.Group>
-                </Form>
-              </Card.Body>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
-    </main>
+    <AuthShell>
+      <h1>Change Password</h1>
+      <p className={styles.lede}>Signed in as <strong>{email}</strong>.</p>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <PasswordField
+          id="change-old-password"
+          label="Current password"
+          autoComplete="current-password"
+          error={errors.oldpassword?.message}
+          {...register('oldpassword')}
+        />
+        <PasswordField
+          id="change-new-password"
+          label="New password"
+          autoComplete="new-password"
+          hint="At least 6 characters."
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <PasswordField
+          id="change-confirm-password"
+          label="Confirm new password"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
+        />
+        <button type="submit" className={styles.primary} disabled={isSubmitting}>
+          {isSubmitting ? 'Changing…' : 'Change'}
+        </button>
+      </form>
+      <p className={styles.switch}><Link href="/profile">Back to your profile</Link></p>
+    </AuthShell>
   );
 };
 

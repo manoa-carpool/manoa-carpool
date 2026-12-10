@@ -90,6 +90,6 @@ test('the leaderboard highlights the signed-in user in the rankings table', asyn
 
   // Mia is 4th on points, so her row is in the table below the podium
   await expect(
-    customUserPage.getByTestId('leaderboard-you')
+    customUserPage.getByTestId('leaderboard-you').filter({ visible: true })
   ).toContainText('Mia S.', { timeout: 10000 });
 });

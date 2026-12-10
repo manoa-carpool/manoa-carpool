@@ -1,0 +1,26 @@
+/* Public profile card popup (#190): a mini version of the Profile pass. */
+.trigger { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.trigger:hover { text-decoration: underline; text-underline-offset: 3px; }
+.trigger:focus-visible { border-radius: 6px; outline: 3px solid rgb(25 118 83 / .35); outline-offset: 2px; }
+
+.dialog { position: relative; width: min(380px, calc(100vw - 32px)); padding: 0; overflow: visible; border: 0; border-radius: 20px; background: transparent; }
+.dialog[open] { animation: card-in 200ms ease-out; }
+.dialog::backdrop { background: rgb(16 60 48 / .35); backdrop-filter: blur(3px); }
+.close { position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 50%; background: rgb(255 255 255 / .14); color: #fff; font-size: 1.3rem; }
+.close:hover { background: rgb(255 255 255 / .25); }
+
+.card { display: grid; gap: 14px; padding: 22px; border-radius: 20px; color: #faf8f3; background: radial-gradient(120% 90% at 100% 0%, rgb(173 81 22 / .38), transparent 55%), #103c30; box-shadow: 0 30px 60px -20px rgb(16 60 48 / .55); }
+.eyebrow { margin: 0; color: rgb(250 248 243 / .75); font: 650 .72rem var(--font-geist-mono), ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.identity { display: flex; align-items: center; gap: 14px; }
+.avatar { display: grid; flex: 0 0 auto; width: 58px; height: 58px; place-items: center; border-radius: 50%; background: #faf8f3; color: #103c30; font-size: 1.3rem; font-weight: 700; }
+.identity h2 { margin: 0; color: #fff; font-size: 1.3rem; font-weight: 700; }
+.verified { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #9fd9bd; color: #103c30; font-size: .74rem; font-weight: 700; }
+.facts { display: grid; gap: 4px; }
+.facts p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 12px; border-top: 1px dashed rgb(250 248 243 / .25); }
+.stats dt { color: rgb(250 248 243 / .7); font: 600 .62rem var(--font-geist-mono), ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.stats dd { margin: 2px 0 0; color: #fff; font: 650 1.2rem/1.1 var(--font-geist-mono), ui-monospace, monospace; }
+.since { margin: 0; color: rgb(250 248 243 / .6); font-size: .72rem; }
+.loading { margin: 0; padding: 28px; border-radius: 20px; background: #fffdf9; color: #5f675f; text-align: center; }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .dialog[open] { animation: none; } }

@@ -11,6 +11,7 @@ export { MyRidesLists } from './MyRidesLists';
 export { MyRidesPage } from './MyRidesPage';
 export { NotAuthorizedPage } from './NotAuthorizedPage';
 export { NotFoundPage } from './NotFoundPage';
+export { ProfilePage } from './ProfilePage';
 export { RideDetailsPage } from './RideDetailsPage';
 export { SignInPage } from './SignInPage';
 export { SignOutPage } from './SignOutPage';

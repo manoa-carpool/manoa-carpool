@@ -1,7 +1,10 @@
 'use server';
 
 import { hash } from 'bcrypt';
+import { getArea } from './areas';
+import { auth } from './auth';
 import { prisma } from './prisma';
+import { ProfileSchema, type ProfileFormValues } from './validationSchemas';
 
 /**
  * Creates a new user in the database.
@@ -38,3 +41,25 @@ export async function changePassword(credentials: { email: string; password: str
 }
 
 
+
+/**
+ * Saves the signed-in user's own profile (#190): name, home area, car, and seats.
+ * The email comes from the session, so nobody can edit someone else's profile.
+ */
+export async function updateProfile(values: ProfileFormValues) {
+  const session = await auth();
+  const email = session?.user?.email;
+  if (!email) throw new Error('Please sign in again.');
+  const data = await ProfileSchema.validate(values, { stripUnknown: true });
+  if (data.homeArea && !getArea(data.homeArea)) throw new Error('Choose a home area from the list.');
+  await prisma.user.update({
+    where: { email },
+    data: {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      homeArea: data.homeArea || null,
+      carDescription: data.carDescription || null,
+      seatsAvailable: data.seatsAvailable,
+    },
+  });
+}

@@ -1,0 +1,250 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, type PointerEvent } from 'react';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useForm, useWatch } from 'react-hook-form';
+import {
+  BoxArrowRight, CarFrontFill, CheckCircleFill, ChevronRight, HouseDoor, KeyFill, ListUl, PersonFill, StarFill,
+} from 'react-bootstrap-icons';
+import SignOutButton from '@/components/SignOutDialog';
+import { AREAS, getArea } from '@/lib/areas';
+import { updateProfile } from '@/lib/dbActions';
+import type { RatingSummary } from '@/lib/ratings';
+import { ProfileSchema, type ProfileFormValues } from '@/lib/validationSchemas';
+import styles from './profile.module.css';
+
+type Props = {
+  email: string;
+  memberSince: string;
+  points: number;
+  rating: RatingSummary;
+  ridesGiven: number;
+  ridesTaken: number;
+  initial: ProfileFormValues;
+};
+
+type Tab = 'rider' | 'driver';
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+// Same cursor tilt as the My Rides pass; written straight to CSS so pointer moves don't re-render.
+function tiltPass(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  const el = event.currentTarget;
+  const { left, top, width, height } = el.getBoundingClientRect();
+  const x = (event.clientX - left) / width;
+  const y = (event.clientY - top) / height;
+  el.style.setProperty('--tilt-x', `${(0.5 - y) * 8}deg`);
+  el.style.setProperty('--tilt-y', `${(x - 0.5) * 10}deg`);
+  el.dataset.tilt = '';
+}
+
+function resetPass(event: PointerEvent<HTMLDivElement>) {
+  delete event.currentTarget.dataset.tilt;
+}
+
+const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTaken, initial }: Props) => {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('rider');
+  const [status, setStatus] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<ProfileFormValues>({ resolver: yupResolver(ProfileSchema), defaultValues: initial });
+
+  // The pass previews the form as you type.
+  const live = useWatch({ control }) as Partial<ProfileFormValues>;
+  const name = [live.firstName, live.lastName].filter(Boolean).join(' ').trim() || email.split('@')[0];
+  const initials = (live.firstName?.[0] ?? email[0]).toUpperCase() + (live.lastName?.[0] ?? '').toUpperCase();
+  const area = getArea(live.homeArea ?? '')?.name;
+  const seats = Number(live.seatsAvailable) || 0;
+  const isDriver = Boolean(live.carDescription?.trim()) && seats > 0;
+  const verified = /@hawaii\.edu$/i.test(email);
+  const ratingText = rating.average === null ? 'New' : rating.average.toFixed(1);
+  const badges = [
+    { earned: ridesTaken > 0, label: 'Completed a ride as a rider', icon: PersonFill, tone: styles.riderSticker },
+    { earned: ridesGiven > 0, label: 'Completed a ride as a driver', icon: CarFrontFill, tone: styles.driverSticker },
+    { earned: points > 0, label: 'Earned carpool points', icon: StarFill, tone: styles.pointsSticker },
+  ].filter((badge) => badge.earned);
+
+  const save = async (values: ProfileFormValues) => {
+    setStatus(null);
+    try {
+      await updateProfile(values);
+      reset(values);
+      setStatus({ kind: 'saved', text: 'Profile saved.' });
+      router.refresh();
+    } catch (error) {
+      setStatus({ kind: 'error', text: error instanceof Error ? error.message : 'Could not save. Please try again.' });
+    }
+  };
+
+  const fieldError = (message?: string, id?: string) => (
+    message ? <p id={id} className={styles.error}>{message}</p> : null
+  );
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.container}>
+        <header className={styles.header}>
+          <h1>Profile</h1>
+          <p>What other UH students see when you ride or drive together.</p>
+        </header>
+
+        <div className={styles.layout}>
+          <div className={styles.side}>
+            <div className={styles.passShell} onPointerMove={tiltPass} onPointerLeave={resetPass}>
+              <article className={styles.pass} aria-label="Your pass" data-testid="profile-pass">
+                <div className={styles.passTop}>
+                  <span>UH Mānoa · {isDriver ? 'Driver' : 'Rider'} Pass</span>
+                  {badges.length > 0 && (
+                    <ul className={styles.stickers} aria-label="Pass badges">
+                      {badges.map(({ label, icon: Icon, tone }) => (
+                        <li key={label} className={`${styles.sticker} ${tone}`} title={label}>
+                          <Icon aria-hidden="true" />
+                          <span className="visually-hidden">{label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className={styles.identity}>
+                  <span className={styles.avatar} aria-hidden="true">{initials}</span>
+                  <div>
+                    <h2>{name}</h2>
+                    <p>
+                      {email}
+                      {verified && (
+                        <span className={styles.verified}><CheckCircleFill aria-hidden="true" /> UH verified</span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <div className={styles.facts}>
+                  <p><HouseDoor aria-hidden="true" /> {area ? `Home area: ${area}` : 'No home area yet'}</p>
+                  {isDriver && (
+                    <p><CarFrontFill aria-hidden="true" /> {live.carDescription} · {plural(seats, 'seat')}</p>
+                  )}
+                </div>
+                <dl className={styles.stats}>
+                  <div><dt>Points</dt><dd>{points}</dd></div>
+                  <div><dt>Rating</dt><dd>{ratingText}</dd></div>
+                  <div><dt>Given</dt><dd>{ridesGiven}</dd></div>
+                  <div><dt>Taken</dt><dd>{ridesTaken}</dd></div>
+                </dl>
+                <p className={styles.since}>Member since {memberSince}</p>
+              </article>
+            </div>
+
+            <nav className={styles.settings} aria-label="Account settings">
+              <h2>Settings</h2>
+              <Link href="/my-rides"><ListUl aria-hidden="true" /> My rides <ChevronRight aria-hidden="true" /></Link>
+              <Link href="/auth/change-password"><KeyFill aria-hidden="true" /> Change password <ChevronRight aria-hidden="true" /></Link>
+              <SignOutButton><BoxArrowRight aria-hidden="true" /> Sign out <ChevronRight aria-hidden="true" /></SignOutButton>
+            </nav>
+          </div>
+
+          <form className={styles.editor} onSubmit={handleSubmit(save, (invalid) => setTab(invalid.firstName || invalid.lastName ? 'rider' : 'driver'))} noValidate aria-label="Edit profile">
+            <div className={styles.tabs} role="tablist" aria-label="Profile type">
+              {(['rider', 'driver'] as Tab[]).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  id={`tab-${value}`}
+                  aria-selected={tab === value}
+                  aria-controls={`panel-${value}`}
+                  onClick={() => setTab(value)}
+                >
+                  {value === 'rider' ? <PersonFill aria-hidden="true" /> : <CarFrontFill aria-hidden="true" />}
+                  {value === 'rider' ? 'Rider profile' : 'Driver profile'}
+                </button>
+              ))}
+            </div>
+
+            <section id="panel-rider" role="tabpanel" aria-labelledby="tab-rider" hidden={tab !== 'rider'} className={styles.panel}>
+              <div className={styles.row}>
+                <div className={styles.field}>
+                  <label htmlFor="firstName">First name</label>
+                  <input id="firstName" autoComplete="given-name" aria-invalid={!!errors.firstName} {...register('firstName')} />
+                  {fieldError(errors.firstName?.message)}
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="lastName">Last name</label>
+                  <input id="lastName" autoComplete="family-name" aria-invalid={!!errors.lastName} {...register('lastName')} />
+                  {fieldError(errors.lastName?.message)}
+                </div>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="homeArea">Home area</label>
+                <select id="homeArea" {...register('homeArea')}>
+                  <option value="">Choose your area</option>
+                  {AREAS.filter((item) => item.id !== 'manoa-campus').map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+                <p className={styles.hint}>Just the neighborhood. We never ask for your street address.</p>
+              </div>
+            </section>
+
+            <section id="panel-driver" role="tabpanel" aria-labelledby="tab-driver" hidden={tab !== 'driver'} className={styles.panel}>
+              <p className={styles.lede}>
+                Fill these in to offer rides. Riders see your car so they can find you at pickup.
+              </p>
+              <div className={styles.row}>
+                <div className={styles.field}>
+                  <label htmlFor="carDescription">Car</label>
+                  <input
+                    id="carDescription"
+                    placeholder="e.g. Silver Toyota Corolla"
+                    aria-invalid={!!errors.carDescription}
+                    {...register('carDescription')}
+                  />
+                  {fieldError(errors.carDescription?.message)}
+                </div>
+                <div className={`${styles.field} ${styles.narrow}`}>
+                  <label htmlFor="seatsAvailable">Seats to offer</label>
+                  <input
+                    id="seatsAvailable"
+                    type="number"
+                    min={0}
+                    max={7}
+                    inputMode="numeric"
+                    aria-invalid={!!errors.seatsAvailable}
+                    {...register('seatsAvailable', { valueAsNumber: true })}
+                  />
+                  {fieldError(errors.seatsAvailable?.message)}
+                </div>
+              </div>
+              <div className={styles.driverCard} aria-label="Driver card preview">
+                <span className={styles.avatarSmall} aria-hidden="true">{initials}</span>
+                <p>
+                  <b>{name}</b>
+                  <span>{isDriver ? `${live.carDescription} · ${plural(seats, 'seat')}` : 'Add a car and seats to show up as a driver'}</span>
+                </p>
+                <span className={styles.ratingChip}>{ratingText === 'New' ? 'New' : `★ ${ratingText}`}</span>
+              </div>
+              <Link className={styles.textLink} href="/drive">Go to Offer a Ride <ChevronRight aria-hidden="true" /></Link>
+            </section>
+
+            <div className={styles.saveBar}>
+              <p role="status" className={status?.kind === 'error' ? styles.statusError : styles.status}>
+                {status?.text ?? (isDirty ? 'Unsaved changes' : '')}
+              </p>
+              <button type="submit" className={styles.save} disabled={isSubmitting}>
+                {isSubmitting ? 'Saving…' : 'Save profile'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  );
+};
+
+export default ProfileClient;
