@@ -25,12 +25,18 @@ export type Coordination = {
   destinationName: string;
   origin: string;
   finished: boolean;
+  /** #216 trip mode */
+  tripStarted: boolean;
+  rideCode: string;
+  driverName: string;
+  driverCar: string;
+  dropoff: { lat: number; lng: number; radiusMiles: number } | null;
   pickupSpot: string;
   /** The rider's own pickup code, to show the driver. */
   myCode: string | null;
   pickedUp: boolean;
   /** Driver only: the accepted riders and whether each was picked up. */
-  riders: { requestId: number; name: string; pickedUp: boolean; triesLeft: number; pickupMiles: number | null }[];
+  riders: { requestId: number; name: string; pickedUp: boolean; finished: boolean; triesLeft: number; pickupMiles: number | null }[];
   messages: ChatMessage[];
 };
 
@@ -44,10 +50,11 @@ async function member(rideId: number) {
       id: true,
       pickupSpot: true,
       departureTime: true,
+      startedAt: true,
       status: true,
       origin: true,
       destination: true,
-      driver: { select: { id: true, email: true, firstName: true, lastName: true } },
+      driver: { select: { id: true, email: true, firstName: true, lastName: true, carDescription: true, activeCar: { select: { description: true } } } },
       requests: {
         where: { status: RequestStatus.ACCEPTED },
         orderBy: { id: 'asc' },
@@ -97,6 +104,14 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
     over: ride.status === 'CANCELLED' || ride.status === 'COMPLETED',
     destinationId: ride.destination,
     destinationName: getArea(ride.destination)?.name ?? ride.destination,
+    tripStarted: Boolean(ride.startedAt) || ride.requests.some((request) => request.pickedUpAt),
+    rideCode: rideCode(ride.id),
+    driverName: personName(ride.driver),
+    driverCar: ride.driver.activeCar?.description || ride.driver.carDescription || '',
+    dropoff: (() => {
+      const area = getArea(ride.destination);
+      return area ? { lat: area.lat, lng: area.lng, radiusMiles: area.radiusMiles ?? 3 } : null;
+    })(),
     origin: ride.origin,
     finished,
     pickupSpot: ride.pickupSpot,
@@ -106,6 +121,7 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
       requestId: request.id,
       name: personName(request.rider),
       pickedUp: Boolean(request.pickedUpAt),
+      finished: Boolean(request.driverConfirmed && request.driverLocVerified),
       triesLeft: Math.max(0, MAX_CODE_TRIES - request.pickupAttempts),
       pickupMiles: request.pickupMiles,
     })) : [],
@@ -198,4 +214,20 @@ export async function setPickupSpot(...args: Parameters<typeof setPickupSpotActi
 }
 export async function confirmPickup(...args: Parameters<typeof confirmPickupAction>) {
   return toResult(() => confirmPickupAction(...args));
+}
+
+/** #216: the driver taps Start trip: riders are told, and the trip card switches to "On the way". */
+async function startTripAction(rideId: number): Promise<void> {
+  const { ride, isDriver, others } = await member(rideId);
+  if (!isDriver) throw new Error('Only the driver can start the trip.');
+  if (ride.status === 'CANCELLED' || ride.status === 'COMPLETED') throw new Error('This ride is already over.');
+  if (ride.departureTime.getTime() - Date.now() > 60 * 60 * 1000) throw new Error('You can start the trip up to 1 hour before it leaves.');
+  const updated = await prisma.ride.updateMany({ where: { id: rideId, startedAt: null }, data: { startedAt: new Date() } });
+  if (updated.count) {
+    await notify(others, { kind: 'trip-started', text: `${personName(ride.driver)} started ${rideCode(ride.id)}. Open the ride and tap “I’m ready” to share your location.`, href: `/rides/${ride.id}` });
+  }
+}
+
+export async function startTrip(...args: Parameters<typeof startTripAction>) {
+  return toResult(() => startTripAction(...args));
 }

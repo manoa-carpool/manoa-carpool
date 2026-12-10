@@ -653,3 +653,60 @@ input:focus-visible {
     max-height: 70vh !important;
   }
 }
+
+/* #219: pop-up for new notifications while the app is open */
+.site-alert-toast {
+  position: fixed;
+  top: 76px;
+  right: 12px;
+  left: 12px;
+  z-index: 2500;
+  display: flex;
+  max-width: 460px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 0 auto;
+  border-radius: 14px;
+  background: #103c30;
+  box-shadow: 0 18px 36px -14px rgb(0 0 0 / 55%);
+  color: #fff;
+  font-size: 0.92rem;
+  animation: site-toast-in 0.2s ease-out;
+}
+
+@keyframes site-toast-in {
+  from { transform: translateY(-10px); opacity: 0; }
+}
+
+/* #216: ride info folds under the Trip card for people on the ride */
+.ride-info-open > summary {
+  display: none;
+}
+
+.ride-info-fold > summary {
+  padding: 14px 18px;
+  margin-bottom: 1rem;
+  border: 1px solid #e1e8e3;
+  border-radius: 14px;
+  background: #fffdf9;
+  color: #103c30;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* #216: rows inside the Ride info section must not stick out past a phone screen */
+@media (max-width: 767.98px) {
+  .ride-info-fold,
+  .ride-info-open {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ride-info-fold .row,
+  .ride-info-open .row {
+    --bs-gutter-x: 0;
+    margin-inline: 0;
+  }
+}
