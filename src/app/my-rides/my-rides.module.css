@@ -1,227 +1,552 @@
 .page {
-  background: #f4f6f1;
+  --pine: #103c30;
+  --emerald: #197653;
+  --accent: #ad5116;
+  --berry: #b53a4e;
+  --ink: #1d2420;
+  --muted: #5f675f;
+  --line: #e6e1d6;
+  --cream: #faf8f3;
+  --mono: var(--font-geist-mono), monospace;
+  flex: 1;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
   min-height: 70vh;
   padding: 24px 0;
 }
 
+.container {
+  width: 100%;
+  max-width: 1184px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3vw, 28px);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 350px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 2vw, 26px);
+}
+
+.board {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
 .card {
   background: #fff;
-  border: 1px solid #dde2da;
-  border-radius: 8px;
-  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(16px, 2vw, 24px);
+}
+
+.passShell {
+  min-width: 0;
+}
+
+.pass {
+  --pass-pad: clamp(16px, 2vw, 24px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 16px;
+  overflow: hidden;
+  padding: var(--pass-pad);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff 28%, #f5ecdd);
+  box-shadow: 0 10px 22px -16px rgb(16 60 48 / 35%);
+}
+
+.passTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.passLabel {
+  color: var(--pine);
+  font: 650 0.6875rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sticker {
+  --thread: #fae9bc;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--cream);
+  background: var(--patch);
+  box-shadow: 0 2px 4px rgb(16 60 48 / 25%), inset 0 0 0 2px var(--patch), inset 0 0 0 3px var(--thread);
+  transform: rotate(var(--patch-angle));
+}
+
+.sticker::before {
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed var(--thread);
+  border-radius: inherit;
+  content: '';
+}
+
+.riderSticker {
+  --patch: var(--emerald);
+  --patch-angle: -7deg;
+}
+
+.driverSticker {
+  --patch: var(--pine);
+  --patch-angle: 5deg;
+}
+
+.pointsSticker {
+  --patch: var(--accent);
+  --patch-angle: -4deg;
+}
+
+.passIdentity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
 }
 
 .avatar {
-  width: 96px;
-  height: 96px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgb(25 118 83 / 24%);
   border-radius: 50%;
-  background: #cfe3d6;
-  color: #0f3d2e;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  font-weight: 600;
-  margin: 0 auto 16px;
-}
-
-.points {
-  background: #f0a45a;
-  color: #412402;
+  background: #e5efe5;
+  color: var(--pine);
+  font-size: 1.125rem;
   font-weight: 700;
 }
 
-/* Ride rows. The title line has an explicit 24px height so the role tag, date and status badge share one line. */
-.rideRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid #e6e9e3;
+.passName {
+  overflow-wrap: anywhere;
 }
 
-.rideRow:first-of-type {
-  border-top: 0;
+.passName h2 {
+  margin: 0;
+  color: var(--pine);
+  font-size: clamp(1.375rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.passName p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.passFacts {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
+.passFacts p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.passFacts svg {
+  flex: none;
+  align-self: center;
+  color: var(--emerald);
+}
+
+.passStub {
+  position: relative;
+  margin: 3px calc(-1 * var(--pass-pad)) calc(-1 * var(--pass-pad));
+  padding: var(--pass-pad);
+  border-top: 1px dashed rgb(250 248 243 / 50%);
+  background: var(--pine);
+  color: var(--cream);
+}
+
+.passStub::before,
+.passStub::after {
+  position: absolute;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cream);
+  content: '';
+}
+
+.passStub::before {
+  left: -7px;
+}
+
+.passStub::after {
+  right: -7px;
+}
+
+.passStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.passStats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.passStats dt {
+  color: #dbe9df;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.passStats dd {
+  margin: 0;
+  font: 650 1.25rem / 1.25 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.passStats > div:first-child dd {
+  color: #ffd29e;
+}
+
+.editButton {
+  min-height: 44px;
+  width: 100%;
+  border-color: rgb(250 248 243 / 55%);
+  color: var(--cream);
+  font-size: 0.875rem;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pass {
+    transform: perspective(1000px) rotateX(0deg) rotateY(0deg);
+    transition: transform 300ms ease-out, box-shadow 300ms ease-out;
+  }
+
+  .pass::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%), rgb(255 255 255 / 23%), transparent 52%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease-out;
+    content: '';
+  }
+
+  .passShell[data-tilt] .pass {
+    transform: perspective(1000px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition-duration: 90ms;
+    box-shadow: 0 18px 28px -18px rgb(16 60 48 / 44%);
+  }
+
+  .passShell[data-tilt] .pass::after {
+    opacity: 1;
+  }
+}
+
+.boardTitle {
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--pine);
+  color: var(--pine);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.rideRow {
+  display: grid;
+  grid-template-columns: minmax(0, 108px) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  padding: 16px 0 10px;
+}
+
+.rideRow + .rideRow {
+  border-top: 1px solid color-mix(in srgb, var(--pine) 20%, var(--line));
+}
+
+.departure {
+  display: block;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--accent);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock {
+  display: block;
+  color: var(--pine);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.day {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
 }
 
 .rideBody {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  flex: 1 1 auto;
   min-width: 0;
-}
-
-.rideText {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.title {
-  line-height: 24px;
+  overflow-wrap: anywhere;
 }
 
 .route {
-  display: block; /* the route always sits on its own line under the tag and date */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: block;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.rideMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 3px;
 }
 
 .detail {
-  color: #6c757d;
+  color: var(--muted);
   font-size: 0.875rem;
-  line-height: 20px;
-}
-
-.roleIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
 }
 
 .roleTag {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 16px;
-  padding: 1px 8px;
-  border-radius: 10px;
-  margin-right: 8px;
-  min-width: 52px; /* same width for Driver and Rider so the dates start at the same spot */
-  text-align: center;
-  vertical-align: middle;
-  position: relative;
-  top: -1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  font-weight: 650;
 }
 
 .driver {
-  background: #cfe3d6;
-  color: #0f3d2e;
+  background: #e5efe5;
+  color: var(--pine);
 }
 
 .rider {
-  background: #dbe7f5;
-  color: #1b3a63;
+  background: var(--cream);
+  color: var(--muted);
 }
 
 .actions {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  flex: none;
-  align-self: flex-start;
+  min-width: 0;
 }
 
-/* Status badges: same box for both so they line up with the 24px title line. */
 .statusBadge {
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 16px;
-  padding: 1px 8px;
-  margin-top: 2px;
+  padding: 5px 9px;
   border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.15;
 }
 
 .statusConfirmed {
-  background: #198754;
-  color: #fff;
+  background: #e5efe5;
+  color: var(--pine);
 }
 
-/* Quiet outlined style so yellow does not mean both "Requested" and "Rate". */
 .statusRequested {
-  background: #fffaf0;
-  color: #5a3b05;
-  border-color: #94701f;
+  background: #f9eee0;
+  color: #824011;
+}
+
+.statusOpen {
+  color: var(--emerald);
+  border-color: #b6d0bf;
+}
+
+.statusMuted {
+  background: #f0eee8;
+  color: var(--muted);
+}
+
+.detailsLink,
+.emptyActions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--emerald);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.detailsLink:hover,
+.emptyActions a:hover {
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .rateButton {
-  width: 112px;
-  margin-top: -6px; /* centers the 35px button on the 24px title line */
-  padding: 7px 0;
+  --bs-btn-bg: var(--pine);
+  --bs-btn-border-color: var(--pine);
+  --bs-btn-hover-bg: var(--emerald);
+  --bs-btn-hover-border-color: var(--emerald);
+  --bs-btn-active-bg: var(--pine);
+  --bs-btn-active-border-color: var(--pine);
+  min-width: 44px;
+  min-height: 44px;
   font-size: 0.8125rem;
-  white-space: nowrap;
-  text-align: center;
-  background: #f9dc8f;
-  border: 1px solid #94701f;
-  color: #5a3b05;
-  font-weight: 500;
-}
-
-.rateButton:hover,
-.rateButton:active {
-  background: #f3cc6a;
-  border-color: #94701f;
-  color: #5a3b05;
-}
-
-.rateButton:focus-visible,
-.detailsLink:focus-visible {
-  outline: 3px solid #1b3a63;
-  outline-offset: 2px;
-}
-
-.detailsLink {
-  color: #216e43;
-  font-size: 0.875rem;
-  line-height: 20px;
-  text-decoration: underline;
-}
-
-.detailsLink:hover {
-  color: #0f3d2e;
-}
-
-/* Narrow screens: put the status or Rate button below the ride info instead of squeezing the route. */
-@media (max-width: 575px) {
-  .rideRow {
-    flex-wrap: wrap;
-  }
-
-  .actions {
-    margin-left: 56px;
-    align-items: flex-start;
-  }
-}
-
-/* Driver's own ride that still has open seats. */
-.statusOpen {
-  background: #f1f6fd;
-  color: #1d4f91;
-  border-color: #6a8fc4;
-}
-
-/* Cancelled or declined: grey so it reads as no longer active. */
-.statusMuted {
-  background: #f1f3f5;
-  color: #555b61;
-  border-color: #adb5bd;
+  font-weight: 650;
 }
 
 .cancelButton {
-  padding: 0;
-  margin-top: 6px;
+  --bs-btn-color: var(--berry);
+  --bs-btn-hover-color: #87283b;
+  --bs-btn-active-color: #87283b;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
   font-size: 0.875rem;
-  color: #b02a37;
-  text-decoration: underline;
-}
-
-.cancelButton:hover {
-  color: #842029;
+  text-underline-offset: 3px;
 }
 
 .cancelError {
-  margin-top: 4px;
-  font-size: 0.8rem;
-  color: #b02a37;
+  max-width: 17ch;
+  color: var(--berry);
+  font-size: 0.8125rem;
 }
 
 .empty {
-  color: #555b61;
-  margin-bottom: 0;
+  padding: 18px 0 0;
+  color: var(--muted);
+}
+
+.empty p {
+  margin: 0 0 4px;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.emptyActions a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.skeletonBar {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: 4px;
+  background: currentcolor;
+  opacity: 0.12;
+}
+
+.skeletonHeading {
+  width: min(160px, 100%);
+  height: 24px;
+}
+
+.skeletonIdentity {
+  width: 72%;
+  height: 22px;
+  margin-bottom: 6px;
+}
+
+.skeletonShort {
+  width: 64%;
+}
+
+.skeletonAction {
+  width: 82px;
+  max-width: 100%;
+  height: 32px;
+}
+
+.skeletonEdit {
+  height: 44px;
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .passShell {
+    max-width: 480px;
+  }
+}
+
+@media (max-width: 575px) {
+  .page {
+    padding-block: 16px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .rideRow {
+    grid-template-columns: minmax(0, 84px) minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 0;
+  }
+
+  .departure {
+    padding-inline-start: 6px;
+  }
+
+  .clock {
+    font-size: 0.9375rem;
+  }
+
+  .actions {
+    grid-column: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 6px;
+  }
 }
