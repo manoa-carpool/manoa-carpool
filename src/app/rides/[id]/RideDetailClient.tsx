@@ -136,7 +136,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         {member && <TripCard rideId={ride.id} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
 
         {/* everything else about the ride; folded away for people on the ride so the Trip card stays first */}
-        <details className={member ? 'ride-info-fold' : 'ride-info-open'} open={!member}>
+        <details className={member ? 'ride-info-fold' : 'ride-info-open'} open>
         <summary>Ride info: route, times, driver, and riders</summary>
 
         {/* Full-width route map at the top */}
