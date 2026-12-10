@@ -32,14 +32,22 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
   const [details, setDetails] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  // what this person just did, shown right away without waiting for the page to reload
+  const [confirmedNow, setConfirmedNow] = useState(false);
+  const [otherConfirmedNow, setOtherConfirmedNow] = useState(false);
+  const [ratedNow, setRatedNow] = useState(false);
+  const myConfirmed = entry.myConfirmed || confirmedNow;
+  const otherConfirmed = entry.otherConfirmed || otherConfirmedNow;
+  const rated = entry.rated || ratedNow;
   const who = entry.myRole === 'Rider' ? 'driver' : 'rider';
   const rateLabel = showName ? `Rate ${entry.otherName}` : `Rate ${who}`;
 
-  const run = (action: () => Promise<unknown>, done: string) => {
+  const run = <T,>(action: () => Promise<T>, done: string, after?: (result: T) => void) => {
     setError('');
     startTransition(async () => {
       try {
-        await action();
+        const result = await action();
+        after?.(result);
         setMessage(done);
         setPanel(null);
         router.refresh();
@@ -49,26 +57,29 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
     });
   };
 
-  const bothConfirmed = entry.myConfirmed && entry.otherConfirmed;
+  const bothConfirmed = myConfirmed && otherConfirmed;
 
   return (
     <div className={styles.feedback} data-testid="ride-feedback">
       {showName && <span className={styles.feedbackName}>{entry.otherName}</span>}
       <div className={styles.feedbackActions}>
-        {!entry.myConfirmed && (
+        {!myConfirmed && (
           <button
             type="button"
             className={`btn ${styles.rateButton}`}
             disabled={pending}
-            onClick={() => run(() => confirmRide(entry.requestId), 'Thanks! Ride confirmed.')}
+            onClick={() => run(() => confirmRide(entry.requestId), 'Thanks! Ride confirmed.', (result) => {
+              setConfirmedNow(true);
+              if (result.bothConfirmed) setOtherConfirmedNow(true);
+            })}
           >
             {showName ? `Confirm ride with ${entry.otherName}` : 'Confirm ride happened'}
           </button>
         )}
-        {entry.myConfirmed && !entry.otherConfirmed && (
+        {myConfirmed && !otherConfirmed && (
           <span className={styles.feedbackNote}>Waiting for {entry.otherName} to confirm</span>
         )}
-        {bothConfirmed && !entry.rated && (
+        {bothConfirmed && !rated && (
           <button
             type="button"
             className={`btn ${styles.rateButton}`}
@@ -78,7 +89,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
             {rateLabel}
           </button>
         )}
-        {bothConfirmed && entry.rated && (
+        {bothConfirmed && rated && (
           <span className={styles.feedbackNote}><CheckCircleFill aria-hidden="true" /> Rated</span>
         )}
         <button
@@ -97,7 +108,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
           onSubmit={(event) => {
             event.preventDefault();
             if (!score) { setError('Pick 1 to 5 stars.'); return; }
-            run(() => rateUser({ rideId: entry.rideId, rateeId: entry.otherId, score, comment }), 'Thanks for rating!');
+            run(() => rateUser({ rideId: entry.rideId, rateeId: entry.otherId, score, comment }), 'Thanks for rating!', () => setRatedNow(true));
           }}
         >
           <fieldset className={styles.stars}>

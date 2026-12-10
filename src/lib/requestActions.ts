@@ -5,6 +5,7 @@ import { Prisma, RequestStatus, RideStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from './prisma';
+import { retryOnConflict } from './retryOnConflict';
 
 async function assertSignedInAs(email: string): Promise<void> {
   const session = await auth();
@@ -132,7 +133,7 @@ export async function cancelRequest(
 ): Promise<void> {
   await assertSignedInAs(riderEmail);
 
-  await prisma.$transaction(async (tx) => {
+  await retryOnConflict(() => prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -182,7 +183,7 @@ export async function cancelRequest(
     }
   }, {
     isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-  });
+  }));
 
   revalidatePath('/drive');
   revalidatePath('/my-rides');
@@ -205,7 +206,7 @@ export async function respondToRequest(
     throw new Error('Invalid response.');
   }
 
-  await prisma.$transaction(async (tx) => {
+  await retryOnConflict(() => prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -280,7 +281,7 @@ export async function respondToRequest(
     });
   }, {
     isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-  });
+  }));
 
   revalidatePath('/drive');
   revalidatePath('/my-rides');

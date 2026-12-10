@@ -3,6 +3,7 @@
 import { Prisma, RequestStatus, RideStatus } from '@prisma/client';
 import { FIRST_RIDE_BONUS, MAX_COUNTED_RIDES_PER_DAY, POINTS_PER_RIDER } from './points';
 import { prisma } from './prisma';
+import { retryOnConflict } from './retryOnConflict';
 
 export type Side = 'driver' | 'rider';
 export type ConfirmResult = { bothConfirmed: boolean; pointsAwarded: number; rideCompleted: boolean };
@@ -16,6 +17,10 @@ const hawaiiDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: '
  * Runs in one serializable transaction so two people confirming at once can't double-award points.
  */
 export async function confirmSide(requestId: number, side: Side): Promise<ConfirmResult> {
+  return retryOnConflict(() => confirmOnce(requestId, side));
+}
+
+async function confirmOnce(requestId: number, side: Side): Promise<ConfirmResult> {
   return prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.update({
       where: { id: requestId },
