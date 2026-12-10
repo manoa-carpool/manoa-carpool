@@ -42,6 +42,7 @@ model User {
   role           Role     @default(USER)
   firstName      String   @default("")
   lastName       String   @default("")
+  avatar         String?
   homeArea       String?
   carDescription String?
   seatsAvailable Int      @default(0)
