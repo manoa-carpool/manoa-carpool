@@ -42,7 +42,11 @@ const ChangePassword = () => {
 
   const onSubmit = async (data: ChangePasswordForm) => {
     // console.log(JSON.stringify(data, null, 2));
-    await changePassword({ email, ...data });
+    const result = await changePassword({ email, ...data });
+    if (!result.ok) {
+      await swal('Password not changed', result.error, 'error');
+      return;
+    }
     await swal('Password Changed', 'Your password has been changed', 'success', { timer: 2000 });
     reset();
   };

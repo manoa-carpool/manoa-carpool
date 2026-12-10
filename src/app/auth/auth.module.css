@@ -276,3 +276,10 @@
     transition: none;
   }
 }
+
+/* first and last name side by side (#192) */
+.nameRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
