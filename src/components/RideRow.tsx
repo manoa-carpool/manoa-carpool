@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircleFill, ChevronDown } from 'react-bootstrap-icons';
 import type { DemoRide } from '@/app/rides/demoRides';
 import RatingBadge from './RatingBadge';
@@ -12,7 +12,7 @@ import styles from './RideRow.module.css';
    Shared by Home (Rides Leaving Soon) and Find a Ride so both pages stay in step (issue #129). */
 const RideRow = ({ ride }: { ride: DemoRide }) => {
   const [open, setOpen] = useState(false);
-  const panelId = useId();
+  const panelId = `ride-details-${ride.id}`;
   const [clock, meridiem] = ride.time.split(' ');
   const seatLabel = `${ride.seats} ${ride.seats === 1 ? 'seat' : 'seats'} open`;
   return (
