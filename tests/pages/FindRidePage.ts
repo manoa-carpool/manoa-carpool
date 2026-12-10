@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 /** Find a Ride page (`/rides`). */
@@ -25,7 +25,7 @@ export class FindRidePage extends BasePage {
     return this.rideListings().filter({ hasText: driver }).getByRole('link', { name: 'Request Ride', exact: true });
   }
 
-  async openRideWithNotes(notes: string): Promise<void> {
+  async openRideWithNotes(notes: string, car?: string): Promise<void> {
     const listings = this.rideListings();
     await listings.first().waitFor();
     const count = await listings.count();
@@ -35,6 +35,13 @@ export class FindRidePage extends BasePage {
       await details.click();
       await listing.getByRole('link', { name: 'Full ride page' }).waitFor();
       if (await listing.getByText(notes, { exact: true }).isVisible()) {
+        if (car) {
+          await expect(listing.getByText(car, { exact: true })).toBeVisible();
+          await listing.getByRole('button', { name: /^View .+'s profile$/ }).last().click();
+          const dialog = this.page.getByRole('dialog');
+          await expect(dialog.getByTestId('profile-card')).toContainText(car);
+          await dialog.getByRole('button', { name: 'Close profile' }).click();
+        }
         await listing.getByRole('link', { name: 'Full ride page' }).click();
         return;
       }

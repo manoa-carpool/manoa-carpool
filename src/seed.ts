@@ -54,18 +54,25 @@ async function seedUsers(): Promise<Map<string, number>> {
       firstName: account.firstName ?? '',
       lastName: account.lastName ?? '',
       homeArea: account.homeArea ?? null,
-      carDescription: account.carDescription ?? null,
-      seatsAvailable: account.seatsAvailable ?? 0,
       sameGenderOnly: account.sameGenderOnly ?? false,
       gender: account.gender ?? null,
       points: account.points ?? 0,
     };
     console.log(`  Creating user: ${account.email} with role: ${role}`);
-    const user = await prisma.user.upsert({
-      where: { email: account.email },
-      // existing sample users (like admin@foo.com from the template) get the profile too; passwords are left alone
-      update: profile,
-      create: { email: account.email, password, role, ...profile },
+    const user = await prisma.$transaction(async (tx) => {
+      const saved = await tx.user.upsert({
+        where: { email: account.email },
+        // existing sample users get the profile too; passwords are left alone
+        update: profile,
+        create: { email: account.email, password, role, ...profile },
+      });
+      if (account.carDescription && !(await tx.car.count({ where: { ownerId: saved.id } }))) {
+        const car = await tx.car.create({
+          data: { ownerId: saved.id, description: account.carDescription, seats: account.seatsAvailable ?? 0 },
+        });
+        await tx.user.update({ where: { id: saved.id }, data: { activeCarId: car.id } });
+      }
+      return saved;
     });
     ids.set(account.email, user.id);
   }

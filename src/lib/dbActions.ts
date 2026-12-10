@@ -1,11 +1,13 @@
 'use server';
 
+import type { Prisma } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
 import { compare, hash } from 'bcrypt';
 import { toResult } from '@/lib/actionResult';
 import { getArea } from './areas';
 import { auth } from './auth';
 import { prisma } from './prisma';
-import { ProfileSchema, type ProfileFormValues } from './validationSchemas';
+import { CarSchema, ProfileSchema, type CarFormValues, type ProfileFormValues } from './validationSchemas';
 
 const cleanName = (value: unknown, label: string) => {
   const name = String(value ?? '').trim().replace(/\s+/g, ' ');
@@ -86,7 +88,7 @@ export async function createUser(...args: Parameters<typeof createUserAction>) {
 }
 
 /**
- * Saves the signed-in user's own profile (#190): name, home area, car, and seats.
+ * Saves the signed-in user's own profile (#190): name and home area.
  * The email comes from the session, so nobody can edit someone else's profile.
  */
 async function updateProfileAction(values: ProfileFormValues): Promise<void> {
@@ -101,12 +103,67 @@ async function updateProfileAction(values: ProfileFormValues): Promise<void> {
       firstName: data.firstName,
       lastName: data.lastName,
       homeArea: data.homeArea || null,
-      carDescription: data.carDescription || null,
-      seatsAvailable: data.seatsAvailable,
     },
   });
 }
 
 export async function updateProfile(...args: Parameters<typeof updateProfileAction>) {
   return toResult(() => updateProfileAction(...args));
+}
+
+// Serialize changes for the same owner so setting or replacing the active car cannot race a delete.
+async function changeCars(change: (
+  tx: Prisma.TransactionClient,
+  owner: { id: number; activeCarId: number | null },
+) => Promise<void>) {
+  return toResult(async () => {
+    const email = (await auth())?.user?.email;
+    if (!email) throw new Error('Please sign in again.');
+    await prisma.$transaction(async (tx) => {
+      const [owner] = await tx.$queryRaw<{ id: number; activeCarId: number | null }[]>
+        `SELECT "id", "activeCarId" FROM "User" WHERE "email" = ${email} FOR UPDATE`;
+      if (!owner) throw new Error('Please sign in again.');
+      await change(tx, owner);
+    });
+    revalidatePath('/profile');
+  });
+}
+
+export async function addCar(values: CarFormValues) {
+  return changeCars(async (tx, owner) => {
+    const data = await CarSchema.validate(values, { stripUnknown: true });
+    const car = await tx.car.create({ data: { ...data, ownerId: owner.id } });
+    if (owner.activeCarId === null) {
+      await tx.user.update({ where: { id: owner.id }, data: { activeCarId: car.id } });
+    }
+  });
+}
+
+export async function updateCar(id: number, values: CarFormValues) {
+  return changeCars(async (tx, owner) => {
+    if (!Number.isInteger(id)) throw new Error('Car not found.');
+    const data = await CarSchema.validate(values, { stripUnknown: true });
+    const result = await tx.car.updateMany({ where: { id, ownerId: owner.id }, data });
+    if (!result.count) throw new Error('Car not found.');
+  });
+}
+
+export async function removeCar(id: number) {
+  return changeCars(async (tx, owner) => {
+    if (!Number.isInteger(id)) throw new Error('Car not found.');
+    const result = await tx.car.deleteMany({ where: { id, ownerId: owner.id } });
+    if (!result.count) throw new Error('Car not found.');
+    if (owner.activeCarId === id) {
+      const next = await tx.car.findFirst({ where: { ownerId: owner.id }, orderBy: { id: 'asc' } });
+      await tx.user.update({ where: { id: owner.id }, data: { activeCarId: next?.id ?? null } });
+    }
+  });
+}
+
+export async function setActiveCar(id: number) {
+  return changeCars(async (tx, owner) => {
+    const car = await tx.car.findUnique({ where: { id, ownerId: owner.id }, select: { id: true } });
+    if (!car) throw new Error('Car not found.');
+    await tx.user.update({ where: { id: owner.id }, data: { activeCarId: car.id } });
+  });
 }

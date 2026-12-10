@@ -16,6 +16,7 @@ const ProfilePage = async () => {
   const user = await prisma.user.findUniqueOrThrow({
     where: { email },
     include: {
+      cars: { select: { id: true, description: true, seats: true }, orderBy: { id: 'asc' } },
       ridesDriven: { select: { status: true, requests: { select: { status: true } } } },
       rideRequests: { select: { status: true, ride: { select: { status: true } } } },
     },
@@ -34,12 +35,12 @@ const ProfilePage = async () => {
       ridesTaken={user.rideRequests.filter((request) => (
         request.status === RequestStatus.ACCEPTED && request.ride.status === RideStatus.COMPLETED
       )).length}
+      cars={user.cars}
+      activeCarId={user.activeCarId}
       initial={{
         firstName: user.firstName,
         lastName: user.lastName,
         homeArea: user.homeArea && getArea(user.homeArea) ? user.homeArea : '',
-        carDescription: user.carDescription ?? '',
-        seatsAvailable: user.seatsAvailable,
       }}
     />
   );
