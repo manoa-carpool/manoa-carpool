@@ -53,14 +53,24 @@
 .verified { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: #9fd9bd; color: var(--pine); font-size: .74rem; font-weight: 700; }
 .facts { display: grid; gap: 4px; }
 .facts p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; }
+.facts p, .driverCard p span { min-width: 0; overflow-wrap: anywhere; }
+.facts p svg { flex: 0 0 auto; }
+/* a long car line wraps and stops at 2 lines (#206) */
+.clamp { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 14px; border-top: 1px dashed rgb(250 248 243 / .25); }
 .stats dt { color: rgb(250 248 243 / .7); font: 600 .64rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .stats dd { margin: 2px 0 0; color: #fff; font: 650 1.35rem/1.1 var(--mono); }
 .since { margin: 0; color: rgb(250 248 243 / .6); font: 500 .72rem var(--mono); }
 
 /* Settings list */
-.settings { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
-.settings h2 { margin: 0; padding: 14px 18px 8px; color: var(--muted); font: 650 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.settings, .avatarPicker { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+:is(.settings, .avatarPicker) h2 { margin: 0; padding: 14px 18px 8px; color: var(--muted); font: 650 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.avatarGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 4px 14px 14px; }
+.avatarGrid button { display: grid; place-items: center; min-height: 44px; border: 2px solid transparent; border-radius: 10px; background: transparent; }
+.avatarGrid button:hover { background: var(--cream); }
+.avatarGrid button[aria-pressed='true'] { border-color: var(--pine); background: var(--cream); }
+.avatarGrid button:disabled { cursor: wait; }
+.avatarPicker p { margin: 0; padding: 0 18px 14px; }
 .settings :is(a, button) { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-top: 1px solid var(--line); color: var(--pine); font-weight: 600; text-decoration: none; transition: background 150ms ease; width: 100%; border-inline: 0; border-bottom: 0; background: transparent; text-align: left; font-size: 1rem; }
 .settings :is(a, button):hover { background: var(--cream); }
 .settings :is(a, button) svg:last-child { margin-left: auto; color: var(--muted); }
@@ -70,6 +80,7 @@
 .tabs { display: flex; gap: 4px; padding: 6px; border-bottom: 1px solid var(--line); background: #f4f1e9; }
 .tabs button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--pine); font-weight: 650; transition: background 180ms ease, color 180ms ease; }
 .tabs button[aria-selected='true'] { background: var(--pine); color: #fff; }
+.panel[hidden] { display: none; }
 .panel { display: grid; gap: 16px; padding: clamp(16px, 3vw, 26px); }
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .row:has(.narrow) { grid-template-columns: minmax(0, 1fr) 140px; }
@@ -100,7 +111,7 @@
   .side { display: contents; }
   .passShell { order: 0; }
   .editor { order: 1; }
-  .settings { order: 2; }
+  .avatarPicker, .settings { order: 2; }
 }
 @media (max-width: 520px) {
   .row, .row:has(.narrow) { grid-template-columns: minmax(0, 1fr); }
@@ -109,3 +120,12 @@
 @media (prefers-reduced-motion: reduce) {
   .pass, .tabs button, .save { transition: none; }
 }
+
+.cars { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.cars li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.cars li p { margin: 0; color: var(--muted); font-size: .875rem; }
+.carForm { display: grid; gap: 12px; }
+.carControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.carControls span { color: var(--pine); font-weight: 600; font-size: .875rem; }
+.carControls button:not(.save) { border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--pine); padding: 7px 10px; }
+.carControls button:disabled { opacity: .6; }

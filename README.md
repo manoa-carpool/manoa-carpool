@@ -62,3 +62,7 @@ The Page Object Model lives in `tests/pages/`, and `tests/availability.spec.ts`
 checks that each page loads with the appropriate account.
 
 ESLint must pass before you merge into `main`. The `ci-manoa-carpool` GitHub Action runs ESLint, a build, and the Playwright tests on every push to `main` and to `issue-*` branches.
+
+## Preset avatar artwork
+
+The original Hawaiʻi-themed SVGs in `public/avatars/` were made for Mānoa Carpool.

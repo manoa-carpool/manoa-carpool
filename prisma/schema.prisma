@@ -42,7 +42,9 @@ model User {
   role           Role     @default(USER)
   firstName      String   @default("")
   lastName       String   @default("")
+  avatar         String?
   homeArea       String?
+  // Legacy columns retained for compatibility with the previous deployment.
   carDescription String?
   seatsAvailable Int      @default(0)
   sameGenderOnly Boolean  @default(false)
@@ -50,6 +52,9 @@ model User {
   points         Int      @default(0)
   createdAt      DateTime @default(now())
 
+  activeCarId     Int?
+  activeCar       Car?           @relation("ActiveCar", fields: [activeCarId], references: [id], onDelete: SetNull)
+  cars            Car[]          @relation("OwnedCars")
   ridesDriven     Ride[]         @relation("DriverRides")
   rideRequests    RideRequest[]  @relation("RiderRequests")
   ratingsGiven    Rating[]       @relation("RatingsGiven")
@@ -61,24 +66,38 @@ model User {
   rideMessages    RideMessage[]
 }
 
+model Car {
+  id          Int      @id @default(autoincrement())
+  ownerId     Int
+  owner       User     @relation("OwnedCars", fields: [ownerId], references: [id], onDelete: Cascade)
+  description String
+  seats       Int
+  createdAt   DateTime @default(now())
+  activeFor   User[]   @relation("ActiveCar")
+
+  @@index([ownerId])
+}
+
 // seats left is never stored: seats minus this ride's ACCEPTED requests
 model Ride {
-  id            Int        @id @default(autoincrement())
-  driverId      Int
-  driver        User       @relation("DriverRides", fields: [driverId], references: [id], onDelete: Cascade)
-  origin        String
-  destination   String
-  originLat     Float?
-  originLng     Float?
+  id             Int        @id @default(autoincrement())
+  driverId       Int
+  driver         User       @relation("DriverRides", fields: [driverId], references: [id], onDelete: Cascade)
+  origin         String
+  destination    String
+  originLat      Float?
+  originLng      Float?
   destinationLat Float?
   destinationLng Float?
-  departureTime DateTime
-  seats         Int
-  notes         String     @default("")
+  departureTime  DateTime
+  seats          Int
+  notes          String     @default("")
   // exact meeting place the driver shares with accepted riders (#194)
-  pickupSpot    String     @default("")
-  status        RideStatus @default(OPEN)
-  createdAt     DateTime   @default(now())
+  pickupSpot     String     @default("")
+  // when the driver tapped Start trip (#216)
+  startedAt      DateTime?
+  status         RideStatus @default(OPEN)
+  createdAt      DateTime   @default(now())
 
   requests      RideRequest[]
   ratings       Rating[]
@@ -92,26 +111,28 @@ model Ride {
 
 // one request per rider per ride; points are awarded once, after both sides confirm
 model RideRequest {
-  id                Int           @id @default(autoincrement())
-  rideId            Int
-  ride              Ride          @relation(fields: [rideId], references: [id], onDelete: Cascade)
-  riderId           Int
-  rider             User          @relation("RiderRequests", fields: [riderId], references: [id], onDelete: Cascade)
-  status            RequestStatus @default(PENDING)
-  driverConfirmed   Boolean       @default(false)
-  riderConfirmed    Boolean       @default(false)
-  pointsAwarded     Boolean       @default(false)
+  id                 Int           @id @default(autoincrement())
+  rideId             Int
+  ride               Ride          @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  riderId            Int
+  rider              User          @relation("RiderRequests", fields: [riderId], references: [id], onDelete: Cascade)
+  status             RequestStatus @default(PENDING)
+  driverConfirmed    Boolean       @default(false)
+  riderConfirmed     Boolean       @default(false)
+  pointsAwarded      Boolean       @default(false)
+  // riders earn points for verified rides too (#218)
+  riderPointsAwarded Boolean       @default(false)
   // 4-digit code the rider shows the driver at pickup (#158)
-  pickupCode        String?
-  pickupAttempts    Int           @default(0)
-  pickedUpAt        DateTime?
+  pickupCode         String?
+  pickupAttempts     Int           @default(0)
+  pickedUpAt         DateTime?
   // #135 location checks: only yes/no and the distance in miles, never coordinates
-  pickupMiles       Float?
-  driverLocVerified Boolean?
-  driverLocMiles    Float?
-  riderLocVerified  Boolean?
-  riderLocMiles     Float?
-  createdAt         DateTime      @default(now())
+  pickupMiles        Float?
+  driverLocVerified  Boolean?
+  driverLocMiles     Float?
+  riderLocVerified   Boolean?
+  riderLocMiles      Float?
+  createdAt          DateTime      @default(now())
 
   @@unique([rideId, riderId])
   @@index([riderId])
@@ -192,6 +213,8 @@ model Notification {
   text      String
   href      String
   readAt    DateTime?
+  // #174: when this notification was emailed (null = not emailed)
+  emailedAt DateTime?
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])

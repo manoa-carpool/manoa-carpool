@@ -19,8 +19,7 @@ const DrivePage = async () => {
       firstName: true,
       lastName: true,
       homeArea: true,
-      carDescription: true,
-      seatsAvailable: true,
+      activeCar: { select: { description: true, seats: true } },
       points: true,
     },
   });
@@ -38,8 +37,8 @@ const DrivePage = async () => {
         name: [user.firstName, user.lastName]
           .filter(Boolean).join(' ') || email,
         homeArea: getArea(user.homeArea ?? '')?.name ?? 'Not set',
-        car: user.carDescription || 'Not set',
-        seats: user.seatsAvailable,
+        car: user.activeCar?.description || 'Not set',
+        seats: user.activeCar?.seats ?? 0,
         points: user.points,
       }}
       rides={rides.map((ride) => {
@@ -71,6 +70,7 @@ const DrivePage = async () => {
                   : '',
               ].filter(Boolean).join(' ')
               : request.rider.email,
+            riderAvatar: request.rider.avatar,
             riderRating: ratings.get(request.rider.id),
           })),
         };

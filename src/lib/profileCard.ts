@@ -14,6 +14,7 @@ export type ProfileCard = {
   id: number;
   name: string;
   initials: string;
+  avatar: string | null;
   homeArea: string | null;
   car: string | null;
   seats: number;
@@ -36,9 +37,9 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
       email: true,
       firstName: true,
       lastName: true,
+      avatar: true,
       homeArea: true,
-      carDescription: true,
-      seatsAvailable: true,
+      activeCar: { select: { description: true, seats: true } },
       points: true,
       createdAt: true,
       ridesDriven: { select: { status: true, requests: { select: { status: true } } } },
@@ -52,10 +53,11 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
     id: user.id,
     name,
     initials: `${first[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase(),
+    avatar: user.avatar,
     homeArea: user.homeArea ? getArea(user.homeArea)?.name ?? null : null,
-    car: user.carDescription,
-    seats: user.seatsAvailable,
-    isDriver: Boolean(user.carDescription) && user.seatsAvailable > 0,
+    car: user.activeCar?.description ?? null,
+    seats: user.activeCar?.seats ?? 0,
+    isDriver: Boolean(user.activeCar?.description) && (user.activeCar?.seats ?? 0) > 0,
     verified: /@hawaii\.edu$/i.test(user.email),
     points: user.points,
     ridesGiven: user.ridesDriven.filter((ride) => (

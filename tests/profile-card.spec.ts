@@ -1,5 +1,24 @@
 import { test, expect } from './auth-utils';
-import { DrivePage, LandingPage } from './pages';
+import { DrivePage, LandingPage, ProfilePage } from './pages';
+import { makeTestUser, removeTestUser } from './test-users';
+
+test('a saved preset avatar appears on the profile pass after reload', async ({ getUserPage }) => {
+  const user = await makeTestUser('Aloha', 'avatar');
+  try {
+    const profile = new ProfilePage(await getUserPage(user.email, 'changeme'));
+    await profile.goto();
+    await expect(profile.pass()).toContainText('AT');
+    await profile.avatarChoice('Honu').click();
+    const icon = profile.pass().locator('img');
+    await expect(icon).toHaveAttribute('src', '/avatars/honu.svg');
+    await expect.poll(() => icon.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await profile.page.reload();
+    await expect(icon).toHaveAttribute('src', '/avatars/honu.svg');
+    await expect(profile.avatarChoice('Honu')).toHaveAttribute('aria-pressed', 'true');
+  } finally {
+    await removeTestUser(user.id);
+  }
+});
 
 // #190: tapping a rider opens their public profile card; signing out asks in a popup;
 // signed out, account-only nav links go straight to Sign In.

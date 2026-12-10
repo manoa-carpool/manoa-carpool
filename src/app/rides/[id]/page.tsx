@@ -24,7 +24,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
   const ride = await prisma.ride.findUnique({
     where: { id },
     include: {
-      driver: { select: { email: true, firstName: true, lastName: true, carDescription: true } },
+      driver: { select: { email: true, firstName: true, lastName: true, avatar: true, homeArea: true, activeCar: { select: { description: true, seats: true } } } },
       requests: { select: { status: true, rider: { select: { email: true } } } },
     },
   });
@@ -38,7 +38,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
     orderBy: { id: 'asc' },
     select: {
       id: true,
-      rider: { select: { firstName: true, lastName: true, homeArea: true } },
+      rider: { select: { firstName: true, lastName: true, homeArea: true, avatar: true } },
     },
   }) : [];
 
@@ -47,12 +47,16 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
       ride={{
         id: ride.id,
         driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+        driverAvatar: ride.driver.avatar,
         driverRating,
-        car: ride.driver.carDescription || 'Not listed',
+        car: ride.driver.activeCar?.description || 'Not listed',
+        carSeats: ride.driver.activeCar?.seats ?? null,
+        driverHomeArea: getArea(ride.driver.homeArea ?? '')?.name ?? 'Not listed',
         from: areaLabel(ride.origin),
         to: areaLabel(ride.destination),
         pickup: point(ride.origin, ride.originLat, ride.originLng),
         destination: point(ride.destination, ride.destinationLat, ride.destinationLng),
+        status: ride.status,
         departure: rideTime(ride.departureTime),
         day: rideDay(ride.departureTime),
         seats: await seatsLeft(ride.id),
@@ -61,6 +65,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
           id: requestId,
           name: [rider.firstName.trim(), rider.lastName.trim() ? `${rider.lastName.trim().charAt(0)}.` : '']
             .filter(Boolean).join(' ') || 'Name not listed',
+          avatar: rider.avatar,
           homeArea: rider.homeArea && getArea(rider.homeArea) ? areaLabel(rider.homeArea) : 'Not listed',
         })),
       }}

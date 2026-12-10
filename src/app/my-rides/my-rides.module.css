@@ -289,10 +289,92 @@
 
 .rideRow {
   display: grid;
-  grid-template-columns: minmax(0, 108px) minmax(0, 1fr) auto;
+  grid-template-columns: 104px 52px minmax(12rem, 1fr) auto;
+  grid-template-areas: "when face body actions";
   align-items: start;
-  gap: 16px;
+  gap: 14px;
   padding: 16px 0 10px;
+}
+
+.rideRow > .departure { grid-area: when; }
+.rideRow > .faces { grid-area: face; }
+.rideRow > .rideBody { grid-area: body; }
+.rideRow > .actions { grid-area: actions; }
+
+/* Past rides: Verify / Rate / Report and their status line (which can be a long
+   sentence) sit on their own row under the route, so they never squeeze it (#207). */
+.pastRow {
+  grid-template-columns: 104px 52px minmax(0, 1fr);
+  grid-template-areas:
+    "when face body"
+    "when face actions";
+  row-gap: 4px;
+}
+
+.pastRow > .actions {
+  align-items: flex-start;
+}
+
+.pastRow .feedback {
+  justify-items: start;
+}
+
+.pastRow .feedbackActions {
+  justify-content: flex-start;
+}
+
+/* Faces: who you ride with (#143). Tap one to see their profile card. */
+.faces {
+  display: flex;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.faceLink {
+  margin-inline-end: -12px;
+  border-radius: 50%;
+}
+
+.faceLink:last-of-type { margin-inline-end: 0; }
+
+.face {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1f6b4f, var(--pine));
+  color: #f6f1e6;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 3px rgb(16 60 48 / 0.25);
+}
+
+.faceEmpty {
+  background: var(--cream);
+  color: var(--muted);
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--pine) 14%, var(--line));
+}
+
+.faceMore {
+  margin-inline-start: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.arrow {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.code {
+  color: #7a837d;
+  font-family: var(--mono);
+  font-size: 0.75rem;
 }
 
 .rideRow + .rideRow {
@@ -310,9 +392,17 @@
 .clock {
   display: block;
   color: var(--pine);
-  font-size: 1.125rem;
+  font-size: 1.375rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.clock small {
+  margin-inline-start: 3px;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--muted);
 }
 
 .day {
@@ -424,17 +514,32 @@
   text-underline-offset: 3px;
 }
 
-.rateButton {
-  --bs-btn-bg: var(--pine);
-  --bs-btn-border-color: var(--pine);
-  --bs-btn-hover-bg: var(--emerald);
-  --bs-btn-hover-border-color: var(--emerald);
+/* Doubled class so these win over Bootstrap's .btn variables whatever order the
+   stylesheets load in; otherwise the label falls back to dark body text (#207). */
+.rateButton.rateButton {
+  /* Lighter emerald with white text: the old pine button read as a dark block with dark text. */
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-bg: var(--emerald);
+  --bs-btn-border-color: var(--emerald);
+  --bs-btn-hover-bg: #1f8a62;
+  --bs-btn-hover-border-color: #1f8a62;
   --bs-btn-active-bg: var(--pine);
   --bs-btn-active-border-color: var(--pine);
+  --bs-btn-disabled-bg: #7fb39c;
+  --bs-btn-disabled-border-color: #7fb39c;
   min-width: 44px;
   min-height: 44px;
   font-size: 0.8125rem;
   font-weight: 650;
+}
+
+.rateButton.rateButton:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .cancelButton {
@@ -528,26 +633,45 @@
   }
 
   .rideRow {
-    grid-template-columns: minmax(0, 84px) minmax(0, 1fr);
-    column-gap: 12px;
+    grid-template-columns: 78px 44px minmax(0, 1fr);
+    grid-template-areas:
+      "when face body"
+      "when face actions";
+    column-gap: 10px;
     row-gap: 0;
   }
+
+  .face {
+    width: 40px;
+    height: 40px;
+    font-size: 0.8125rem;
+  }
+
+  .faceLink { margin-inline-end: -16px; }
 
   .departure {
     padding-inline-start: 6px;
   }
 
   .clock {
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
   }
 
   .actions {
-    grid-column: 2;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 8px;
     margin-bottom: 6px;
+  }
+
+  /* Past rides: line the rate / report buttons up with the route, not the right edge. */
+  .actions .feedback {
+    justify-items: start;
+  }
+
+  .actions .feedbackActions {
+    justify-content: flex-start;
   }
 }
 
@@ -585,6 +709,10 @@
   margin: 0;
   color: var(--emerald);
   font-size: 0.8rem;
+}
+
+.feedbackNote:empty {
+  min-height: 0;
 }
 
 .feedbackError {
