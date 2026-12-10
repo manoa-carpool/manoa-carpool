@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { makeTestUser, removeTestUser } from './test-users';
 import { DrivePage, FindRidePage, MyRidesLists, RideDetailsPage, SignInPage, SignUpPage } from './pages';
 
 test('a new rider can request a ride and see the driver confirm their seat', async ({ page, browser, browserName, baseURL }) => {
@@ -17,12 +18,14 @@ test('a new rider can request a ride and see the driver confirm their seat', asy
   await signUp.goto();
   await signUp.signUp(email, 'firstpass1');
 
+  // its own driver: one driver can't post two rides within an hour (#191), and other tests post as John
+  const driver = await makeTestUser('Accept', 'acceptance');
   const driverContext = await browser.newContext({ baseURL });
   try {
     const driverPage = await driverContext.newPage();
     const signIn = new SignInPage(driverPage);
     await signIn.goto();
-    await signIn.signIn('john@foo.com', 'changeme');
+    await signIn.signIn(driver.email, 'changeme');
 
     const drive = new DrivePage(driverPage);
     await drive.goto();
@@ -46,14 +49,16 @@ test('a new rider can request a ride and see the driver confirm their seat', asy
 
     await drive.goto();
     await drive.navbar().waitFor();
-    await drive.accept(notes, email);
-    await expect(drive.seatRequest(notes, email)).toContainText('Accepted');
+    // sign-up asks for a name now (#192), so the driver sees "Test S." (SignUpPage's default name)
+    await drive.accept(notes, 'Test S.');
+    await expect(drive.seatRequest(notes, 'Test S.')).toContainText('Accepted');
 
     const myRides = new MyRidesLists(page);
     await myRides.goto();
     await expect(myRides.upcomingRide(ridePath)).toContainText('Confirmed');
   } finally {
     await driverContext.close();
+    await removeTestUser(driver.id);
   }
 });
 

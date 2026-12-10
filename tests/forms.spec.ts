@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './auth-utils';
 import { ChangePasswordPage, DrivePage, FindRidePage, ProfilePage, SignInPage, SignUpPage } from './pages';
+import { makeTestUser, removeTestUser } from './test-users';
 
 // M2 (E62) availability tests for submitting forms with valid input.
 
-test('a driver can post a ride and see it in their posted rides', async ({ getUserPage }) => {
-  const drivePage = new DrivePage(await getUserPage('john@foo.com', 'changeme'));
+test('a driver can post a ride and see it in their posted rides', async ({ getUserPage }, testInfo) => {
+  // each run gets its own driver: one driver can't post two rides within an hour (#191)
+  const driver = await makeTestUser('Poster', testInfo.project.name);
+  const drivePage = new DrivePage(await getUserPage(driver.email, 'changeme'));
+  try {
   await drivePage.goto();
   await drivePage.isDisplayed();
 
@@ -19,11 +23,16 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
   const postedRide = drivePage.postedRide(notes);
   await expect(postedRide).toContainText('Kailua → UH Mānoa');
   await expect(postedRide).toContainText('Seats left: 2');
+  } finally {
+    await removeTestUser(driver.id);
+  }
 });
 
 // M3 (#166): class-time presets fill a future Hawaii date and remain editable.
-test('class-time presets select the next class day and save a ride', async ({ getUserPage }) => {
-  const drivePage = new DrivePage(await getUserPage('john@foo.com', 'changeme'));
+test('class-time presets select the next class day and save a ride', async ({ getUserPage }, testInfo) => {
+  const driver = await makeTestUser('Preset', testInfo.project.name);
+  const drivePage = new DrivePage(await getUserPage(driver.email, 'changeme'));
+  try {
   await drivePage.goto();
   await drivePage.isDisplayed();
   const { page } = drivePage;
@@ -71,6 +80,9 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await expect(posted).toContainText(new Date(`${savedTime}:00-10:00`).toLocaleString('en-US', {
     timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short',
   }));
+  } finally {
+    await removeTestUser(driver.id);
+  }
 });
 
 test('a rider can filter available rides by location', async ({ page }) => {

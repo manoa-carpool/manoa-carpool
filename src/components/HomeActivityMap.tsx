@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet';
 import type { LatLngTuple } from 'leaflet';
 import { divIcon } from 'leaflet';
 import type { DemoRide } from '@/app/rides/demoRides';
+import useCanHover from '@/lib/useCanHover';
 import styles from './HomeActivityMap.module.css';
 import 'leaflet/dist/leaflet.css';
 
@@ -130,6 +132,9 @@ function SetInitialMapView() {
 }
 
 export default function HomeActivityMap({ rides: liveRides }: { rides: DemoRide[] }) {
+  const router = useRouter();
+  // mouse: details on hover, click opens the rides; touch: tap opens the details with a link
+  const canHover = useCanHover();
   const [progress, setProgress] = useState(0);
   const {
     rides, routeGroups, rideOffsets, rideColors, rideIcons, routeCountIcons,
@@ -189,23 +194,39 @@ export default function HomeActivityMap({ rides: liveRides }: { rides: DemoRide[
                 fillOpacity: busy ? 1 : 0.6,
                 weight: 2,
               }}
+              eventHandlers={canHover && here && here.leaving > 0 ? {
+                click: () => router.push(`/rides?from=${encodeURIComponent(here.search)}`),
+              } : undefined}
             >
-              <Tooltip direction="top">
-                {area.name}{busy ? ` · ${plural(busy, 'ride')}` : ''}{campus ? ' · campus' : ''}
-              </Tooltip>
-              <Popup>
-                <strong>{area.name}</strong>
-                <br />
-                {plural(here?.leaving ?? 0, 'ride')} leaving · {here?.arriving ?? 0} arriving
-                <br />
-                {plural(here?.seats ?? 0, 'open seat')} from here
-                {here && here.leaving > 0 && (
-                  <>
-                    <br />
-                    <Link href={`/rides?from=${encodeURIComponent(here.search)}`}>See rides from here →</Link>
-                  </>
-                )}
-              </Popup>
+              {canHover ? (
+                <Tooltip direction="top" offset={[0, -6]}>
+                  <strong>{area.name}</strong>{campus ? ' · campus' : ''}
+                  <br />
+                  {plural(here?.leaving ?? 0, 'ride')} leaving · {here?.arriving ?? 0} arriving
+                  <br />
+                  {plural(here?.seats ?? 0, 'open seat')} from here
+                  {here && here.leaving > 0 && (
+                    <>
+                      <br />
+                      <em>Click to see rides from here</em>
+                    </>
+                  )}
+                </Tooltip>
+              ) : (
+                <Popup>
+                  <strong>{area.name}</strong>
+                  <br />
+                  {plural(here?.leaving ?? 0, 'ride')} leaving · {here?.arriving ?? 0} arriving
+                  <br />
+                  {plural(here?.seats ?? 0, 'open seat')} from here
+                  {here && here.leaving > 0 && (
+                    <>
+                      <br />
+                      <Link href={`/rides?from=${encodeURIComponent(here.search)}`}>See rides from here →</Link>
+                    </>
+                  )}
+                </Popup>
+              )}
             </CircleMarker>
           );
         })}

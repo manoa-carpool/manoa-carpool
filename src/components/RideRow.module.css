@@ -349,3 +349,13 @@
   background: #dff1e4;
   color: #103c30;
 }
+
+/* ride code (#191) */
+.code {
+  display: block;
+  margin-top: 2px;
+  color: #7a837d;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}

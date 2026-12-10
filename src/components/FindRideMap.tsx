@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import { divIcon, type LatLngTuple, type LeafletMouseEvent } from 'leaflet';
 import type { DemoRide } from '@/app/rides/demoRides';
 import { isOnOahu, OAHU_BOUNDS, type Point } from '@/lib/matching';
+import useCanHover from '@/lib/useCanHover';
 import styles from './FindRideMap.module.css';
 import 'leaflet/dist/leaflet.css';
 
@@ -72,6 +75,8 @@ function FitView({ start, focus }: { start: LatLngTuple[]; focus: LatLngTuple[] 
 
 /** Find a Ride's real map (#188): rides at their pickup areas, plus the rider's draggable pins. */
 export default function FindRideMap({ rides, pickup, dropoff, mode, selectedId, onPick, onSelectRide, onOutside }: Props) {
+  const router = useRouter();
+  const canHover = useCanHover();
   // a dragged pin that ends off Oʻahu snaps back to where it was
   const dropPin = (which: PinMode, previous: Point) => (event: { target: { getLatLng: () => Point; setLatLng: (p: LatLngTuple) => void } }) => {
     const p = event.target.getLatLng();
@@ -119,19 +124,42 @@ export default function FindRideMap({ rides, pickup, dropoff, mode, selectedId, 
       {groups.map((group) => {
         const active = group.rides.some((ride) => ride.id === selectedId);
         return (
-          <Marker key={group.point.join(',')} position={group.point} icon={carIcon(group.rides.length, active)}>
-            <Popup>
-              <strong>{group.rides.length === 1 ? '1 ride' : `${group.rides.length} rides`} from {group.rides[0].from}</strong>
-              <ul className={styles.popupList}>
-                {group.rides.map((ride) => (
-                  <li key={ride.id}>
-                    <button type="button" onClick={() => onSelectRide(ride.id)}>
-                      {ride.day} {ride.time} → {ride.to}
-                    </button>
-                  </li>
+          <Marker
+            key={group.point.join(',')}
+            position={group.point}
+            icon={carIcon(group.rides.length, active)}
+            // mouse: hover shows the rides here, and a click on a single ride opens it
+            eventHandlers={canHover && group.rides.length === 1 ? { click: () => router.push(`/rides/${group.rides[0].id}`) } : undefined}
+          >
+            {canHover && (
+              <Tooltip direction="auto" offset={[0, 0]} className={styles.tip}>
+                <strong>{group.rides.length === 1 ? '1 ride' : `${group.rides.length} rides`} from {group.rides[0].from}</strong>
+                {group.rides.slice(0, 4).map((ride) => (
+                  <div key={ride.id}>
+                    {ride.day} {ride.time} → {ride.to} · {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} · Driver {ride.driver}
+                  </div>
                 ))}
-              </ul>
-            </Popup>
+                {group.rides.length > 4 && <div>+{group.rides.length - 4} more</div>}
+                <em>{group.rides.length === 1 ? 'Click to open this ride' : 'Click to choose a ride'}</em>
+              </Tooltip>
+            )}
+            {/* phones (tap) and several rides (click): a list to open or highlight one */}
+            {!(canHover && group.rides.length === 1) && (
+              <Popup>
+                <strong>{group.rides.length === 1 ? '1 ride' : `${group.rides.length} rides`} from {group.rides[0].from}</strong>
+                <ul className={styles.popupList}>
+                  {group.rides.map((ride) => (
+                    <li key={ride.id}>
+                      <button type="button" onClick={() => onSelectRide(ride.id)}>
+                        {ride.day} {ride.time} → {ride.to}
+                        <span>{ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} · Driver {ride.driver}</span>
+                      </button>
+                      <Link href={`/rides/${ride.id}`} className={styles.open}>Open →</Link>
+                    </li>
+                  ))}
+                </ul>
+              </Popup>
+            )}
           </Marker>
         );
       })}

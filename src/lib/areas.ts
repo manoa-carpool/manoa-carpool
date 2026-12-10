@@ -2,7 +2,16 @@
 // Rides and profiles store the area id (like "pearl-city"), never a home address.
 // Coordinates are approximate area centers, used for the map and for distances.
 
-export type Area = { id: string; name: string; lat: number; lng: number; milesToCampus: number };
+export type Area = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  milesToCampus: number;
+  /** Exact meeting spots (#200) are checked with a tight drop-off radius instead of the 3-mile area one. */
+  radiusMiles?: number;
+  spot?: boolean;
+};
 
 const CAMPUS = { lat: 21.2969, lng: -157.8171 };
 
@@ -38,6 +47,27 @@ export const AREAS: Area[] = [
   area('makiki', 'Makiki', 21.3069, -157.8318),
   area('mccully-moiliili', 'McCully-Mōʻiliʻili', 21.2925, -157.8265),
 ];
+
+// Exact spots on and near campus (#200) for short rides and testing the location checks (#135).
+// A confirm counts as "at the drop-off" within 0.3 miles of these, instead of 3 miles of an area center.
+const SPOT_RADIUS_MILES = 0.3;
+const spot = (id: string, name: string, lat: number, lng: number): Area => (
+  { ...area(id, name, lat, lng), radiusMiles: SPOT_RADIUS_MILES, spot: true }
+);
+
+export const CAMPUS_SPOTS: Area[] = [
+  spot('uh-campus-center', 'UH · Campus Center', 21.2984, -157.8191),
+  spot('uh-hamilton', 'UH · Hamilton Library', 21.3005, -157.8162),
+  spot('uh-sinclair', 'UH · Sinclair Library', 21.2963, -157.8215),
+  spot('uh-bachman', 'UH · Bachman Hall', 21.2985, -157.8173),
+  spot('uh-hale-aloha', 'UH · Hale Aloha dorms', 21.2958, -157.8132),
+  spot('uh-lower-campus', 'UH · Lower Campus parking', 21.2945, -157.8186),
+  spot('uh-stan-sheriff', 'UH · Stan Sheriff Center', 21.2930, -157.8183),
+  spot('manoa-marketplace', 'Mānoa Marketplace', 21.3105, -157.8094),
+  spot('pucks-alley', 'Puck’s Alley (Mōʻiliʻili)', 21.2934, -157.8226),
+];
+
+AREAS.push(...CAMPUS_SPOTS);
 
 export function getArea(id: string): Area | undefined {
   return AREAS.find((a) => a.id === id);

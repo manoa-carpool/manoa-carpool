@@ -1,9 +1,12 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircleFill, Flag, StarFill } from 'react-bootstrap-icons';
+import { CheckCircleFill, Flag, GeoAltFill, StarFill } from 'react-bootstrap-icons';
 import { confirmRide, rateUser, reportUser } from '@/lib/feedbackActions';
+import { currentSpot } from '@/lib/currentSpot';
 import { REPORT_REASONS } from '@/lib/reportReasons';
 import styles from './my-rides.module.css';
 
@@ -16,6 +19,11 @@ export type FeedbackEntry = {
   myRole: 'Driver' | 'Rider';
   myConfirmed: boolean;
   otherConfirmed: boolean;
+  /** #135: confirmed within 3 miles of the drop-off; only yes/no and miles are stored. */
+  myVerified: boolean;
+  otherVerified: boolean;
+  myMiles: number | null;
+  pointsAwarded: boolean;
   rated: boolean;
 };
 
@@ -32,15 +40,25 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
   const [details, setDetails] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  // what this person just did, shown right away without waiting for the page to reload
+  const [confirmedNow, setConfirmedNow] = useState(false);
+  const [otherConfirmedNow, setOtherConfirmedNow] = useState(false);
+  const [ratedNow, setRatedNow] = useState(false);
+  const [verifiedNow, setVerifiedNow] = useState(false);
+  const myConfirmed = entry.myConfirmed || confirmedNow;
+  const otherConfirmed = entry.otherConfirmed || otherConfirmedNow;
+  const rated = entry.rated || ratedNow;
+  const myVerified = entry.myVerified || verifiedNow;
   const who = entry.myRole === 'Rider' ? 'driver' : 'rider';
   const rateLabel = showName ? `Rate ${entry.otherName}` : `Rate ${who}`;
 
-  const run = (action: () => Promise<unknown>, done: string) => {
+  const run = <T,>(action: () => Promise<T>, done: string, after?: (result: T) => void) => {
     setError('');
     startTransition(async () => {
       try {
-        await action();
-        setMessage(done);
+        const result = await action();
+        if (done) setMessage(done);
+        after?.(result);
         setPanel(null);
         router.refresh();
       } catch (err) {
@@ -49,26 +67,54 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
     });
   };
 
-  const bothConfirmed = entry.myConfirmed && entry.otherConfirmed;
+  const bothConfirmed = myConfirmed && otherConfirmed;
 
   return (
     <div className={styles.feedback} data-testid="ride-feedback">
       {showName && <span className={styles.feedbackName}>{entry.otherName}</span>}
       <div className={styles.feedbackActions}>
-        {!entry.myConfirmed && (
+        {!myConfirmed && (
           <button
             type="button"
             className={`btn ${styles.rateButton}`}
             disabled={pending}
-            onClick={() => run(() => confirmRide(entry.requestId), 'Thanks! Ride confirmed.')}
+            onClick={() => run(async () => {
+              // #135: the phone's location now is checked against the drop-off area
+              setMessage('Checking your location…');
+              return unwrap(await confirmRide(entry.requestId, await currentSpot()));
+            }, '', (result) => {
+              setConfirmedNow(true);
+              if (result.bothConfirmed) setOtherConfirmedNow(true);
+              if (result.verified) setVerifiedNow(true);
+              setMessage(result.verified ? 'Confirmed at the drop-off. Location verified ✓' : result.reason);
+            })}
           >
             {showName ? `Confirm ride with ${entry.otherName}` : 'Confirm ride happened'}
           </button>
         )}
-        {entry.myConfirmed && !entry.otherConfirmed && (
+        {myConfirmed && !myVerified && !entry.pointsAwarded && (
+          <button
+            type="button"
+            className="btn btn-outline-success btn-sm"
+            disabled={pending}
+            onClick={() => run(async () => {
+              setMessage('Checking your location…');
+              return unwrap(await confirmRide(entry.requestId, await currentSpot()));
+            }, '', (result) => {
+              if (result.verified) setVerifiedNow(true);
+              setMessage(result.verified ? 'Location verified ✓' : result.reason);
+            })}
+          >
+            <GeoAltFill aria-hidden="true" /> Verify at drop-off
+          </button>
+        )}
+        {myConfirmed && myVerified && (
+          <span className={styles.feedbackNote} data-testid="location-verified"><GeoAltFill aria-hidden="true" /> Verified by location</span>
+        )}
+        {myConfirmed && !otherConfirmed && (
           <span className={styles.feedbackNote}>Waiting for {entry.otherName} to confirm</span>
         )}
-        {bothConfirmed && !entry.rated && (
+        {bothConfirmed && !rated && (
           <button
             type="button"
             className={`btn ${styles.rateButton}`}
@@ -78,7 +124,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
             {rateLabel}
           </button>
         )}
-        {bothConfirmed && entry.rated && (
+        {bothConfirmed && rated && (
           <span className={styles.feedbackNote}><CheckCircleFill aria-hidden="true" /> Rated</span>
         )}
         <button
@@ -97,7 +143,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
           onSubmit={(event) => {
             event.preventDefault();
             if (!score) { setError('Pick 1 to 5 stars.'); return; }
-            run(() => rateUser({ rideId: entry.rideId, rateeId: entry.otherId, score, comment }), 'Thanks for rating!');
+            run(async () => unwrap(await rateUser({ rideId: entry.rideId, rateeId: entry.otherId, score, comment })), 'Thanks for rating!', () => setRatedNow(true));
           }}
         >
           <fieldset className={styles.stars}>
@@ -129,7 +175,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
           onSubmit={(event) => {
             event.preventDefault();
             run(
-              () => reportUser({ reportedUserId: entry.otherId, rideId: entry.rideId, reason, details }),
+              async () => unwrap(await reportUser({ reportedUserId: entry.otherId, rideId: entry.rideId, reason, details })),
               'Report sent. An admin will review it.',
             );
           }}

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { NavDropdown } from 'react-bootstrap';
+import NotificationBell from './NotificationBell';
 import { SignOutDialog } from './SignOutDialog';
 import {
   BoxArrowRight,
@@ -103,8 +104,9 @@ const NavBar: React.FC = () => {
           ))}
         </nav>
 
-        {/* Account dropdown */}
-        <div className="site-account">
+        {/* Notifications (#193), then the account dropdown */}
+        <div className="site-account d-flex align-items-center gap-2">
+          {session && <NotificationBell />}
           {session ? (
             <NavDropdown
               id="login-dropdown"

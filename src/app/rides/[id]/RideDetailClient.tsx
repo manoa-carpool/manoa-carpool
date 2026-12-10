@@ -1,6 +1,8 @@
 
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -18,6 +20,7 @@ import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
 
 import LiveRidePanel from '@/components/LiveRidePanel';
+import RideCoordination from '@/components/RideCoordination';
 
 const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ssr: false,
@@ -68,7 +71,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
     if (!viewer.email) return;
     setBusy(true);
     try {
-      await requestSeat(ride.id, viewer.email);
+      unwrap(await requestSeat(ride.id, viewer.email));
       setStatus('PENDING');
       await rideAlert.fire({ icon: 'success', title: 'Seat requested!', text: 'The driver will accept or decline.' });
     } catch (error) {
@@ -116,6 +119,8 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
           <h1 className="fw-bold mb-0" style={{ color: green }}>
             Ride Details
           </h1>
+          {/* every ride has its own code, so look-alike rides are easy to tell apart (#191) */}
+          <span className="badge text-bg-light border fs-6 me-auto" data-testid="ride-code">Ride #{ride.id}</span>
 
           <Badge bg="success" className="fs-6">
             {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} available
@@ -123,6 +128,8 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         </div>
 
         {/* Live ride (#189): only the driver and accepted riders see it */}
+        {/* Meet up (#194, #158): pickup spot, pickup code, and ride chat for the same people */}
+        {(viewer.isDriver || status === 'ACCEPTED') && <RideCoordination rideId={ride.id} />}
         {(viewer.isDriver || status === 'ACCEPTED') && <LiveRidePanel rideId={ride.id} center={ride.pickup} />}
 
         {/* Full-width route map at the top */}

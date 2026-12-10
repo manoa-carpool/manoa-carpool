@@ -1,5 +1,7 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useState, useTransition } from 'react';
 import { Button } from 'react-bootstrap';
 import { cancelMyRequest } from './actions';
@@ -14,7 +16,7 @@ const CancelRequestButton = ({ requestId, label }: { requestId: number; label: s
     setError('');
     startTransition(async () => {
       try {
-        await cancelMyRequest(requestId);
+        unwrap(await cancelMyRequest(requestId));
       } catch {
         setError('Could not cancel. Try again.');
       }

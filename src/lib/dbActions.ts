@@ -1,52 +1,95 @@
 'use server';
 
-import { hash } from 'bcrypt';
+import { compare, hash } from 'bcrypt';
+import { toResult } from '@/lib/actionResult';
 import { getArea } from './areas';
 import { auth } from './auth';
 import { prisma } from './prisma';
 import { ProfileSchema, type ProfileFormValues } from './validationSchemas';
 
+const cleanName = (value: unknown, label: string) => {
+  const name = String(value ?? '').trim().replace(/\s+/g, ' ');
+  if (!name) throw new Error(`Enter your ${label}.`);
+  if (name.length > 40) throw new Error(`Keep your ${label} under 40 characters.`);
+  return name;
+};
+
 /**
  * Creates a new user in the database.
  * @param credentials, an object with the following properties: email, password.
  */
-export async function createUser(credentials: { email: string; password: string }) {
+async function createUserAction(credentials: { email: string; password: string; firstName?: string; lastName?: string }) {
   // console.log(`createUser data: ${JSON.stringify(credentials, null, 2)}`);
+  const email = credentials.email.trim();
+  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+    throw new Error('That email already has an account. Sign in instead.');
+  }
   // UH students only (#111): real sign-ups must use a @hawaii.edu email
   if (!/^[^@\s]+@hawaii\.edu$/i.test(credentials.email.trim())) {
     throw new Error('Please sign up with your @hawaii.edu email.');
   }
+  // #192: names are required, so drivers and riders can recognize each other
+  const firstName = cleanName(credentials.firstName, 'first name');
+  const lastName = cleanName(credentials.lastName, 'last name');
   const password = await hash(credentials.password, 10);
   await prisma.user.create({
     data: {
-      email: credentials.email,
+      email: credentials.email.trim(),
       password,
+      firstName,
+      lastName,
     },
   });
+}
+
+/** #192: lets a signed-in user without a name (older accounts) add one. */
+async function saveMyNameAction(input: { firstName: string; lastName: string }): Promise<void> {
+  const email = (await auth())?.user?.email;
+  if (!email) throw new Error('Please sign in again.');
+  await prisma.user.update({
+    where: { email },
+    data: { firstName: cleanName(input.firstName, 'first name'), lastName: cleanName(input.lastName, 'last name') },
+  });
+}
+
+export async function saveMyName(...args: Parameters<typeof saveMyNameAction>) {
+  return toResult(() => saveMyNameAction(...args));
 }
 
 /**
  * Changes the password of an existing user in the database.
  * @param credentials, an object with the following properties: email, password.
  */
-export async function changePassword(credentials: { email: string; password: string }) {
-  // console.log(`changePassword data: ${JSON.stringify(credentials, null, 2)}`);
-  const password = await hash(credentials.password, 10);
-  await prisma.user.update({
-    where: { email: credentials.email },
-    data: {
-      password,
-    },
-  });
+/**
+ * Changes the signed-in user's password. Only for your own account, and only with the right
+ * current password (both were missing before: anyone could change anyone's password).
+ */
+async function changePasswordAction(credentials: { email: string; oldpassword: string; password: string }): Promise<void> {
+  const email = (await auth())?.user?.email;
+  if (!email || email !== credentials.email) throw new Error('Please sign in again.');
+  const user = await prisma.user.findUnique({ where: { email }, select: { password: true } });
+  if (!user || !(await compare(String(credentials.oldpassword ?? ''), user.password))) {
+    throw new Error('Your current password is not right.');
+  }
+  if (String(credentials.password ?? '').length < 6) throw new Error('Use at least 6 characters.');
+  await prisma.user.update({ where: { email }, data: { password: await hash(credentials.password, 10) } });
+}
+
+export async function changePassword(...args: Parameters<typeof changePasswordAction>) {
+  return toResult(() => changePasswordAction(...args));
 }
 
 
+
+export async function createUser(...args: Parameters<typeof createUserAction>) {
+  return toResult(() => createUserAction(...args));
+}
 
 /**
  * Saves the signed-in user's own profile (#190): name, home area, car, and seats.
  * The email comes from the session, so nobody can edit someone else's profile.
  */
-export async function updateProfile(values: ProfileFormValues) {
+async function updateProfileAction(values: ProfileFormValues): Promise<void> {
   const session = await auth();
   const email = session?.user?.email;
   if (!email) throw new Error('Please sign in again.');
@@ -62,4 +105,8 @@ export async function updateProfile(values: ProfileFormValues) {
       seatsAvailable: data.seatsAvailable,
     },
   });
+}
+
+export async function updateProfile(...args: Parameters<typeof updateProfileAction>) {
+  return toResult(() => updateProfileAction(...args));
 }

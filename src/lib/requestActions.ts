@@ -1,10 +1,13 @@
-
 'use server';
 
+import { toResult } from '@/lib/actionResult';
 import { Prisma, RequestStatus, RideStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { prisma } from './prisma';
+import { retryOnConflict } from './retryOnConflict';
+import { newPickupCode, notify, personName } from './notify';
+import { ACCEPTED_ONLY, PENDING_ONLY, drivingAround, rideCode, seatsAround } from './rideOverlap';
 
 async function assertSignedInAs(email: string): Promise<void> {
   const session = await auth();
@@ -51,7 +54,7 @@ export async function seatsLeft(rideId: number): Promise<number> {
 }
 
 /** Request a seat on a ride. */
-export async function requestSeat(
+async function requestSeatAction(
   rideId: number,
   riderEmail: string,
 ): Promise<number> {
@@ -109,6 +112,15 @@ export async function requestSeat(
     throw new Error('This ride is full.');
   }
 
+  // #191: backups are fine while pending, but not once you have a seat (or a drive) around then
+  const seat = await prisma.rideRequest.findFirst({
+    where: seatsAround(rider.id, ride.departureTime, ACCEPTED_ONLY, rideId),
+    select: { rideId: true },
+  });
+  if (seat) throw new Error(`You already have a seat on ${rideCode(seat.rideId)} around that time.`);
+  const driving = await prisma.ride.findFirst({ where: drivingAround(rider.id, ride.departureTime), select: { id: true } });
+  if (driving) throw new Error(`You're driving ${rideCode(driving.id)} around that time.`);
+
   const request = existing
     ? await prisma.rideRequest.update({
       where: { id: existing.id },
@@ -118,6 +130,13 @@ export async function requestSeat(
       data: { rideId, riderId: rider.id },
     });
 
+  const riderInfo = await prisma.user.findUniqueOrThrow({ where: { id: rider.id }, select: { firstName: true, lastName: true, email: true } });
+  await notify([ride.driverId], {
+    kind: 'seat-requested',
+    text: `${personName(riderInfo)} requested a seat on ${rideCode(ride.id)}.`,
+    href: '/drive',
+  });
+
   revalidatePath('/drive');
   revalidatePath('/my-rides');
   revalidatePath('/rides');
@@ -126,13 +145,13 @@ export async function requestSeat(
 }
 
 /** Cancel a rider's own seat request. */
-export async function cancelRequest(
+async function cancelRequestAction(
   requestId: number,
   riderEmail: string,
 ): Promise<void> {
   await assertSignedInAs(riderEmail);
 
-  await prisma.$transaction(async (tx) => {
+  await retryOnConflict(() => prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -160,6 +179,13 @@ export async function cancelRequest(
       data: { status: RequestStatus.CANCELLED },
     });
 
+    const riderInfo = await tx.user.findUniqueOrThrow({ where: { id: request.riderId }, select: { firstName: true, lastName: true, email: true } });
+    await notify([request.ride.driverId], {
+      kind: 'rider-cancelled',
+      text: `${personName(riderInfo)} cancelled their seat on ${rideCode(request.rideId)}.`,
+      href: '/drive',
+    }, tx);
+
     // Reopen a full ride when an accepted rider cancels.
     if (
       request.status === RequestStatus.ACCEPTED
@@ -182,7 +208,7 @@ export async function cancelRequest(
     }
   }, {
     isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-  });
+  }));
 
   revalidatePath('/drive');
   revalidatePath('/my-rides');
@@ -190,7 +216,7 @@ export async function cancelRequest(
 }
 
 /** Accept or decline a pending seat request. */
-export async function respondToRequest(
+async function respondToRequestAction(
   requestId: number,
   driverEmail: string,
   accept: boolean,
@@ -205,7 +231,7 @@ export async function respondToRequest(
     throw new Error('Invalid response.');
   }
 
-  await prisma.$transaction(async (tx) => {
+  await retryOnConflict(() => prisma.$transaction(async (tx) => {
     const request = await tx.rideRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -243,6 +269,11 @@ export async function respondToRequest(
         where: { id: requestId },
         data: { status: RequestStatus.DECLINED },
       });
+      await notify([request.riderId], {
+        kind: 'declined',
+        text: `The driver couldn’t take you on ${rideCode(ride.id)}. Try another ride.`,
+        href: '/rides',
+      }, tx);
 
       return;
     }
@@ -265,10 +296,38 @@ export async function respondToRequest(
       throw new Error('No seats are available.');
     }
 
+    // #191: first accept wins. A rider can't hold two seats around the same time...
+    const otherSeat = await tx.rideRequest.findFirst({
+      where: seatsAround(request.riderId, ride.departureTime, ACCEPTED_ONLY, ride.id),
+      select: { rideId: true },
+    });
+    if (otherSeat) {
+      throw new Error(`This rider already has a seat on ${rideCode(otherSeat.rideId)} around that time.`);
+    }
+
     await tx.rideRequest.update({
       where: { id: requestId },
-      data: { status: RequestStatus.ACCEPTED },
+      data: { status: RequestStatus.ACCEPTED, pickupCode: newPickupCode(), pickupAttempts: 0 },
     });
+    await notify([request.riderId], {
+      kind: 'accepted',
+      text: `You’re in! Your seat on ${rideCode(ride.id)} is confirmed. Open the ride for your pickup code and chat.`,
+      href: `/rides/${ride.id}`,
+    }, tx);
+
+    // ...so their backup requests on look-alike rides around then are cancelled.
+    const backups = await tx.rideRequest.findMany({
+      where: seatsAround(request.riderId, ride.departureTime, PENDING_ONLY, ride.id),
+      select: { id: true, rideId: true, ride: { select: { driverId: true } } },
+    });
+    if (backups.length) {
+      await tx.rideRequest.updateMany({ where: { id: { in: backups.map((b) => b.id) } }, data: { status: RequestStatus.CANCELLED } });
+      await notify(backups.map((b) => b.ride.driverId), {
+        kind: 'rider-cancelled',
+        text: `A rider who asked for a seat took another ride around the same time, so their request was withdrawn.`,
+        href: '/drive',
+      }, tx);
+    }
 
     await tx.ride.update({
       where: { id: ride.id },
@@ -280,9 +339,20 @@ export async function respondToRequest(
     });
   }, {
     isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-  });
+  }));
 
   revalidatePath('/drive');
   revalidatePath('/my-rides');
   revalidatePath('/rides');
+}
+
+// Exported actions return messages instead of throwing them (see actionResult.ts).
+export async function requestSeat(...args: Parameters<typeof requestSeatAction>) {
+  return toResult(() => requestSeatAction(...args));
+}
+export async function cancelRequest(...args: Parameters<typeof cancelRequestAction>) {
+  return toResult(() => cancelRequestAction(...args));
+}
+export async function respondToRequest(...args: Parameters<typeof respondToRequestAction>) {
+  return toResult(() => respondToRequestAction(...args));
 }

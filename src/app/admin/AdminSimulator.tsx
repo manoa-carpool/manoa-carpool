@@ -1,9 +1,11 @@
 'use client';
 
+import { unwrap } from '@/lib/actionResult';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { AREAS } from '@/lib/areas';
-import { simulateCompletedRide } from '@/lib/feedbackActions';
+import { clearSampleRides, simulateCompletedRide } from '@/lib/feedbackActions';
 import styles from './admin.module.css';
 
 /**
@@ -24,7 +26,7 @@ export default function AdminSimulator({ emails }: { emails: string[] }) {
     setMessage('');
     startTransition(async () => {
       try {
-        const result = await simulateCompletedRide({ driverEmail: driver, riderEmail: rider, origin, destination });
+        const result = unwrap(await simulateCompletedRide({ driverEmail: driver, riderEmail: rider, origin, destination }));
         setMessage(`Simulated ride #${result.rideId} completed. ${driver} earned ${result.pointsAwarded} points. Both can now rate each other on My Rides.`);
         router.refresh();
       } catch (error) {
@@ -62,6 +64,26 @@ export default function AdminSimulator({ emails }: { emails: string[] }) {
         </button>
       </div>
       <p role="status" className={styles.resultCount}>{message}</p>
+      <header className={styles.panelHeader}>
+        <h2 id="sample-heading">Sample data</h2>
+      </header>
+      <p className={styles.empty}>Before real students join: remove every ride posted by the sample @foo.com accounts (their ratings and requests go too). The accounts stay.</p>
+      <div className={styles.inlineActions}>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (!window.confirm('Delete all rides by the sample @foo.com accounts? This cannot be undone.')) return;
+            startTransition(async () => {
+              const result = await clearSampleRides().catch(() => null);
+              setMessage(result?.ok ? `Removed ${result.value.removed} sample rides.` : (result?.error ?? 'Could not remove sample rides.'));
+              router.refresh();
+            });
+          }}
+        >
+          Remove sample rides
+        </button>
+      </div>
     </section>
   );
 }

@@ -11,6 +11,7 @@ import {
 import SignOutButton from '@/components/SignOutDialog';
 import { AREAS, getArea } from '@/lib/areas';
 import { updateProfile } from '@/lib/dbActions';
+import { unwrap } from '@/lib/actionResult';
 import type { RatingSummary } from '@/lib/ratings';
 import { ProfileSchema, type ProfileFormValues } from '@/lib/validationSchemas';
 import styles from './profile.module.css';
@@ -75,7 +76,7 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
   const save = async (values: ProfileFormValues) => {
     setStatus(null);
     try {
-      await updateProfile(values);
+      unwrap(await updateProfile(values));
       reset(values);
       setStatus({ kind: 'saved', text: 'Profile saved.' });
       router.refresh();
