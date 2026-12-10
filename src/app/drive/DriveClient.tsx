@@ -19,7 +19,7 @@ import type { RatingSummary } from '@/lib/ratings';
 import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
 import { RIDE_NOTE_MAX } from '@/lib/textChecks';
-import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
+import { MAX_DAYS_AHEAD, RideSchema, type RideFormValues } from '@/lib/validationSchemas';
 
 const RidePinMap = dynamic(() => import('@/components/FindRideMap'), {
   ssr: false,
@@ -120,6 +120,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const [pinMode, setPinMode] = useState<PinMode>('pickup');
   const [pins, setPins] = useState<Partial<Record<PinMode, Point>>>({});
   const [pinError, setPinError] = useState(false);
+  // Latest departure the date picker allows (#222), in Hawaii time, fixed when the page loads.
+  const [latestDeparture] = useState(() => new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000 - 10 * 60 * 60 * 1000).toISOString().slice(0, 16));
   const {
     register,
     control,
@@ -370,6 +372,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                       render={({ field }) => (
                         <Form.Control
                           type="datetime-local"
+                          max={latestDeparture}
                           name={field.name}
                           ref={field.ref}
                           onBlur={field.onBlur}
