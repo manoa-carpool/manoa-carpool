@@ -92,7 +92,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
   return (
     <main
-      className="flex-grow-1 ride-ui-pass"
+      className={`flex-grow-1 ride-ui-pass ride-details-mobile${!viewer.isDriver ? ' has-seat-action' : ''}`}
     >
       <Container className="py-4 py-md-5">
 
@@ -263,24 +263,22 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                   Verified UH driver
                 </Badge>
 
-                {/* Seat request button */}
-                {!viewer.isDriver && (
-                  <Button
-                    className="w-100 fw-bold"
-                    style={{
-                      backgroundColor: green,
-                      borderColor: green,
-                    }}
-                    disabled={!canRequest || busy}
-                    onClick={askForSeat}
-                  >
-                    {busy ? 'Requesting...' : label}
-                  </Button>
-                )}
-
-                <p className="text-muted small text-center mt-2 mb-0">
-                  {note}
-                </p>
+                {/* Responsive seat request action */}
+                <div className={!viewer.isDriver ? 'ride-seat-action' : undefined}>
+                  {!viewer.isDriver && (
+                    <Button
+                      className="w-100 fw-bold"
+                      style={{ backgroundColor: green, borderColor: green }}
+                      disabled={!canRequest || busy}
+                      onClick={askForSeat}
+                    >
+                      {busy ? 'Requesting...' : label}
+                    </Button>
+                  )}
+                  <p className="text-muted small text-center mt-2 mb-0" aria-live="polite">
+                    {note}
+                  </p>
+                </div>
 
               </Card.Body>
             </Card>

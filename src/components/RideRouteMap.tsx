@@ -59,7 +59,7 @@ export default function RideRouteMap({ pickup, destination, from, to }: Props) {
 
   return (
     <div>
-      <MapContainer center={pickup} zoom={11} scrollWheelZoom={false} style={{ height: 380, width: '100%' }}>
+      <MapContainer center={pickup} zoom={11} scrollWheelZoom={false} className="ride-route-map">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

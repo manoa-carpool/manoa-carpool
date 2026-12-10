@@ -512,3 +512,84 @@ input:focus-visible {
     transition: none;
   }
 }
+
+/* Issue #168: Mobile Drive and Ride Details */
+.ride-route-map {
+  width: 100%;
+  height: 380px;
+}
+
+@media (max-width: 767.98px) {
+  .drive-mobile .container,
+  .ride-details-mobile .container {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+
+  .drive-mobile .card,
+  .drive-mobile .card-body,
+  .drive-mobile form {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .drive-mobile .form-control,
+  .drive-mobile .form-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .drive-mobile input[type='datetime-local'] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .drive-mobile .btn,
+  .ride-details-mobile .btn {
+    min-height: 44px;
+    min-width: 44px;
+    white-space: normal;
+  }
+
+  .drive-mobile [role='group'] .btn {
+    flex: 1 1 140px;
+    max-width: 100%;
+  }
+
+  .drive-mobile [data-testid='seat-request'] > div {
+    flex-wrap: wrap;
+  }
+
+  .ride-details-mobile .ride-route-map {
+    height: 220px;
+    isolation: isolate;
+  }
+
+  .ride-details-mobile.has-seat-action {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ride-details-mobile .ride-seat-action {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1020;
+    padding: 12px 16px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-top: 1px solid #e6e1d6;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 10%);
+  }
+
+  .ride-details-mobile .ride-seat-action .btn {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+}

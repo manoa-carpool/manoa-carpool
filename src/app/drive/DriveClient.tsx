@@ -146,7 +146,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   };
 
   return (
-    <main className="ride-ui-pass">
+    <main className="ride-ui-pass drive-mobile">
       <Container className="py-4">
         <h1 className="fw-bold mb-4">Drive</h1>
         <Card className="mb-4 shadow-sm">
@@ -172,7 +172,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
         </Card>
 
         <Row className="g-4">
-          <Col lg={5}>
+          <Col xs={12} lg={5}>
             <Card className="shadow-sm">
               <Card.Body className="p-4">
                 <h4 className="fw-bold mb-3">Post a Ride</h4>
@@ -281,7 +281,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
             </Card>
           </Col>
 
-          <Col lg={7}>
+          <Col xs={12} lg={7}>
             <Card className="shadow-sm mb-4">
               <Card.Body className="p-4">
                 <h4 className="fw-bold mb-3">Your Stats</h4>
