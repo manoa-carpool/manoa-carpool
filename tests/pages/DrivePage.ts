@@ -45,7 +45,7 @@ export class DrivePage extends BasePage {
 
   /** One ride card in "Your Posted Rides", found by its (unique) notes text. */
   postedRide(notes: string): Locator {
-    return this.page.locator('.card .card').filter({ hasText: notes });
+    return this.page.getByTestId('posted-ride').filter({ hasText: notes });
   }
 
   requestRatingBadges(rideNotes: string, rider: string): Locator {

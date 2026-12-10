@@ -35,7 +35,13 @@ export class FindRidePage extends BasePage {
       await details.click();
       await listing.getByRole('link', { name: 'Full ride page' }).waitFor();
       if (await listing.getByText(notes, { exact: true }).isVisible()) {
-        if (car) await expect(listing.getByText(car, { exact: true })).toBeVisible();
+        if (car) {
+          await expect(listing.getByText(car, { exact: true })).toBeVisible();
+          await listing.getByRole('button', { name: /^View .+'s profile$/ }).last().click();
+          const dialog = this.page.getByRole('dialog');
+          await expect(dialog.getByTestId('profile-card')).toContainText(car);
+          await dialog.getByRole('button', { name: 'Close profile' }).click();
+        }
         await listing.getByRole('link', { name: 'Full ride page' }).click();
         return;
       }
