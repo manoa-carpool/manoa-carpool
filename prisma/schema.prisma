@@ -85,6 +85,10 @@ model Ride {
   driver        User       @relation("DriverRides", fields: [driverId], references: [id], onDelete: Cascade)
   origin        String
   destination   String
+  originLat     Float?
+  originLng     Float?
+  destinationLat Float?
+  destinationLng Float?
   departureTime DateTime
   seats         Int
   notes         String     @default("")
