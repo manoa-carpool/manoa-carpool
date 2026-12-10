@@ -21,25 +21,29 @@ export function ProfileCardBody({ userId, quiet = false }: { userId: number; qui
   const rating = card.rating.average === null ? 'New' : `★ ${card.rating.average.toFixed(1)}`;
   return (
     <article className={styles.card} data-testid="profile-card">
-      <p className={styles.eyebrow}>UH Mānoa · {card.isDriver ? 'Driver' : 'Rider'}</p>
-      <div className={styles.identity}>
-        <span className={styles.avatar} aria-hidden="true">{card.initials}</span>
-        <div>
-          <h2 id={`profile-card-${card.id}`}>{card.name}</h2>
-          {card.verified && <span className={styles.verified}><CheckCircleFill aria-hidden="true" /> UH verified</span>}
+      <div className={styles.head}>
+        <p className={styles.eyebrow}>UH Mānoa · {card.isDriver ? 'Driver' : 'Rider'}</p>
+        <div className={styles.identity}>
+          <span className={styles.avatar} aria-hidden="true">{card.initials}</span>
+          <div>
+            <h2 id={`profile-card-${card.id}`}>{card.name}</h2>
+            {card.verified && <span className={styles.verified}><CheckCircleFill aria-hidden="true" /> UH verified</span>}
+          </div>
         </div>
       </div>
-      <div className={styles.facts}>
-        <p><HouseDoor aria-hidden="true" /> {card.homeArea ? `From ${card.homeArea}` : 'Home area not shared'}</p>
-        {card.isDriver && <p><CarFrontFill aria-hidden="true" /> {card.car} · {plural(card.seats, 'seat')}</p>}
+      <div className={styles.body}>
+        <div className={styles.facts}>
+          <p><HouseDoor aria-hidden="true" /> {card.homeArea ? `From ${card.homeArea}` : 'Home area not shared'}</p>
+          {card.isDriver && <p><CarFrontFill aria-hidden="true" /> {card.car} · {plural(card.seats, 'seat')}</p>}
+        </div>
+        <dl className={styles.stats}>
+          <div><dt>Rating</dt><dd>{rating}</dd></div>
+          <div><dt>Given</dt><dd>{card.ridesGiven}</dd></div>
+          <div><dt>Taken</dt><dd>{card.ridesTaken}</dd></div>
+          <div><dt>Points</dt><dd>{card.points}</dd></div>
+        </dl>
+        <p className={styles.since}>Member since {card.memberSince}</p>
       </div>
-      <dl className={styles.stats}>
-        <div><dt>Rating</dt><dd>{rating}</dd></div>
-        <div><dt>Given</dt><dd>{card.ridesGiven}</dd></div>
-        <div><dt>Taken</dt><dd>{card.ridesTaken}</dd></div>
-        <div><dt>Points</dt><dd>{card.points}</dd></div>
-      </dl>
-      <p className={styles.since}>Member since {card.memberSince}</p>
     </article>
   );
 }
