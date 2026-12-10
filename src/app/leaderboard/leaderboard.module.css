@@ -346,6 +346,7 @@
 }
 
 .blockRank { font: 650 clamp(1.625rem, 4vw, 2.75rem)/1 var(--mono); }
+.tied { display: block; font-size: .6875rem; font-weight: 650; }
 .blockMeta { font-size: .6875rem; font-weight: 600; line-height: 1.2; }
 
 .stage[data-animate] .block {

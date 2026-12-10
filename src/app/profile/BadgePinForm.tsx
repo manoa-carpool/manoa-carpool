@@ -1,14 +1,12 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import { BadgePin } from '@/components/BadgePin';
 import { saveBadgePins } from '@/lib/badgeActions';
 import { MAX_BADGE_PINS, type Badge } from '@/lib/badgeLabels';
 import styles from './profile.module.css';
 
 export default function BadgePinForm({ earned, saved }: { earned: Badge[]; saved: Badge[] }) {
-  const router = useRouter();
   const [selected, setSelected] = useState(saved.map(({ id }) => id));
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
@@ -20,7 +18,6 @@ export default function BadgePinForm({ earned, saved }: { earned: Badge[]; saved
     try {
       const result = await saveBadgePins(selected);
       setMessage(result.ok ? 'Badge pins saved.' : result.error);
-      if (result.ok) router.refresh();
     } catch {
       setMessage('Could not save your badge pins. Please try again.');
     } finally {

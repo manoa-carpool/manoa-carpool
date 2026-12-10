@@ -39,7 +39,6 @@ function rankDrivers(rows: LeaderboardRow[], period: string, sortKey: SortKey) {
 
 type RankedDriver = ReturnType<typeof rankDrivers>[number];
 
-const rankLabel = ({ rank, tied }: RankedDriver) => (tied ? `${rank} · Tied` : rank);
 const metricValue = (driver: RankedDriver, key: SortKey) => {
   if (key === 'rating') return driver.rating < 0 ? '—' : driver.rating.toFixed(2);
   return driver[key];
@@ -159,7 +158,8 @@ export default function DriverRankings({ rows, period, periodLabel, livePeriod }
                         className={styles.block}
                         onAnimationEnd={place === 1 ? () => setAnimating(false) : undefined}
                       >
-                        <span className={styles.blockRank} aria-hidden="true">{rankLabel(driver)}</span>
+                        <span className={styles.blockRank} aria-hidden="true">{driver.rank}</span>
+                        {driver.tied && <span className={styles.tied} aria-hidden="true">Tied</span>}
                         <span className={styles.blockMeta}>
                           {driver.studentsDriven} {driver.studentsDriven === 1 ? 'student' : 'students'} driven
                         </span>
@@ -189,7 +189,7 @@ export default function DriverRankings({ rows, period, periodLabel, livePeriod }
                 <tbody>
                   {rest.map((driver) => (
                     <tr key={driver.id} data-testid={driver.isYou ? 'leaderboard-you' : undefined}>
-                      <td>{rankLabel(driver)}</td>
+                      <td>{driver.rank}{driver.tied && <span className={styles.tied}>Tied</span>}</td>
                       <th scope="row">
                         <button type="button" className={styles.driverButton} aria-haspopup="dialog" onClick={() => setSelectedId(driver.id)}>
                           <Avatar name={driver.name} isYou={driver.isYou} />

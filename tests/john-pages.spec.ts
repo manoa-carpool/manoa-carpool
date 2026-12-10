@@ -68,6 +68,9 @@ test('the leaderboard page shows database users ordered by points and highlights
   await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 1' })).toContainText('65 pts');
   await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 2' })).toContainText('John F.');
   await expect(podium.getByRole('listitem').filter({ hasText: 'Rank 2' })).toContainText('You');
+  for (const [rank, badge] of [[1, '1st'], [2, '2nd'], [3, '3rd']] as const) {
+    await expect(podium.getByRole('listitem').filter({ hasText: `Rank ${rank}` })).toContainText(`${badge} · All time`);
+  }
   await expect(customUserPage.getByRole('row').filter({ hasText: 'Mia S.' })).toContainText('10');
 
   // this semester's points are recomputed from the seeded rides, so John (55) passes Kai (30)
