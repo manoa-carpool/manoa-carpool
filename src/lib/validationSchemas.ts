@@ -1,5 +1,8 @@
 import * as yup from 'yup';
 
+/** How far ahead a ride can be posted (#222). */
+export const MAX_DAYS_AHEAD = 90;
+
 /** Validation shared by the Post a Ride form and its server action. */
 export const RideSchema = yup.object({
   origin: yup.string().trim().required('Choose a starting area.'),
@@ -11,7 +14,10 @@ export const RideSchema = yup.object({
   departureTime: yup.date()
     .typeError('Choose a valid departure date and time.')
     .required('Choose a departure date and time.')
-    .test('future', 'Departure must be in the future.', (value) => !!value && value.getTime() > Date.now()),
+    .test('future', 'Departure must be in the future.', (value) => !!value && value.getTime() > Date.now())
+    .test('within-90-days', `Departure must be within the next ${MAX_DAYS_AHEAD} days.`, (value) => (
+      !value || value.getTime() <= Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000
+    )),
   seats: yup.number()
     .typeError('Enter the number of available seats.')
     .required('Enter the number of available seats.')
