@@ -22,3 +22,19 @@ export const RideSchema = yup.object({
 });
 
 export type RideFormValues = yup.InferType<typeof RideSchema>;
+
+/** Validation shared by the Profile edit form and its server action (#190). */
+export const ProfileSchema = yup.object({
+  firstName: yup.string().trim().required('Enter your first name.').max(40, 'Use 40 characters or fewer.'),
+  lastName: yup.string().trim().default('').max(40, 'Use 40 characters or fewer.'),
+  homeArea: yup.string().default(''),
+  carDescription: yup.string().trim().default('').max(80, 'Use 80 characters or fewer.'),
+  seatsAvailable: yup.number()
+    .typeError('Enter a number of seats.')
+    .required('Enter a number of seats.')
+    .integer('Seats must be a whole number.')
+    .min(0, 'Seats can’t be negative.')
+    .max(7, 'You can offer at most seven seats.'),
+});
+
+export type ProfileFormValues = yup.InferType<typeof ProfileSchema>;
