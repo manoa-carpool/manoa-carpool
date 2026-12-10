@@ -4,7 +4,11 @@ import type { RatingSummary } from '@/lib/ratings';
 
 export type DemoRide = {
   driver: string;
+  /* The driver's user id, so their name and avatar open their profile card (#190). */
+  driverId?: number;
   driverRating?: RatingSummary;
+  /* Estimated drive time in minutes, shown under the departure time (exp-8 board, #143). */
+  minutes?: number;
   from: string;
   to: string;
   day: string;

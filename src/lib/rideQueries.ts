@@ -1,6 +1,6 @@
 import { RequestStatus, RideStatus } from '@prisma/client';
 import type { DemoRide } from '@/app/rides/demoRides';
-import { getArea } from './areas';
+import { getArea, miles } from './areas';
 import { prisma } from './prisma';
 import { getAverageRatings } from './ratings';
 
@@ -27,6 +27,14 @@ const areaPoint = (id: string): [number, number] | undefined => {
 
 export const areaLabel = (id: string) => getArea(id)?.name ?? id;
 
+/** Rough Oʻahu drive time between two areas: straight-line miles x 1.4 for roads at ~30 mph, plus 5, rounded up to 5. */
+export function tripMinutes(fromId: string, toId: string): number | undefined {
+  const from = getArea(fromId);
+  const to = getArea(toId);
+  if (!from || !to) return undefined;
+  return Math.max(10, Math.ceil((miles(from, to) * 2.8 + 5) / 5) * 5);
+}
+
 /** Open, upcoming rides with seats left, soonest first, in the shape the ride rows use (#157). */
 export async function getOpenRides(): Promise<DemoRide[]> {
   const rides = await prisma.ride.findMany({
@@ -39,22 +47,27 @@ export async function getOpenRides(): Promise<DemoRide[]> {
   });
   const driverRatings = await getAverageRatings(rides.map((ride) => ride.driverId));
   return rides
-    .map((ride) => ({
-      id: ride.id,
-      driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
-      driverRating: driverRatings.get(ride.driverId),
-      from: areaLabel(ride.origin),
-      to: areaLabel(ride.destination),
-      day: rideDay(ride.departureTime),
-      time: rideTime(ride.departureTime),
-      seats: ride.seats - ride.requests.length,
-      verified: true,
-      pickup: areaLabel(ride.origin),
-      car: ride.driver.carDescription || 'Not listed',
-      arrive: '—',
-      note: ride.notes || undefined,
-      fromPoint: areaPoint(ride.origin),
-      toPoint: areaPoint(ride.destination),
-    }))
+    .map((ride) => {
+      const minutes = tripMinutes(ride.origin, ride.destination);
+      return {
+        id: ride.id,
+        driverId: ride.driverId,
+        minutes,
+        driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+        driverRating: driverRatings.get(ride.driverId),
+        from: areaLabel(ride.origin),
+        to: areaLabel(ride.destination),
+        day: rideDay(ride.departureTime),
+        time: rideTime(ride.departureTime),
+        seats: ride.seats - ride.requests.length,
+        verified: true,
+        pickup: areaLabel(ride.origin),
+        car: ride.driver.carDescription || 'Not listed',
+        arrive: minutes ? rideTime(new Date(ride.departureTime.getTime() + minutes * 60_000)) : '—',
+        note: ride.notes || undefined,
+        fromPoint: areaPoint(ride.origin),
+        toPoint: areaPoint(ride.destination),
+      };
+    })
     .filter((ride) => ride.seats > 0);
 }

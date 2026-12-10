@@ -2,14 +2,16 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { CheckCircleFill, ChevronDown } from 'react-bootstrap-icons';
+import { CheckCircleFill, ChevronDown, GeoAltFill } from 'react-bootstrap-icons';
 import type { DemoRide } from '@/app/rides/demoRides';
 import type { RideMatch } from '@/lib/matching';
+import ProfileLink from './ProfileCard';
 import RatingBadge from './RatingBadge';
 import styles from './RideRow.module.css';
 
-/* One ride as a "departure board" row: time first, then the route, then seats and the action.
-   Details opens the ride's pickup, car and note in place, with a link to the full ride page.
+/* One ride as a departure-board row, in the exp-8 hierarchy (#143): time and trip length first,
+   then the driver's face, the route in bold, pickup and arrival, the driver line, seats, and actions.
+   Details opens the pickup, car and note in place, with a link to the full ride page.
    Shared by Home (Rides Leaving Soon) and Find a Ride so both pages stay in step (issue #129). */
 type RowProps = {
   ride: DemoRide;
@@ -17,15 +19,31 @@ type RowProps = {
   match?: RideMatch;
   best?: boolean;
   highlighted?: boolean;
+  /* Find a Ride groups rows by day, so it hides the day on each row. */
+  showDay?: boolean;
 };
 
 const miles = (value: number) => `${value < 0.1 ? '<0.1' : value.toFixed(1)} mi`;
 
-const RideRow = ({ ride, match, best = false, highlighted = false }: RowProps) => {
+const initialsOf = (name: string) => name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+
+const RideRow = ({ ride, match, best = false, highlighted = false, showDay = true }: RowProps) => {
   const [open, setOpen] = useState(false);
   const panelId = `ride-details-${ride.id}`;
   const [clock, meridiem] = ride.time.split(' ');
   const seatLabel = `${ride.seats} ${ride.seats === 1 ? 'seat' : 'seats'} open`;
+  const avatar = (
+    <span className={styles.avatar} aria-hidden={ride.driverId ? undefined : true}>
+      {initialsOf(ride.driver)}
+      {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
+    </span>
+  );
+  const meta = [
+    showDay ? ride.day : null,
+    ride.pickup && ride.pickup !== ride.from ? ride.pickup : null,
+    ride.arrive && ride.arrive !== '—' ? `arrives ${ride.arrive}` : null,
+  ].filter(Boolean).join(' · ');
+
   return (
     <article
       id={`ride-row-${ride.id}`}
@@ -36,26 +54,33 @@ const RideRow = ({ ride, match, best = false, highlighted = false }: RowProps) =
           {clock}
           <span className={styles.meridiem}>{meridiem}</span>
         </time>
-        <span className={styles.day}>{ride.day}</span>
+        <span className={styles.day}>{ride.minutes ? `${ride.minutes} min` : ride.day}</span>
+      </div>
+
+      <div className={styles.face}>
+        {ride.driverId ? <ProfileLink userId={ride.driverId} label={ride.driver}>{avatar}</ProfileLink> : avatar}
       </div>
 
       <div className={styles.route}>
-        <div className={styles.stops}>
-          <span className={styles.stop}>
-            <span className={styles.micro}>From</span>
-            {ride.from}
-          </span>
+        <p className={styles.title}>
+          <b>{ride.from}</b>
           <span className={styles.arrow} aria-hidden="true">→</span>
-          <span className={styles.stop}>
-            <span className={styles.micro}>To</span>
-            {ride.to}
-          </span>
-        </div>
-        <span className={styles.driver}>
-          Driver {ride.driver}
-          {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
-          <RatingBadge rating={ride.driverRating} className="ms-2" />
-        </span>
+          <span className="visually-hidden"> to </span>
+          <b>{ride.to}</b>
+        </p>
+        {meta && (
+          <p className={styles.meta}>
+            <GeoAltFill aria-hidden="true" />
+            {meta}
+          </p>
+        )}
+        <p className={styles.driver}>
+          {ride.driverId
+            ? <ProfileLink userId={ride.driverId} label={ride.driver} className={styles.driverName}>{ride.driver}</ProfileLink>
+            : <span className={styles.driverName}>{ride.driver}</span>}
+          <RatingBadge rating={ride.driverRating} className={styles.rating} />
+          {ride.car && ride.car !== 'Not listed' && <span className={styles.dim}>· {ride.car}</span>}
+        </p>
         {match && (match.pickupMiles !== undefined || match.dropoffMiles !== undefined) && (
           <span className={styles.match} data-testid="ride-match">
             {best && <strong className={styles.best}>Best match</strong>}
@@ -66,9 +91,9 @@ const RideRow = ({ ride, match, best = false, highlighted = false }: RowProps) =
         )}
       </div>
 
-      <div className={styles.seats}>
+      <div className={styles.seats} data-low={ride.seats === 1}>
         <span className={styles.seatDots} aria-hidden="true">
-          {Array.from({ length: ride.seats }, (_, i) => <span key={i} />)}
+          {Array.from({ length: Math.min(ride.seats, 7) }, (_, i) => <span key={i} />)}
         </span>
         <span>{seatLabel}</span>
       </div>

@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { type FormEvent, useCallback, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ChevronDown, Crosshair, GeoAltFill, Search } from 'react-bootstrap-icons';
+import ProfileLink from '@/components/ProfileCard';
 import RatingBadge from '@/components/RatingBadge';
 import RideRow from '@/components/RideRow';
 import type { PinMode } from '@/components/FindRideMap';
@@ -210,6 +211,7 @@ const FindRideClient = ({
         match={pinned ? match : undefined}
         best={ride.id === bestId}
         highlighted={ride.id === selectedId}
+        showDay={pinned}
       />
     </div>
   );
@@ -322,7 +324,9 @@ const FindRideClient = ({
                     {next.driver.split(' ').map((part) => part[0]).join('').slice(0, 2)}
                   </span>
                   <p>
-                    <b>{next.driver}</b>
+                    {next.driverId
+                      ? <ProfileLink userId={next.driverId} label={next.driver}><b>{next.driver}</b></ProfileLink>
+                      : <b>{next.driver}</b>}
                     <span>{next.car}</span>
                   </p>
                   <RatingBadge rating={next.driverRating} />
