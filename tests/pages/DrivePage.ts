@@ -34,6 +34,11 @@ export class DrivePage extends BasePage {
     await this.page.getByRole('button', { name: 'Post Ride' }).click();
   }
 
+  /** The error shown under the Notes box when the note breaks a rule (#206). */
+  notesError(): Locator {
+    return this.page.locator('#rideNotes ~ .invalid-feedback');
+  }
+
   /** The SweetAlert title shown after a ride is posted. */
   statusMessage(): Locator {
     return this.page.locator('.swal2-title');
