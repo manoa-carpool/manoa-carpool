@@ -414,3 +414,14 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+
+/* long notes and car names (#206): wrap long words and show at most 2 lines */
+.clamp {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

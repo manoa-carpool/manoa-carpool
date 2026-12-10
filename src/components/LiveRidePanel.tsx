@@ -7,7 +7,10 @@ import dynamic from 'next/dynamic';
 import type { LatLngTuple } from 'leaflet';
 import { Broadcast, GeoAltFill } from 'react-bootstrap-icons';
 import { miles } from '@/lib/areas';
+import { rememberSpot } from '@/lib/currentSpot';
 import { getLiveLocations, shareLocation, stopSharing, type LiveState } from '@/lib/liveActions';
+
+import type { RideStops } from './LiveRideMap';
 
 const LiveRideMap = dynamic(() => import('./LiveRideMap'), {
   ssr: false,
@@ -29,7 +32,19 @@ type WakeLock = { release: () => Promise<void> };
  * Live ride (#189): the driver and accepted riders can share their location and watch each other
  * on one map. Phones send their spot every 5 seconds; the map refreshes every 5 seconds.
  */
-export default function LiveRidePanel({ rideId, center }: { rideId: number; center: LatLngTuple }) {
+type Props = {
+  rideId: number;
+  center: LatLngTuple;
+  stops?: RideStops;
+  /** #216: the Trip card bumps this to start sharing (Start trip / I'm ready). */
+  shareRequest?: number;
+  /** #216: stop sharing once this person's side of the ride is finished. */
+  stopNow?: boolean;
+  /** #216: every new GPS reading, so the Trip card can tell when you've arrived. */
+  onPosition?: (spot: { lat: number; lng: number; accuracy: number }) => void;
+};
+
+export default function LiveRidePanel({ rideId, center, stops, shareRequest = 0, stopNow = false, onPosition }: Props) {
   const [state, setState] = useState<LiveState | null>(null);
   const [sharing, setSharing] = useState(false);
   const [message, setMessage] = useState('');
@@ -38,6 +53,12 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
   const watchId = useRef<number | null>(null);
   const latest = useRef<Spot | null>(null);
   const wakeLock = useRef<WakeLock | null>(null);
+  // #214: this phone's own status, so people can see sharing is really working
+  const [lastSent, setLastSent] = useState<number | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [gpsFix, setGpsFix] = useState<number | null>(null);
+  const onPositionRef = useRef(onPosition);
+  useEffect(() => { onPositionRef.current = onPosition; }, [onPosition]);
 
   const refresh = useCallback(async () => {
     try {
@@ -62,6 +83,7 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
       if (!latest.current) return;
       try {
         unwrap(await shareLocation(rideId, latest.current));
+        setLastSent(Date.now());
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'Could not share your location.');
       }
@@ -105,11 +127,15 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
       ({ coords }) => {
         const first = !latest.current;
         latest.current = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy };
+        setAccuracy(coords.accuracy);
+        setGpsFix(Date.now());
+        rememberSpot({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy });
+        onPositionRef.current?.({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy });
         if (!first) setMessage((text) => (text.startsWith('Weak') ? 'Sharing your location with this ride. Keep this page open.' : text));
         if (first) {
           setSharing(true);
           setMessage('Sharing your location with this ride. Keep this page open.');
-          shareLocation(rideId, latest.current).then(unwrap).then(refresh).catch((error: unknown) => {
+          shareLocation(rideId, latest.current).then(unwrap).then(() => { setLastSent(Date.now()); return refresh(); }).catch((error: unknown) => {
             setMessage(error instanceof Error ? error.message : 'Could not share your location.');
           });
         }
@@ -132,6 +158,22 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
     const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLock> } };
     nav.wakeLock?.request('screen').then((lock) => { wakeLock.current = lock; }).catch(() => {});
   };
+
+  // #216: Start trip / I'm ready turn sharing on; finishing turns it off
+  const startRef = useRef(start);
+  const stopRef = useRef(stop);
+  useEffect(() => {
+    startRef.current = start;
+    stopRef.current = stop;
+  });
+  useEffect(() => {
+    if (shareRequest > 0 && watchId.current === null) startRef.current();
+  }, [shareRequest]);
+  useEffect(() => {
+    if (stopNow && watchId.current !== null) {
+      stopRef.current(true);
+    }
+  }, [stopNow]);
 
   const people = state?.people ?? [];
   const driver = people.find((person) => person.role === 'Driver');
@@ -169,6 +211,14 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
           </p>
         )}
         <p role="status" className="small mt-2 mb-0" style={{ color: '#197653' }}>{message}</p>
+        {sharing && (
+          <p className="small mb-0 mt-1" data-testid="my-sharing-status">
+            <strong>Your phone:</strong>{' '}
+            {lastSent ? `sent ${ago(new Date(lastSent).toISOString(), now)}` : 'waiting for GPS…'}
+            {accuracy !== null && ` · ±${Math.round(accuracy)} m`}
+            {gpsFix !== null && now - gpsFix > 60_000 && ' · no new GPS reading for over a minute (screen locked or weak signal?)'}
+          </p>
+        )}
         {state?.open && (
           <details className="small mt-2" open={message.startsWith('Location is blocked')}>
             <summary className="fw-semibold" style={{ color: '#103c30' }}>Location not working on your phone?</summary>
@@ -192,7 +242,7 @@ export default function LiveRidePanel({ rideId, center }: { rideId: number; cent
 
       {state?.open && (
         <>
-          <LiveRideMap people={people} center={center} fitKey={fitKey} />
+          <LiveRideMap people={people} center={center} fitKey={fitKey} stops={stops} />
           <div className="card-body p-3">
             <div className="d-flex justify-content-between align-items-center mb-2">
               <strong>{people.length} sharing now</strong>

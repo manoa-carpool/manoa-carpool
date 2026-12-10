@@ -53,6 +53,10 @@
 .verified { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: #9fd9bd; color: var(--pine); font-size: .74rem; font-weight: 700; }
 .facts { display: grid; gap: 4px; }
 .facts p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; }
+.facts p, .driverCard p span { min-width: 0; overflow-wrap: anywhere; }
+.facts p svg { flex: 0 0 auto; }
+/* a long car line wraps and stops at 2 lines (#206) */
+.clamp { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 14px; border-top: 1px dashed rgb(250 248 243 / .25); }
 .stats dt { color: rgb(250 248 243 / .7); font: 600 .64rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .stats dd { margin: 2px 0 0; color: #fff; font: 650 1.35rem/1.1 var(--mono); }

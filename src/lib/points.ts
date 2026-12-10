@@ -12,6 +12,8 @@ import { getArea } from './areas';
 export const POINTS_PER_RIDER = 10;
 export const FIRST_RIDE_BONUS = 5;
 export const MAX_COUNTED_RIDES_PER_DAY = 2;
+/** #218: riders earn points too, once per verified seat. */
+export const RIDER_POINTS = 5;
 
 export type RideForPoints = {
   /** One entry per confirmed rider; true when the driver has never driven this rider before. */

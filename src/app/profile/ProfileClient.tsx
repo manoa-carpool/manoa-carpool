@@ -185,7 +185,7 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
                 <div className={styles.facts}>
                   <p><HouseDoor aria-hidden="true" /> {area ? `Home area: ${area}` : 'No home area yet'}</p>
                   {activeCar && (
-                    <p><CarFrontFill aria-hidden="true" /> {activeCar.description} · {plural(activeCar.seats, 'seat')}</p>
+                    <p><CarFrontFill aria-hidden="true" /> <span className={styles.clamp}>{activeCar.description} · {plural(activeCar.seats, 'seat')}</span></p>
                   )}
                 </div>
                 <dl className={styles.stats}>
@@ -340,7 +340,7 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
                 <Avatar name={name} initials={initials} avatar={chosenAvatar} className={styles.avatarSmall} />
                 <p>
                   <b>{name}</b>
-                  <span>{activeCar ? `${activeCar.description} · ${plural(activeCar.seats, 'seat')}` : 'Add a car and seats to show up as a driver'}</span>
+                  <span className={styles.clamp}>{activeCar ? `${activeCar.description} · ${plural(activeCar.seats, 'seat')}` : 'Add a car and seats to show up as a driver'}</span>
                 </p>
                 <span className={styles.ratingChip}>{ratingText === 'New' ? 'New' : `★ ${ratingText}`}</span>
               </div>

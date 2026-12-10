@@ -18,7 +18,10 @@
 .identity h2 { margin: 0; color: #fff; font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere; }
 .verified { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #9fd9bd; color: #103c30; font-size: .74rem; font-weight: 700; }
 .facts { display: grid; gap: 6px; }
-.facts p { display: flex; align-items: center; gap: 8px; margin: 0; color: #1d2420; font-size: .92rem; }
+.facts p { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; color: #1d2420; font-size: .92rem; overflow-wrap: anywhere; }
+.facts svg { flex: 0 0 auto; }
+/* a long car line wraps and stops at 2 lines (#206) */
+.clamp { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .facts svg { color: #197653; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 12px; border-radius: 12px; background: #f4f1e9; }
 .stats dt { color: #5f675f; font: 600 .62rem var(--font-geist-mono), ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }

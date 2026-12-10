@@ -19,7 +19,8 @@ import { nearestArea, type Point } from '@/lib/matching';
 import type { RatingSummary } from '@/lib/ratings';
 import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
-import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
+import { RIDE_NOTE_MAX } from '@/lib/textChecks';
+import { MAX_DAYS_AHEAD, RideSchema, type RideFormValues } from '@/lib/validationSchemas';
 
 const RidePinMap = dynamic(() => import('@/components/FindRideMap'), {
   ssr: false,
@@ -120,6 +121,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const [pinMode, setPinMode] = useState<PinMode>('pickup');
   const [pins, setPins] = useState<Partial<Record<PinMode, Point>>>({});
   const [pinError, setPinError] = useState(false);
+  // Latest departure the date picker allows (#222), in Hawaii time, fixed when the page loads.
+  const [latestDeparture] = useState(() => new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000 - 10 * 60 * 60 * 1000).toISOString().slice(0, 16));
   const {
     register,
     control,
@@ -315,6 +318,23 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideDepartureTime">
                     <Form.Label>Departure date and time</Form.Label>
+                    {/* #220: most real rides leave soon, so the quickest choices come first */}
+                    <div className="drive-preset-chips mb-2" role="group" aria-label="Leave soon">
+                      {[5, 15, 30].map((minutes) => (
+                        <button
+                          key={minutes}
+                          type="button"
+                          onClick={() => {
+                            setPreset(null);
+                            const when = new Date(Date.now() + minutes * 60 * 1000);
+                            when.setSeconds(0, 0);
+                            setValue('departureTime', when, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+                          }}
+                        >
+                          {minutes === 5 ? 'Leave now (5 min)' : `In ${minutes} min`}
+                        </button>
+                      ))}
+                    </div>
                     {presets.length > 0 && (
                       <div className="drive-presets">
                         <div className="drive-presets-head">
@@ -353,6 +373,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                       render={({ field }) => (
                         <Form.Control
                           type="datetime-local"
+                          max={latestDeparture}
                           name={field.name}
                           ref={field.ref}
                           onBlur={field.onBlur}
@@ -387,7 +408,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideNotes">
                     <Form.Label>Notes (optional)</Form.Label>
-                    <Form.Control as="textarea" rows={3} maxLength={1000} isInvalid={!!errors.notes} {...register('notes')} />
+                    <Form.Control as="textarea" rows={3} maxLength={RIDE_NOTE_MAX * 2} isInvalid={!!errors.notes} {...register('notes')} />
                     <Form.Control.Feedback type="invalid">{errors.notes?.message}</Form.Control.Feedback>
                   </Form.Group>
 

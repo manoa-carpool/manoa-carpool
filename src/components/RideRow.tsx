@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CheckCircleFill, ChevronDown, GeoAltFill } from 'react-bootstrap-icons';
 import type { DemoRide } from '@/app/rides/demoRides';
 import type { RideMatch } from '@/lib/matching';
+import { RIDE_NOTE_MAX, truncateText } from '@/lib/textChecks';
 import Avatar from './Avatar';
 import ProfileLink from './ProfileCard';
 import RatingBadge from './RatingBadge';
@@ -79,7 +80,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
             ? <ProfileLink userId={ride.driverId} label={ride.driver} className={styles.driverName}>{ride.driver}</ProfileLink>
             : <span className={styles.driverName}>{ride.driver}</span>}
           <RatingBadge rating={ride.driverRating} className={styles.rating} />
-          {ride.car && ride.car !== 'Not listed' && <span className={styles.dim}>· {ride.car}</span>}
+          {ride.car && ride.car !== 'Not listed' && <span className={`${styles.dim} ${styles.clamp}`}>· {ride.car}</span>}
         </p>
         {match && (match.pickupMiles !== undefined || match.dropoffMiles !== undefined) && (
           <span className={styles.match} data-testid="ride-match">
@@ -125,12 +126,13 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
             </div>
             <div>
               <dt className={styles.micro}>Car</dt>
-              <dd>{ride.car}</dd>
+              <dd className={styles.clamp}>{ride.car}</dd>
             </div>
             {ride.note && (
               <div className={styles.note}>
                 <dt className={styles.micro}>Driver&apos;s note</dt>
-                <dd>{ride.note}</dd>
+                {/* at most 2 lines here (#206); the full note is on the ride page */}
+                <dd className={styles.clamp} data-testid="ride-note">{truncateText(ride.note, RIDE_NOTE_MAX)}</dd>
               </div>
             )}
           </dl>

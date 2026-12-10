@@ -5,24 +5,38 @@
 import { RequestStatus } from '@prisma/client';
 import { toResult } from '@/lib/actionResult';
 import { auth } from './auth';
-import { miles } from './areas';
+import { getArea, miles } from './areas';
 import { newPickupCode, notify, notifyChat, personName } from './notify';
 import { prisma } from './prisma';
 import { rideCode } from './rideOverlap';
+import { truncateText } from './textChecks';
+import { ChatMessageSchema } from './validationSchemas';
 
-const MAX_MESSAGE = 500;
 const MAX_SPOT = 200;
 const MAX_CODE_TRIES = 5;
 
 export type ChatMessage = { id: number; from: string; mine: boolean; driver: boolean; body: string; at: string };
 export type Coordination = {
   role: 'Driver' | 'Rider';
+  /** #210: finishing and changing the drop-off */
+  departed: boolean;
+  over: boolean;
+  destinationId: string;
+  destinationName: string;
+  origin: string;
+  finished: boolean;
+  /** #216 trip mode */
+  tripStarted: boolean;
+  rideCode: string;
+  driverName: string;
+  driverCar: string;
+  dropoff: { lat: number; lng: number; radiusMiles: number } | null;
   pickupSpot: string;
   /** The rider's own pickup code, to show the driver. */
   myCode: string | null;
   pickedUp: boolean;
   /** Driver only: the accepted riders and whether each was picked up. */
-  riders: { requestId: number; name: string; pickedUp: boolean; triesLeft: number; pickupMiles: number | null }[];
+  riders: { requestId: number; name: string; pickedUp: boolean; finished: boolean; triesLeft: number; pickupMiles: number | null }[];
   messages: ChatMessage[];
 };
 
@@ -35,7 +49,12 @@ async function member(rideId: number) {
     select: {
       id: true,
       pickupSpot: true,
-      driver: { select: { id: true, email: true, firstName: true, lastName: true } },
+      departureTime: true,
+      startedAt: true,
+      status: true,
+      origin: true,
+      destination: true,
+      driver: { select: { id: true, email: true, firstName: true, lastName: true, carDescription: true, activeCar: { select: { description: true } } } },
       requests: {
         where: { status: RequestStatus.ACCEPTED },
         orderBy: { id: 'asc' },
@@ -45,6 +64,10 @@ async function member(rideId: number) {
           pickupAttempts: true,
           pickedUpAt: true,
           pickupMiles: true,
+          driverConfirmed: true,
+          driverLocVerified: true,
+          riderConfirmed: true,
+          riderLocVerified: true,
           rider: { select: { id: true, email: true, firstName: true, lastName: true } },
         },
       },
@@ -72,8 +95,25 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
     take: 200,
     select: { id: true, body: true, createdAt: true, user: { select: { id: true, email: true, firstName: true, lastName: true } } },
   });
+  const finished = isDriver
+    ? ride.requests.length > 0 && ride.requests.every((request) => request.driverConfirmed && request.driverLocVerified)
+    : Boolean(myRequest?.riderConfirmed && myRequest.riderLocVerified);
   return {
     role: isDriver ? 'Driver' : 'Rider',
+    departed: ride.departureTime <= new Date(),
+    over: ride.status === 'CANCELLED' || ride.status === 'COMPLETED',
+    destinationId: ride.destination,
+    destinationName: getArea(ride.destination)?.name ?? ride.destination,
+    tripStarted: Boolean(ride.startedAt) || ride.requests.some((request) => request.pickedUpAt),
+    rideCode: rideCode(ride.id),
+    driverName: personName(ride.driver),
+    driverCar: ride.driver.activeCar?.description || ride.driver.carDescription || '',
+    dropoff: (() => {
+      const area = getArea(ride.destination);
+      return area ? { lat: area.lat, lng: area.lng, radiusMiles: area.radiusMiles ?? 3 } : null;
+    })(),
+    origin: ride.origin,
+    finished,
     pickupSpot: ride.pickupSpot,
     myCode: myRequest?.pickupCode ?? null,
     pickedUp: Boolean(myRequest?.pickedUpAt),
@@ -81,6 +121,7 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
       requestId: request.id,
       name: personName(request.rider),
       pickedUp: Boolean(request.pickedUpAt),
+      finished: Boolean(request.driverConfirmed && request.driverLocVerified),
       triesLeft: Math.max(0, MAX_CODE_TRIES - request.pickupAttempts),
       pickupMiles: request.pickupMiles,
     })) : [],
@@ -97,13 +138,12 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
 
 async function sendRideMessageAction(rideId: number, text: string): Promise<void> {
   const { ride, me, others } = await member(rideId);
-  const body = String(text ?? '').trim();
-  if (!body) throw new Error('Type a message first.');
-  if (body.length > MAX_MESSAGE) throw new Error(`Keep messages under ${MAX_MESSAGE} characters.`);
+  // the same length, line-break, link and repetition checks as the chat box (#206)
+  const { body } = await ChatMessageSchema.validate({ body: String(text ?? '') }, { stripUnknown: true });
   await prisma.rideMessage.create({ data: { rideId, userId: me.id, body } });
   await notifyChat(others, {
     kind: 'chat',
-    text: `${personName(me)} on ${rideCode(ride.id)}: ${body.length > 80 ? `${body.slice(0, 77)}…` : body}`,
+    text: `${personName(me)} on ${rideCode(ride.id)}: ${truncateText(body, 78)}`,
     href: `/rides/${ride.id}`,
   });
 }
@@ -174,4 +214,20 @@ export async function setPickupSpot(...args: Parameters<typeof setPickupSpotActi
 }
 export async function confirmPickup(...args: Parameters<typeof confirmPickupAction>) {
   return toResult(() => confirmPickupAction(...args));
+}
+
+/** #216: the driver taps Start trip: riders are told, and the trip card switches to "On the way". */
+async function startTripAction(rideId: number): Promise<void> {
+  const { ride, isDriver, others } = await member(rideId);
+  if (!isDriver) throw new Error('Only the driver can start the trip.');
+  if (ride.status === 'CANCELLED' || ride.status === 'COMPLETED') throw new Error('This ride is already over.');
+  if (ride.departureTime.getTime() - Date.now() > 60 * 60 * 1000) throw new Error('You can start the trip up to 1 hour before it leaves.');
+  const updated = await prisma.ride.updateMany({ where: { id: rideId, startedAt: null }, data: { startedAt: new Date() } });
+  if (updated.count) {
+    await notify(others, { kind: 'trip-started', text: `${personName(ride.driver)} started ${rideCode(ride.id)}. Open the ride and tap “I’m ready” to share your location.`, href: `/rides/${ride.id}` });
+  }
+}
+
+export async function startTrip(...args: Parameters<typeof startTripAction>) {
+  return toResult(() => startTripAction(...args));
 }
