@@ -57,18 +57,4 @@ test('a new rider can request a ride and see the driver confirm their seat', asy
   }
 });
 
-test.fixme('rider confirms the ride', () => {
-  // Waiting on #150.
-});
-
-test.fixme('rider rates the driver', () => {
-  // Waiting on #139.
-});
-
-test.fixme('driver rates the rider', () => {
-  // Waiting on #165.
-});
-
-test.fixme('user reports another user', () => {
-  // Waiting on #140.
-});
+// Confirming a ride (#134), rating both ways (#139, #165), and reporting (#140) are covered in ride-feedback.spec.ts.

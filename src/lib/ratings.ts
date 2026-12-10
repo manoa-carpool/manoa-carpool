@@ -1,4 +1,5 @@
-// Temporary until #139 merges. Replace with #139's getAverageRating.
+// Rating averages (#139; first written by Robert for #162). Averages only show after 5 ratings,
+// so a single rating can't be traced back to one rider. New ratings come from rateUser in feedbackActions.ts.
 import { prisma } from './prisma';
 
 export const MIN_RATINGS_TO_SHOW = 5;

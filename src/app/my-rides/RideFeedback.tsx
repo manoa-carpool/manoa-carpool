@@ -1,0 +1,164 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { CheckCircleFill, Flag, StarFill } from 'react-bootstrap-icons';
+import { confirmRide, rateUser, reportUser } from '@/lib/feedbackActions';
+import { REPORT_REASONS } from '@/lib/reportReasons';
+import styles from './my-rides.module.css';
+
+export type FeedbackEntry = {
+  requestId: number;
+  rideId: number;
+  /** The other person on this seat: the driver (for a rider) or one rider (for a driver). */
+  otherId: number;
+  otherName: string;
+  myRole: 'Driver' | 'Rider';
+  myConfirmed: boolean;
+  otherConfirmed: boolean;
+  rated: boolean;
+};
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong. Try again.');
+
+/** One person on a past ride: confirm it happened (#134), then rate them (#139) or report a problem (#140). */
+function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [panel, setPanel] = useState<'rate' | 'report' | null>(null);
+  const [score, setScore] = useState(0);
+  const [comment, setComment] = useState('');
+  const [reason, setReason] = useState('');
+  const [details, setDetails] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const who = entry.myRole === 'Rider' ? 'driver' : 'rider';
+  const rateLabel = showName ? `Rate ${entry.otherName}` : `Rate ${who}`;
+
+  const run = (action: () => Promise<unknown>, done: string) => {
+    setError('');
+    startTransition(async () => {
+      try {
+        await action();
+        setMessage(done);
+        setPanel(null);
+        router.refresh();
+      } catch (err) {
+        setError(errorText(err));
+      }
+    });
+  };
+
+  const bothConfirmed = entry.myConfirmed && entry.otherConfirmed;
+
+  return (
+    <div className={styles.feedback} data-testid="ride-feedback">
+      {showName && <span className={styles.feedbackName}>{entry.otherName}</span>}
+      <div className={styles.feedbackActions}>
+        {!entry.myConfirmed && (
+          <button
+            type="button"
+            className={`btn ${styles.rateButton}`}
+            disabled={pending}
+            onClick={() => run(() => confirmRide(entry.requestId), 'Thanks! Ride confirmed.')}
+          >
+            {showName ? `Confirm ride with ${entry.otherName}` : 'Confirm ride happened'}
+          </button>
+        )}
+        {entry.myConfirmed && !entry.otherConfirmed && (
+          <span className={styles.feedbackNote}>Waiting for {entry.otherName} to confirm</span>
+        )}
+        {bothConfirmed && !entry.rated && (
+          <button
+            type="button"
+            className={`btn ${styles.rateButton}`}
+            aria-expanded={panel === 'rate'}
+            onClick={() => setPanel(panel === 'rate' ? null : 'rate')}
+          >
+            {rateLabel}
+          </button>
+        )}
+        {bothConfirmed && entry.rated && (
+          <span className={styles.feedbackNote}><CheckCircleFill aria-hidden="true" /> Rated</span>
+        )}
+        <button
+          type="button"
+          className={styles.reportLink}
+          aria-expanded={panel === 'report'}
+          onClick={() => setPanel(panel === 'report' ? null : 'report')}
+        >
+          <Flag aria-hidden="true" /> Report
+        </button>
+      </div>
+
+      {panel === 'rate' && (
+        <form
+          className={styles.feedbackForm}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!score) { setError('Pick 1 to 5 stars.'); return; }
+            run(() => rateUser({ rideId: entry.rideId, rateeId: entry.otherId, score, comment }), 'Thanks for rating!');
+          }}
+        >
+          <fieldset className={styles.stars}>
+            <legend>How was the ride with {entry.otherName}?</legend>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-label={`${value} star${value === 1 ? '' : 's'}`}
+                aria-pressed={score === value}
+                data-on={value <= score}
+                onClick={() => setScore(value)}
+              >
+                <StarFill aria-hidden="true" />
+              </button>
+            ))}
+          </fieldset>
+          <label className={styles.feedbackField}>
+            Comment (optional, only admins see it)
+            <textarea value={comment} maxLength={500} rows={2} onChange={(event) => setComment(event.target.value)} />
+          </label>
+          <button type="submit" className={`btn ${styles.rateButton}`} disabled={pending}>Send rating</button>
+        </form>
+      )}
+
+      {panel === 'report' && (
+        <form
+          className={styles.feedbackForm}
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(
+              () => reportUser({ reportedUserId: entry.otherId, rideId: entry.rideId, reason, details }),
+              'Report sent. An admin will review it.',
+            );
+          }}
+        >
+          <label className={styles.feedbackField}>
+            What happened?
+            <select value={reason} required onChange={(event) => setReason(event.target.value)}>
+              <option value="" disabled>Pick a reason</option>
+              {REPORT_REASONS.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className={styles.feedbackField}>
+            Details {reason === 'Other' ? '' : '(optional)'}
+            <textarea value={details} maxLength={500} rows={2} onChange={(event) => setDetails(event.target.value)} />
+          </label>
+          <button type="submit" className={`btn ${styles.rateButton}`} disabled={pending}>Send report</button>
+        </form>
+      )}
+
+      <p className={error ? styles.feedbackError : styles.feedbackNote} role="status">{error || message}</p>
+    </div>
+  );
+}
+
+/** Feedback for everyone on one past ride. */
+export default function RideFeedback({ entries }: { entries: FeedbackEntry[] }) {
+  return (
+    <div className={styles.feedbackList}>
+      {entries.map((entry) => <Entry key={entry.requestId} entry={entry} showName={entries.length > 1} />)}
+    </div>
+  );
+}

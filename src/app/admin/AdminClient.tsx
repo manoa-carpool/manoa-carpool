@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import type { ReportStatus, RideStatus, Role } from '@prisma/client';
 import AdminAwards, { type AwardProps } from './AdminAwards';
+import AdminSimulator from './AdminSimulator';
 import { changeReportStatus } from './consoleActions';
 import styles from './admin.module.css';
 
@@ -378,6 +379,7 @@ export default function AdminClient({ users, rides, reports, ratings, prizes, wi
                     : <p className={styles.empty}>No open reports.</p>}
                 </section>
               </div>
+              <AdminSimulator emails={users.filter((user) => user.status === 'USER').map((user) => user.title)} />
             </>
           )}
           {view === 'Semester prizes' && <AdminAwards prizes={prizes} winners={winners} semester={semester} />}

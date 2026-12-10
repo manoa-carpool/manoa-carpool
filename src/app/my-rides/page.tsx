@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Badge, Button } from 'react-bootstrap';
+import { Badge } from 'react-bootstrap';
 import { ArrowRight, CarFrontFill, PersonFill } from 'react-bootstrap-icons';
 import { RequestStatus, RideStatus } from '@prisma/client';
 import { auth } from '@/lib/auth';
@@ -10,6 +10,7 @@ import { areaName } from './areaName';
 import CancelRequestButton from './CancelRequestButton';
 import { formatRideDate } from './formatRideDate';
 import RiderPass from './RiderPass';
+import RideFeedback, { type FeedbackEntry } from './RideFeedback';
 import styles from './my-rides.module.css';
 
 type Status = 'Confirmed' | 'Requested' | 'Open' | 'Full' | 'Cancelled' | 'Declined';
@@ -28,6 +29,8 @@ type Ride = {
   canRate: boolean;
   /** Set for the user's own PENDING request, so the row can offer Cancel. */
   cancellableRequestId?: number;
+  /** Past rides: confirm, rate, or report each person on the ride (#134, #139, #140). */
+  feedback: FeedbackEntry[];
 };
 
 const statusClass: Record<Status, string> = {
@@ -67,13 +70,28 @@ const loadMyRides = async (email: string) => {
     where: { email },
     include: {
       ratingsReceived: { select: { score: true } },
-      ridesDriven: { include: { requests: { select: { status: true } } } },
+      ratingsGiven: { select: { rideId: true, rateeId: true } },
+      ridesDriven: {
+        include: {
+          requests: {
+            select: {
+              id: true,
+              status: true,
+              riderId: true,
+              driverConfirmed: true,
+              riderConfirmed: true,
+              rider: { select: { firstName: true, lastName: true, email: true } },
+            },
+          },
+        },
+      },
       rideRequests: { include: { ride: { include: { driver: true } } } },
     },
   });
   if (!user) return null;
 
   const now = new Date();
+  const rated = new Set(user.ratingsGiven.map((rating) => `${rating.rideId}:${rating.rateeId}`));
   const hasEnded = (ride: { departureTime: Date; status: RideStatus }) => (
     ride.departureTime < now || ride.status === RideStatus.COMPLETED
   );
@@ -95,6 +113,18 @@ const loadMyRides = async (email: string) => {
       status: rideStatus[ride.status],
       isPast,
       canRate: riders > 0,
+      feedback: ride.requests
+        .filter((r) => r.status === RequestStatus.ACCEPTED)
+        .map((r) => ({
+          requestId: r.id,
+          rideId: ride.id,
+          otherId: r.riderId,
+          otherName: shortName(r.rider),
+          myRole: 'Driver' as const,
+          myConfirmed: r.driverConfirmed,
+          otherConfirmed: r.riderConfirmed,
+          rated: rated.has(`${ride.id}:${r.riderId}`),
+        })),
     };
   });
 
@@ -109,6 +139,16 @@ const loadMyRides = async (email: string) => {
     isPast: hasEnded(request.ride),
     canRate: true,
     cancellableRequestId: request.status === RequestStatus.PENDING ? request.id : undefined,
+    feedback: request.status === RequestStatus.ACCEPTED ? [{
+      requestId: request.id,
+      rideId: request.rideId,
+      otherId: request.ride.driverId,
+      otherName: shortName(request.ride.driver),
+      myRole: 'Rider' as const,
+      myConfirmed: request.riderConfirmed,
+      otherConfirmed: request.driverConfirmed,
+      rated: rated.has(`${request.rideId}:${request.ride.driverId}`),
+    }] : [],
   }));
 
   const all = [...driving, ...riding];
@@ -248,9 +288,7 @@ const MyRidesPage = async () => {
                 <RideRow
                   key={ride.key}
                   ride={ride}
-                  action={ride.canRate && (
-                    <Button className={styles.rateButton}>{ride.role === 'Rider' ? 'Rate driver' : 'Rate rider'}</Button>
-                  )}
+                  action={ride.canRate && ride.feedback.length > 0 && <RideFeedback entries={ride.feedback} />}
                 />
               ))}
             </section>
