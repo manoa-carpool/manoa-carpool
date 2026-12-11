@@ -216,10 +216,10 @@
 .inspectorHeader h2 { margin-top: 7px; }
 .inspectorHeader p { color: var(--muted); font-size: 13px; }
 .inspectorHeader button { flex: 0 0 44px; padding: 4px; font-size: 22px; line-height: 1; }
-.details { display: grid; gap: 10px; margin-top: 14px; }
-.details > div { padding-top: 8px; border-top: 1px solid var(--line); }
+.details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+.details > div { min-width: 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .details dt { color: var(--muted); font-size: 12px; font-weight: 600; }
-.details dd { white-space: pre-wrap; }
+.details dd { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dialog {
   position: fixed;
   inset: auto 0 0;
@@ -236,6 +236,8 @@
 .reportActions p { color: var(--muted); font-size: 13px; }
 .reportActions p:not(:empty) { margin-top: 6px; }
 .inlineActions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Only panel-level actions need an inset; report and prize actions already have one. */
+.panel > .inlineActions { padding: 0 16px 14px; }
 
 .awards { display: grid; gap: 16px; }
 .formHint { margin: 0 16px 8px; color: var(--muted); }
@@ -283,6 +285,7 @@
   .table :is(th, td) { padding-inline: 6px; }
   .table th:last-child { width: 86px; }
   .toolbar { padding-inline: 12px; }
+  .panel > .inlineActions { padding-inline: 12px; }
   .page :is(input, select) { font-size: 16px; }
   .formFields { grid-template-columns: minmax(0, 2fr) minmax(72px, 1fr); }
   .formFields label:nth-child(3) { grid-column: 1 / -1; }
