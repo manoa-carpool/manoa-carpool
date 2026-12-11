@@ -550,6 +550,19 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .phone.desktop #noteModal .mcard{width:380px;margin:8px 14px 0 0;border-radius:16px;box-shadow:0 16px 40px rgba(16,30,24,.18);border:1px solid var(--line)}
 /* animations off: no motion anywhere */
 /* v16: bigger map, inline chat, badges, ride cards */
+/* v20 */
+.ddcustom{border-top:1px solid var(--line);margin-top:6px;padding:8px 10px 4px;display:flex;flex-direction:column;gap:8px}
+.ddcustom .ddhead{display:flex;align-items:center;gap:6px;padding:0}
+.ddcustom .ddhead .ic{width:14px;height:14px}
+.ddcustom label{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 .85rem var(--sans);color:var(--muted)}
+.ddcustom input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:600 .9rem var(--sans);color:var(--ink);background:#fff}
+.accepted ~ .row2 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.accepted ~ .row2 .ic{width:17px;height:17px}
+.prizebtn.mini{padding:9px 12px;gap:10px;border-radius:12px;flex:0 0 auto;height:auto;min-height:0;align-self:stretch}
+.accepted ~ .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prizebtn.mini .pz{width:28px;height:28px}
+.prizebtn.mini .pz .ic{width:15px;height:15px}
+.prizebtn.mini span:nth-child(2){flex-direction:row;align-items:baseline;gap:6px;font-size:.9rem}
 /* v19 */
 .alttime{display:flex;flex-direction:column;gap:8px}
 .alttime .link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
@@ -2109,12 +2122,14 @@ $('#showRides').onclick = () => {
 };
 const toMin = r => { const [h, m] = r.t.split(':'); return (+h % 12 + (r.p === 'PM' ? 12 : 0)) * 60 + +m; };
 const bucket = m => m < 420 ? 'early' : m < 540 ? 'morning' : m < 780 ? 'midday' : m < 1020 ? 'afternoon' : 'evening';
-const F = { sort: 'dist', time: new Set(), seats: 0, dist: 0, driver: new Set() };
+const F = { sort: 'dist', time: new Set(), seats: 0, dist: 0, driver: new Set(), custom: null };
+const minTo = m => `${(Math.floor(m / 60) % 12) || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`;
+const minIn = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const DD = {
   sort: { ic: 'sort', type: 'radio', head: 'Sort by', opts: [['dist', 'Closest to you'], ['time', 'Leaving soonest'], ['rating', 'Best rated'], ['seats', 'Most seats']],
     label: () => ({ dist: 'Closest', time: 'Soonest', rating: 'Best rated', seats: 'Most seats' })[F.sort], on: () => false },
   time: { ic: 'clock', type: 'check', head: 'Leaving', opts: [['early', 'Before 7 AM'], ['morning', '7–9 AM'], ['midday', '9 AM–1 PM'], ['afternoon', '1–5 PM'], ['evening', 'After 5 PM']],
-    label: () => F.time.size === 1 ? DD.time.opts.find(o => F.time.has(o[0]))[1] : F.time.size ? `Time · ${F.time.size}` : 'Time', on: () => F.time.size > 0 },
+    label: () => F.custom ? `${minTo(F.custom[0]).replace(/ (AM|PM)$/, F.custom[0] < 720 === F.custom[1] < 720 ? '' : ' $1')}–${minTo(F.custom[1])}` : F.time.size === 1 ? DD.time.opts.find(o => F.time.has(o[0]))[1] : F.time.size ? `Time · ${F.time.size}` : 'Time', on: () => F.time.size > 0 || !!F.custom },
   seats: { ic: 'user', type: 'radio', head: 'Open seats', opts: [[0, 'Any'], [2, '2 or more'], [3, '3 or more']],
     label: () => F.seats ? `${F.seats}+ seats` : 'Seats', on: () => F.seats > 0 },
   dist: { ic: 'near', type: 'radio', head: 'Pickup distance', opts: [[0, 'Any distance'], [1, 'Within 1 mi'], [3, 'Within 3 mi']],
@@ -2135,6 +2150,10 @@ function openMenu(k, btn) {
   const d = DD[k], m = $('#ddmenu');
   m.innerHTML = `<div class="ddhead">${d.head}</div>` + d.opts.map(([v, t]) =>
     `<button class="opt ${d.type}" data-v="${v}" aria-checked="${isChecked(k, v)}">${t}<span class="tick">${d.type === 'check' ? '✓' : ''}</span></button>`).join('') +
+    (k === 'time' ? `<div class="ddcustom"><div class="ddhead">${ic('clock')}Custom time</div>
+      <label>From<input type="time" id="ctFrom" value="${minIn(F.custom ? F.custom[0] : 435)}"></label>
+      <label>To<input type="time" id="ctTo" value="${minIn(F.custom ? F.custom[1] : 480)}"></label>
+      <button class="btn sm" id="ctApply" type="button">Use this time</button></div>` : '') +
     (d.type === 'check' ? `<div class="ddfoot"><button class="link" id="ddClear">Clear</button><button class="link" style="color:var(--pine)" id="ddDone">Done</button></div>` : '');
   m.hidden = false; m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
   const scr = $('#find-2'), bar = $('#filterbar'), b = $(`[data-dd="${k}"]`, bar);
@@ -2143,15 +2162,23 @@ function openMenu(k, btn) {
   $$('.opt', m).forEach(o => o.onclick = e => {
     e.stopPropagation();
     const raw = o.dataset.v, v = isNaN(+raw) ? raw : +raw;
-    if (d.type === 'check') { F[k].has(v) ? F[k].delete(v) : F[k].add(v); openMenu(k); }
+    if (d.type === 'check') { if (k === 'time') F.custom = null; F[k].has(v) ? F[k].delete(v) : F[k].add(v); openMenu(k); }
     else { F[k] = v; closeDD(); }
     renderResults();
   });
-  if ($('#ddClear')) $('#ddClear').onclick = e => { e.stopPropagation(); F[k].clear(); openMenu(k); renderResults(); };
+  if ($('#ddClear')) $('#ddClear').onclick = e => { e.stopPropagation(); F[k].clear(); if (k === 'time') F.custom = null; openMenu(k); renderResults(); };
+  if ($('#ctApply')) $('#ctApply').onclick = e => {
+    e.stopPropagation();
+    const m = v => { const [h, mm] = v.split(':').map(Number); return h * 60 + mm; };
+    const a = $('#ctFrom').value, b = $('#ctTo').value; if (!a || !b) { toast('Pick both times'); return; }
+    let from = m(a), to = m(b); if (to < from) [from, to] = [to, from];
+    F.custom = [from, to]; F.time.clear(); closeDD(); renderResults();
+  };
+  $$('.ddcustom input', m).forEach(i => i.onclick = e => e.stopPropagation());
   if ($('#ddDone')) $('#ddDone').onclick = e => { e.stopPropagation(); closeDD(); };
 }
 function closeDD() { if (!openDD) return; openDD = ''; $('#ddmenu').hidden = true; renderFilterBar(); }
-function clearFilters() { F.time.clear(); F.driver.clear(); F.seats = 0; F.dist = 0; renderResults(); }
+function clearFilters() { F.time.clear(); F.custom = null; F.driver.clear(); F.seats = 0; F.dist = 0; renderResults(); }
 
 let reqIdea = '3', myReq = false;
 const PTS = n => `<span class="ptpill">${ic('coin')}+${n} pts</span>`;
@@ -2166,7 +2193,7 @@ function renderResults() {
   renderFilterBar();
   const sorters = { dist: (a, b) => a.r.dist - b.r.dist, time: (a, b) => toMin(a.r) - toMin(b.r), rating: (a, b) => b.r.rating - a.r.rating, seats: (a, b) => b.r.seats - a.r.seats };
   const order = RIDES.map((r, i) => ({ r, i })).filter(({ r }) =>
-    (!F.time.size || F.time.has(bucket(toMin(r)))) && r.seats >= F.seats && (!F.dist || r.dist <= F.dist) &&
+    (!F.time.size || F.time.has(bucket(toMin(r)))) && (!F.custom || (toMin(r) >= F.custom[0] && toMin(r) <= F.custom[1])) && r.seats >= F.seats && (!F.dist || r.dist <= F.dist) &&
     (!F.driver.has('top') || r.rating >= 4.5) && (!F.driver.has('known') || r.known) && (!F.driver.has('photo') || r.photo)).sort(sorters[F.sort]);
   if (order.length) selRide = order[0].i;
   const meta = `<div class="resmeta"><span>${order.length} ride${order.length === 1 ? '' : 's'}</span>${anyFilter() ? '<button class="link" id="clearAll">Clear filters</button>' : ''}</div>`;
@@ -2235,6 +2262,7 @@ function detailsHTML(rows, after = '') {
 /* open a ride from a list: your own ride shows its real stage, any other ride shows the preview */
 function viewRide(i) {
   rideIdx = i; clearTimeout(timer); sub = '';
+  if (S.ride && S.ride.idx === i && ['joined', 'pickup', 'incar'].includes(S.ride.stage) && rideFrom.startsWith('find')) rideFrom = 'hub';
   stage = mine() ? S.ride.stage : 'before'; rated = mine() ? S.ride.rated || 0 : 0;
   setPill($('#stagePill'), stage);
   show('ride');
@@ -2249,9 +2277,9 @@ function rideContent() {
   if (sub === 'accepted') return `
     <div class="accepted"><svg class="okmark" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><path d="M26 41l9 9 19-20"/></svg>
     <h2>${N} accepted</h2><p>You have a seat tomorrow. Meet at ${meetAt()}.</p></div>
-    <button class="btn" id="accRide">See ride details</button>
-    <button class="btn ghost" id="accHome">${ic('home')}Back to Home</button>
-    <p class="hint" style="text-align:center">It's pinned at the top of Home and My rides.</p>`;
+    <div class="row2"><button class="btn" id="accHome">${ic('home')}Home</button><button class="btn" id="accRides">${ic('route')}My rides</button></div>
+    <button class="btn ghost" id="accRide">See ride details</button>
+    <p class="hint" style="text-align:center">It's pinned at the top of both.</p>`;
   switch (stage) {
     case 'before': {
       const busy = S.ride && !mine() && S.ride.stage !== 'after';
@@ -2323,6 +2351,7 @@ function wireRide() {
   if (sub === 'accepted') {
     $('#accRide').onclick = () => { sub = ''; renderRide(); };
     $('#accHome').onclick = () => { sub = ''; show('hub', 'bk'); };
+    $('#accRides').onclick = () => { sub = ''; show('my-rides', 'bk'); };
     return;
   }
   if (sub === 'requested') {
@@ -2532,7 +2561,7 @@ function requestSeat() {
       S.ride = { idx: i, stage: 'joined', rated: 0, alt: alt || undefined }; save();
       notify(`Driver ${RIDES[i].who} accepted your seat request for tomorrow ${alt ? 'with pickup at ' + alt : RIDES[i].t + ' ' + RIDES[i].p}.`, 'ride', current === 'ride');
       if (current !== 'ride' || rideIdx !== i) return;
-      sub = 'accepted'; stage = 'joined'; rated = 0; setPill($('#stagePill'), 'joined'); renderRide();
+      sub = 'accepted'; stage = 'joined'; rated = 0; setPill($('#stagePill'), 'joined'); rideFrom = 'hub'; $('#ride .back').dataset.go = 'hub'; renderRide();
 
     }, 2600);
   }, 700);
@@ -2984,6 +3013,7 @@ function signOut() {
             </li>`).join('')}
         </ol>
       </section>
+      <button class="prizebtn mini" id="publicPrizes" type="button"><span class="pz">${ic('trophy')}</span><span><b>Semester prizes</b><small>top 3 win</small></span><span class="chev">›</span></button>
       <ol class="public-ranking-list" start="4" aria-label="Other driver rankings" role="list">
         ${drivers.slice(3).map(([letter, points], index) => `
           <li><button type="button" class="arow${letter ? '' : ' me'}" data-public-driver="${letter}">
@@ -2993,6 +3023,7 @@ function signOut() {
             <span class="pv">${formatPoints(points)} pts</span>
           </button></li>`).join('')}
       </ol>`;
+    $('#publicPrizes').onclick = openPrizes;
 
     const podium = $('.public-stage', panel);
     const skip = $('.public-skip', podium);
@@ -3031,7 +3062,6 @@ function signOut() {
             <option value="all" ${rankingPeriod === 'all' ? 'selected' : ''}>All time</option>
           </select>
         </div>
-        <button class="prizebtn" id="publicPrizes" type="button"><span class="pz">${ic('trophy')}</span><span><b>Semester prizes</b><small>Top 3 drivers win · ends Dec 19</small></span><span class="chev">›</span></button>
         <div class="lcol" id="public-rankings"></div>
       </section>
       <details class="fold">
@@ -3054,7 +3084,6 @@ function signOut() {
       renderRankings();
     };
     renderRankings();
-    $('#publicPrizes').onclick = openPrizes;
   };
 
   function openPrizes() {
