@@ -42,6 +42,7 @@ model User {
   role           Role     @default(USER)
   firstName      String   @default("")
   lastName       String   @default("")
+  avatar         String?
   homeArea       String?
   // Legacy columns retained for compatibility with the previous deployment.
   carDescription String?
@@ -127,6 +128,8 @@ model RideRequest {
   pickedUpAt         DateTime?
   // #135 location checks: only yes/no and the distance in miles, never coordinates
   pickupMiles        Float?
+  // #226: how far the pickup was from the drop-off (proves the car moved); null after a drop-off change
+  pickupDropoffMiles Float?
   driverLocVerified  Boolean?
   driverLocMiles     Float?
   riderLocVerified   Boolean?

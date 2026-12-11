@@ -49,6 +49,19 @@ export type ConfirmOutcome = ConfirmResult & { verified: boolean; miles: number 
 /** #135: is this spot at the drop-off, soon enough after departure? Returns only yes/no, miles, and why not. */
 type Spot = { lat: number; lng: number; accuracy?: number | null };
 const MAX_ACCURACY_GRACE_MILES = 0.15;
+/** #226: a one-tap finish needs this long between check-in and the drop-off, and a fresh live spot from the other phone. */
+const MIN_TRIP_MS = 2 * 60 * 1000;
+const FRESH_LIVE_MS = 2 * 60 * 1000;
+
+/** #226: is this spot inside the drop-off zone (with the GPS accuracy grace)? */
+function atDropoff(destinationId: string, spot: Spot) {
+  const destination = getArea(destinationId);
+  if (!destination) return { inside: false, miles: null as number | null, radius: DROPOFF_RADIUS_MILES };
+  const radius = destination.radiusMiles ?? DROPOFF_RADIUS_MILES;
+  const miles = milesFrom(spot, destination);
+  const grace = Number.isFinite(spot.accuracy) ? Math.min(Number(spot.accuracy) / 1609.344, MAX_ACCURACY_GRACE_MILES) : 0;
+  return { inside: miles - grace <= radius, miles, radius };
+}
 
 function checkDropoff(departure: Date, destinationId: string, spot?: Spot | null) {
   const destination = getArea(destinationId);
@@ -236,6 +249,7 @@ export async function clearSampleRides(...args: Parameters<typeof clearSampleRid
  */
 async function finishRideAction(rideId: number, spot?: Spot | null): Promise<{
   verified: boolean; reason: string; finished: number; rideCompleted: boolean; pointsAwarded: number; riderPoints: number; skipped: string[];
+  alsoFinished: string[]; waitingOn: string[];
 }> {
   const me = await currentUser();
   const ride = await prisma.ride.findUnique({
@@ -246,12 +260,14 @@ async function finishRideAction(rideId: number, spot?: Spot | null): Promise<{
       departureTime: true,
       status: true,
       destination: true,
+      driver: { select: { firstName: true, lastName: true, email: true } },
       requests: {
         where: { status: RequestStatus.ACCEPTED },
         select: {
           id: true,
           riderId: true,
           pickedUpAt: true,
+          pickupDropoffMiles: true,
           driverConfirmed: true,
           driverLocVerified: true,
           riderConfirmed: true,
@@ -282,15 +298,47 @@ async function finishRideAction(rideId: number, spot?: Spot | null): Promise<{
   let rideCompleted = false;
   let pointsAwarded = 0;
   let riderPoints = 0;
-  for (const request of mine) {
-    const result = await confirmSide(request.id, isDriver ? 'driver' : 'rider', { verified: check.verified, miles: check.miles });
+  const add = (result: ConfirmResult) => {
     rideCompleted = rideCompleted || result.rideCompleted;
     pointsAwarded += result.pointsAwarded;
     riderPoints += result.riderPoints;
+  };
+  for (const request of mine) {
+    add(await confirmSide(request.id, isDriver ? 'driver' : 'rider', { verified: check.verified, miles: check.miles }));
+  }
+
+  // #226: one tap finishes for both when the app can see the other person traveled too:
+  // checked in together, at least 2 minutes ago, starting outside the drop-off zone, and the
+  // other phone is sharing live location from inside the drop-off zone right now.
+  const seats = isDriver ? checkedIn : [mySeat!];
+  const otherDone = (request: (typeof seats)[number]) => (isDriver
+    ? request.riderConfirmed && request.riderLocVerified
+    : request.driverConfirmed && request.driverLocVerified);
+  const alsoFinished: string[] = [];
+  const waitingOn: string[] = [];
+  const radius = getArea(ride.destination)?.radiusMiles ?? DROPOFF_RADIUS_MILES;
+  for (const request of seats.filter((seat) => !otherDone(seat))) {
+    const otherId = isDriver ? request.riderId : ride.driverId;
+    const otherName = isDriver ? personName(request.rider) : personName(ride.driver);
+    const tripLongEnough = Date.now() - request.pickedUpAt!.getTime() >= MIN_TRIP_MS;
+    const moved = request.pickupDropoffMiles === null || request.pickupDropoffMiles > radius;
+    const live = tripLongEnough && moved ? await prisma.liveLocation.findFirst({
+      where: { rideId: ride.id, userId: otherId, updatedAt: { gte: new Date(Date.now() - FRESH_LIVE_MS) } },
+      select: { lat: true, lng: true, accuracy: true },
+    }) : null;
+    const there = live ? atDropoff(ride.destination, live) : null;
+    if (there?.inside) {
+      add(await confirmSide(request.id, isDriver ? 'rider' : 'driver', { verified: true, miles: there.miles }));
+      alsoFinished.push(otherName);
+    } else {
+      waitingOn.push(otherName);
+    }
   }
   refresh();
   revalidatePath(`/rides/${ride.id}`);
-  return { verified: check.verified, reason: check.reason, finished: mine.length, rideCompleted, pointsAwarded, riderPoints, skipped };
+  return {
+    verified: check.verified, reason: check.reason, finished: mine.length, rideCompleted, pointsAwarded, riderPoints, skipped, alsoFinished, waitingOn,
+  };
 }
 
 /** #210: the driver changes where the ride ends, even mid-ride. Riders on the ride are told. */
@@ -305,7 +353,11 @@ async function changeDropoffAction(rideId: number, destination: string): Promise
   const area = getArea(destination);
   if (!area) throw new Error('Pick a drop-off from the list.');
   if (destination === ride.origin) throw new Error('The drop-off has to be different from the pickup.');
-  await prisma.ride.update({ where: { id: ride.id }, data: { destination } });
+  await prisma.$transaction([
+    prisma.ride.update({ where: { id: ride.id }, data: { destination } }),
+    // #226: the stored pickup distance was to the old drop-off
+    prisma.rideRequest.updateMany({ where: { rideId: ride.id }, data: { pickupDropoffMiles: null } }),
+  ]);
   await notify(ride.requests.map((request) => request.riderId), {
     kind: 'dropoff-changed',
     text: `The drop-off for ${rideCode(ride.id)} is now ${area.name}.`,

@@ -9,14 +9,18 @@ import {
   BoxArrowRight, CarFrontFill, CheckCircleFill, ChevronRight, HouseDoor, KeyFill, ListUl, PersonFill, StarFill,
 } from 'react-bootstrap-icons';
 import SignOutButton from '@/components/SignOutDialog';
+import Avatar from '@/components/Avatar';
 import { AREAS, getArea } from '@/lib/areas';
-import { addCar, removeCar, setActiveCar, updateCar, updateProfile } from '@/lib/dbActions';
+import { PRESET_AVATARS } from '@/lib/avatars';
+import { addCar, removeCar, setActiveCar, setAvatar, updateCar, updateProfile } from '@/lib/dbActions';
 import { unwrap } from '@/lib/actionResult';
 import type { RatingSummary } from '@/lib/ratings';
 import { ProfileSchema, type ProfileFormValues } from '@/lib/validationSchemas';
 import styles from './profile.module.css';
+import InviteFriends, { type InviteData } from './InviteFriends';
 
 type Props = {
+  avatar: string | null;
   email: string;
   memberSince: string;
   points: number;
@@ -26,6 +30,7 @@ type Props = {
   initial: ProfileFormValues;
   cars: { id: number; description: string; seats: number }[];
   activeCarId: number | null;
+  invite?: InviteData | null;
 };
 
 type Tab = 'rider' | 'driver';
@@ -48,8 +53,11 @@ function resetPass(event: PointerEvent<HTMLDivElement>) {
   delete event.currentTarget.dataset.tilt;
 }
 
-const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTaken, initial, cars, activeCarId }: Props) => {
+const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven, ridesTaken, initial, cars, activeCarId, invite }: Props) => {
   const router = useRouter();
+  const [chosenAvatar, setChosenAvatar] = useState(avatar);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [avatarStatus, setAvatarStatus] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
   const [editingCarId, setEditingCarId] = useState<number | null>(null);
   const [carPending, setCarPending] = useState(false);
   const [carStatus, setCarStatus] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
@@ -124,6 +132,21 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
     message ? <p id={id} className={styles.error}>{message}</p> : null
   );
 
+  const chooseAvatar = async (key: string) => {
+    setSavingAvatar(true);
+    setAvatarStatus(null);
+    try {
+      unwrap(await setAvatar(key));
+      setChosenAvatar(key);
+      setAvatarStatus({ kind: 'saved', text: 'Avatar saved.' });
+      router.refresh();
+    } catch (error) {
+      setAvatarStatus({ kind: 'error', text: error instanceof Error ? error.message : 'Could not save your avatar.' });
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
+
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -150,7 +173,7 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
                   )}
                 </div>
                 <div className={styles.identity}>
-                  <span className={styles.avatar} aria-hidden="true">{initials}</span>
+                  <Avatar name={name} initials={initials} avatar={chosenAvatar} className={styles.avatar} />
                   <div>
                     <h2>{name}</h2>
                     <p>
@@ -176,6 +199,34 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
                 <p className={styles.since}>Member since {memberSince}</p>
               </article>
             </div>
+
+            <section className={styles.avatarPicker} aria-labelledby="avatar-heading">
+              <h2 id="avatar-heading">Profile avatar</h2>
+              <div className={styles.avatarGrid}>
+                {PRESET_AVATARS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={chosenAvatar === key}
+                    disabled={savingAvatar}
+                    onClick={() => chooseAvatar(key)}
+                  >
+                    <Avatar name={label} avatar={key} />
+                  </button>
+                ))}
+              </div>
+              {avatarStatus && (
+                <p className={avatarStatus.kind === 'error' ? styles.error : undefined}
+                  role={avatarStatus.kind === 'error' ? 'alert' : 'status'}
+                >
+                  {avatarStatus.text}
+                </p>
+              )}
+            </section>
+
+            <InviteFriends invite={invite} />
 
             <nav className={styles.settings} aria-label="Account settings">
               <h2>Settings</h2>
@@ -290,7 +341,7 @@ const ProfileClient = ({ email, memberSince, points, rating, ridesGiven, ridesTa
               </form>
               <p role="status" className={carStatus?.kind === 'error' ? styles.statusError : styles.status}>{carStatus?.text}</p>
               <div className={styles.driverCard} aria-label="Driver card preview">
-                <span className={styles.avatarSmall} aria-hidden="true">{initials}</span>
+                <Avatar name={name} initials={initials} avatar={chosenAvatar} className={styles.avatarSmall} />
                 <p>
                   <b>{name}</b>
                   <span className={styles.clamp}>{activeCar ? `${activeCar.description} · ${plural(activeCar.seats, 'seat')}` : 'Add a car and seats to show up as a driver'}</span>

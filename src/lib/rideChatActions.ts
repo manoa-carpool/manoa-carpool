@@ -192,9 +192,12 @@ async function confirmPickupAction(
   }
 
   const right = Boolean(request.pickupCode) && String(code ?? '').trim() === request.pickupCode;
+  // #226: how far the pickup is from the drop-off, so a one-tap finish can tell the car really moved
+  const dropoff = getArea(ride.destination);
+  const pickupDropoffMiles = validDriver && dropoff ? miles(driverSpot, dropoff) : null;
   const saved = await prisma.rideRequest.update({
     where: { id: requestId },
-    data: right ? { pickedUpAt: new Date(), pickupMiles: apart } : { pickupAttempts: { increment: 1 } },
+    data: right ? { pickedUpAt: new Date(), pickupMiles: apart, pickupDropoffMiles } : { pickupAttempts: { increment: 1 } },
     select: { pickupAttempts: true },
   });
   if (right) {

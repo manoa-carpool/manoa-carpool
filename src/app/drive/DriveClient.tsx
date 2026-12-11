@@ -1,6 +1,7 @@
 'use client';
 
 import { unwrap } from '@/lib/actionResult';
+import RideFeedback, { type FeedbackEntry } from '@/app/my-rides/RideFeedback';
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -10,6 +11,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
+import Avatar from '@/components/Avatar';
 import type { PinMode } from '@/components/FindRideMap';
 import ProfileLink from '@/components/ProfileCard';
 import RatingBadge from '@/components/RatingBadge';
@@ -36,7 +38,8 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
-  requests: { id: number; riderId: number; status: string; riderName: string; riderRating?: RatingSummary }[];
+  feedback: FeedbackEntry[];
+  requests: { id: number; riderId: number; status: string; riderName: string; riderAvatar: string | null; riderRating?: RatingSummary }[];
 };
 
 type DriveClientProps = {
@@ -466,9 +469,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                           {ride.requests.map((request) => (
                             <li key={request.id} data-testid="seat-request">
                               <ProfileLink userId={request.riderId} label={request.riderName} className="posted-rider">
-                                <span className="posted-rider-avatar" aria-hidden="true">
-                                  {request.riderName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
-                                </span>
+                                <Avatar name={request.riderName} avatar={request.riderAvatar} className="posted-rider-avatar" />
                                 <strong>{request.riderName}</strong>
                               </ProfileLink>
                               <RatingBadge rating={request.riderRating} className="posted-rating" />
@@ -499,6 +500,14 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                             </li>
                           ))}
                         </ul>
+                      )}
+                      {ride.feedback.length > 0 && (
+                        <div className="posted-actions">
+                          <div className="w-100">
+                            <h6 className="fw-semibold mb-2">Rate your riders</h6>
+                            <RideFeedback entries={ride.feedback} ratingOnly />
+                          </div>
+                        </div>
                       )}
                       {active && (
                         <div className="posted-actions">

@@ -30,7 +30,7 @@ export type FeedbackEntry = {
 const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong. Try again.');
 
 /** One person on a past ride: confirm it happened (#134), then rate them (#139) or report a problem (#140). */
-function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean }) {
+function Entry({ entry, showName, ratingOnly }: { entry: FeedbackEntry; showName: boolean; ratingOnly: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [panel, setPanel] = useState<'rate' | 'report' | null>(null);
@@ -73,7 +73,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
     <div className={styles.feedback} data-testid="ride-feedback">
       {showName && <span className={styles.feedbackName}>{entry.otherName}</span>}
       <div className={styles.feedbackActions}>
-        {!myConfirmed && (
+        {!ratingOnly && !myConfirmed && (
           <button
             type="button"
             className={`btn ${styles.rateButton}`}
@@ -92,7 +92,7 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
             {showName ? `Confirm ride with ${entry.otherName}` : 'Confirm ride happened'}
           </button>
         )}
-        {myConfirmed && !myVerified && !entry.pointsAwarded && (
+        {!ratingOnly && myConfirmed && !myVerified && !entry.pointsAwarded && (
           <button
             type="button"
             className="btn btn-outline-success btn-sm"
@@ -108,10 +108,10 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
             <GeoAltFill aria-hidden="true" /> Verify at drop-off
           </button>
         )}
-        {myConfirmed && myVerified && (
+        {!ratingOnly && myConfirmed && myVerified && (
           <span className={styles.feedbackNote} data-testid="location-verified"><GeoAltFill aria-hidden="true" /> Verified by location</span>
         )}
-        {myConfirmed && !otherConfirmed && (
+        {!ratingOnly && myConfirmed && !otherConfirmed && (
           <span className={styles.feedbackNote}>Waiting for {entry.otherName} to confirm</span>
         )}
         {bothConfirmed && !rated && (
@@ -127,14 +127,16 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
         {bothConfirmed && rated && (
           <span className={styles.feedbackNote}><CheckCircleFill aria-hidden="true" /> Rated</span>
         )}
-        <button
-          type="button"
-          className={styles.reportLink}
-          aria-expanded={panel === 'report'}
-          onClick={() => setPanel(panel === 'report' ? null : 'report')}
-        >
-          <Flag aria-hidden="true" /> Report
-        </button>
+        {!ratingOnly && (
+          <button
+            type="button"
+            className={styles.reportLink}
+            aria-expanded={panel === 'report'}
+            onClick={() => setPanel(panel === 'report' ? null : 'report')}
+          >
+            <Flag aria-hidden="true" /> Report
+          </button>
+        )}
       </div>
 
       {panel === 'rate' && (
@@ -201,10 +203,10 @@ function Entry({ entry, showName }: { entry: FeedbackEntry; showName: boolean })
 }
 
 /** Feedback for everyone on one past ride. */
-export default function RideFeedback({ entries }: { entries: FeedbackEntry[] }) {
+export default function RideFeedback({ entries, ratingOnly = false }: { entries: FeedbackEntry[]; ratingOnly?: boolean }) {
   return (
     <div className={styles.feedbackList}>
-      {entries.map((entry) => <Entry key={entry.requestId} entry={entry} showName={entries.length > 1} />)}
+      {entries.map((entry) => <Entry key={entry.requestId} entry={entry} showName={ratingOnly || entries.length > 1} ratingOnly={ratingOnly} />)}
     </div>
   );
 }

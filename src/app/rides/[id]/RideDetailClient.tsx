@@ -10,11 +10,11 @@ import Swal from 'sweetalert2';
 import { Badge, Button, Card, Col, Container, Row } from 'react-bootstrap';
 import {
   ArrowLeft,
-  CarFrontFill,
   Clock,
   GeoAltFill,
   PeopleFill,
 } from 'react-bootstrap-icons';
+import Avatar from '@/components/Avatar';
 import RatingBadge from '@/components/RatingBadge';
 import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
@@ -41,8 +41,11 @@ const rideAlert = Swal.mixin({
 export type RideDetail = {
   id: number;
   driver: string;
+  driverAvatar: string | null;
   driverRating?: RatingSummary;
   car: string;
+  carSeats: number | null;
+  driverHomeArea: string;
   from: string;
   to: string;
   pickup: [number, number];
@@ -52,7 +55,7 @@ export type RideDetail = {
   day: string;
   seats: number;
   notes: string;
-  acceptedRiders: { id: number; name: string; homeArea: string }[];
+  acceptedRiders: { id: number; name: string; avatar: string | null; homeArea: string }[];
 };
 
 /** What the signed-in viewer can do on this ride (#157). */
@@ -252,21 +255,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
                 <div className="d-flex align-items-center gap-3 mb-3">
 
-                  {/* Driver avatar */}
-                  <div
-                    className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                    style={{
-                      backgroundColor: '#eef7f0',
-                      color: green,
-                      width: 56,
-                      height: 56,
-                    }}
-                  >
-                    <CarFrontFill
-                      size={28}
-                      aria-hidden="true"
-                    />
-                  </div>
+                  <Avatar name={ride.driver} avatar={ride.driverAvatar} size={56} />
 
                   {/* Driver name and rating */}
                   <div>
@@ -281,6 +270,13 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 {/* Vehicle */}
                 <p className="mb-2">
                   <strong>Car:</strong> {ride.car}
+                </p>
+
+                <p className="mb-2">
+                  <strong>Passenger seats:</strong> {ride.carSeats ?? 'Not listed'}
+                </p>
+                <p className="mb-2">
+                  <strong>Home area:</strong> {ride.driverHomeArea}
                 </p>
 
                 <Badge bg="success" className="mb-4">
@@ -329,7 +325,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
                 {ride.acceptedRiders.map((rider) => (
                   <li key={rider.id} className="list-group-item px-0 py-3">
                     <div className="d-flex align-items-center gap-3">
-                      <PeopleFill size={24} style={{ color: green }} aria-hidden="true" />
+                      <Avatar name={rider.name} avatar={rider.avatar} />
                       <div>
                         <div className="fw-semibold">{rider.name}</div>
                         <div className="text-muted small">{rider.homeArea}</div>

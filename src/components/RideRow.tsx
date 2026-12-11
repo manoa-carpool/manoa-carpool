@@ -6,6 +6,7 @@ import { CheckCircleFill, ChevronDown, GeoAltFill } from 'react-bootstrap-icons'
 import type { DemoRide } from '@/app/rides/demoRides';
 import type { RideMatch } from '@/lib/matching';
 import { RIDE_NOTE_MAX, truncateText } from '@/lib/textChecks';
+import Avatar from './Avatar';
 import ProfileLink from './ProfileCard';
 import RatingBadge from './RatingBadge';
 import styles from './RideRow.module.css';
@@ -26,8 +27,6 @@ type RowProps = {
 
 const miles = (value: number) => `${value < 0.1 ? '<0.1' : value.toFixed(1)} mi`;
 
-const initialsOf = (name: string) => name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
-
 const RideRow = ({ ride, match, best = false, highlighted = false, showDay = true }: RowProps) => {
   const [open, setOpen] = useState(false);
   const panelId = `ride-details-${ride.id}`;
@@ -35,7 +34,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
   const seatLabel = `${ride.seats} ${ride.seats === 1 ? 'seat' : 'seats'} open`;
   const avatar = (
     <span className={styles.avatar} aria-hidden={ride.driverId ? undefined : true}>
-      {initialsOf(ride.driver)}
+      <Avatar name={ride.driver} avatar={ride.driverAvatar} className={styles.avatarContent} />
       {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
     </span>
   );
