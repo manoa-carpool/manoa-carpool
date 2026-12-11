@@ -550,6 +550,67 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .phone.desktop #noteModal .mcard{width:380px;margin:8px 14px 0 0;border-radius:16px;box-shadow:0 16px 40px rgba(16,30,24,.18);border:1px solid var(--line)}
 /* animations off: no motion anywhere */
 /* v16: bigger map, inline chat, badges, ride cards */
+/* v19 */
+.alttime{display:flex;flex-direction:column;gap:8px}
+.alttime .link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
+.alttime .link .ic{width:15px;height:15px}
+.alttime .field[hidden]{display:none}
+.alttime input{flex:1}
+.rcard2.spot{flex-wrap:wrap;border:2px solid var(--emerald);border-left-width:6px;background:linear-gradient(180deg,#eef7f1,#fff 60%);box-shadow:0 6px 18px rgba(25,118,83,.16)}
+.spotlabel{flex-basis:100%;display:inline-flex;align-items:center;gap:6px;color:#197653;font:800 .74rem var(--sans);text-transform:uppercase;letter-spacing:.05em}
+.spotlabel .ic{width:14px;height:14px}
+.mp-hero small{display:inline-flex;align-items:center;gap:5px}
+.mp-hero small .ic{width:14px;height:14px}
+.mp-next{display:flex;flex-direction:column;gap:8px}
+.mp-next b{color:var(--accent)}
+.mp-track{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.mp-track i{display:block;height:100%;width:var(--w);border-radius:6px;background:linear-gradient(90deg,#197653,#ad5116);animation:mpGrowW 1s var(--ease) both}
+@keyframes mpGrowW{from{width:0}}
+.mp-stack{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:2px}
+.mp-legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.mp-legend li{display:flex;align-items:center;gap:10px}
+.mp-legend li > span:nth-child(2){flex:1}
+.mp-legend small{color:var(--muted);width:34px;text-align:right}
+.mp-dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.mp-dot .ic{width:14px;height:14px}
+.mp-bars{display:flex;align-items:flex-end;gap:6px;height:150px}
+.mp-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.mp-col i{display:block;width:100%;height:var(--h);min-height:3px;border-radius:6px 6px 2px 2px;background:#cfe3d8}
+.mp-col.best i{background:var(--accent)}
+.mp-col small{font:700 .7rem var(--sans);color:var(--muted)}
+.mp-col.best small{color:var(--accent)}
+.mp-col span{font-size:.62rem;color:var(--muted);text-align:center;line-height:1.1}
+.mp-bars.grow i{animation:mpGrowH .9s var(--ease) both}
+.mp-bars.grow .mp-col:nth-child(n) i{animation-delay:calc(var(--d,0) * 1ms)}
+@keyframes mpGrowH{from{height:0}}
+.mp-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mp-fact{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;background:#fff}
+.mp-fact b{font-size:1.25rem;color:var(--pine)}
+.mp-fact small{color:var(--muted);font-size:.8rem}
+.mp-ic{width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--emerald);margin-bottom:4px}
+.mp-ic .ic{width:16px;height:16px}
+.hint .ic{width:14px;height:14px;vertical-align:-2px;margin-right:4px;color:var(--accent)}
+.prizebtn{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:14px;background:linear-gradient(120deg,#fbefe6,#f6e3d3);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.prizebtn .pz{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.prizebtn .pz .ic{width:20px;height:20px}
+.prizebtn span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.prizebtn small{color:var(--muted)}
+.prizelist{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.prizelist li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.prizelist .medal{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 1rem var(--sans);color:#fff;flex:none}
+.prizelist li > span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.prizelist small{color:var(--muted)}
+.prizeyou{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:.9rem}
+.hub-spot{border-radius:18px}
+.hub-spot .label{color:#197653;display:flex;align-items:center;gap:6px}
+.hub-spot .label .ic{width:15px;height:15px}
+.hub-spot .hub-ride{border:2px solid var(--emerald);box-shadow:0 8px 22px rgba(25,118,83,.18)}
+.peoplebar{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.peoplebar .chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.peoplebar .chip .ic{width:14px;height:14px}
+.peoplebar .chip small{color:var(--muted);font-weight:700}
+.pstars{display:block;font-size:.72rem;letter-spacing:1px;color:#f6c59f;line-height:1.1}
+.pstars i{font-style:normal;color:#ffffff40}
 /* v18 */
 .rc-pts{display:inline-flex;align-items:center;gap:3px;margin-top:6px;color:var(--accent);font:800 .82rem var(--sans)}
 .rc-pts .ic{width:14px;height:14px}
@@ -1734,6 +1795,7 @@ const ICONS = {
   sliders: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   seat: '<path d="M7 4v9h9l2 6M7 13l-2 7M10 9h6"/>',
+  leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15zM5 19l7-7"/>',
   expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   send: '<path d="M4 12l16-8-6 16-2-7z"/>',
 };
@@ -2162,7 +2224,8 @@ const RD = () => RIDES[rideIdx];
 const DN = () => 'Driver ' + RD().who;
 const mine = () => S.ride && S.ride.idx === rideIdx;
 const shift = (t, p, d) => { const [h, m] = t.split(':').map(Number); let x = (h % 12 + (p === 'PM' ? 12 : 0)) * 60 + m + d; const H = Math.floor(x / 60), M = x % 60; return `${H % 12 || 12}:${String(M).padStart(2, '0')}`; };
-const meetAt = () => shift(RD().t, RD().p, -5) + ' ' + RD().p;
+const meetAt = () => mine() && S.ride.alt ? S.ride.alt : shift(RD().t, RD().p, -5) + ' ' + RD().p;
+let altTime = '';
 const digits = (c, compact) => `<div class="code${compact ? ' compact' : ''}"><div><small>Pickup code</small><b>Show ${DN()}</b></div><div class="digits">${[...c].map(d => `<span>${d}</span>`).join('')}</div></div>`;
 const rideMapKey = () => sub === 'requested' ? 'requested' : stage === 'before' ? 'before' : stage;
 const ROW_IC = { 'Car': 'car', 'Pickup': 'pin', 'Drop-off': 'flag', 'Driver note': 'note', 'Driver': 'user', 'Riders': 'users', 'Pickup code': 'code' };
@@ -2185,7 +2248,10 @@ function rideContent() {
     <button class="link" id="cancelReq">Cancel request</button>`;
   if (sub === 'accepted') return `
     <div class="accepted"><svg class="okmark" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><path d="M26 41l9 9 19-20"/></svg>
-    <h2>${N} accepted</h2><p>You have a seat tomorrow at ${T}.</p></div>`;
+    <h2>${N} accepted</h2><p>You have a seat tomorrow. Meet at ${meetAt()}.</p></div>
+    <button class="btn" id="accRide">See ride details</button>
+    <button class="btn ghost" id="accHome">${ic('home')}Back to Home</button>
+    <p class="hint" style="text-align:center">It's pinned at the top of Home and My rides.</p>`;
   switch (stage) {
     case 'before': {
       const busy = S.ride && !mine() && S.ride.stage !== 'after';
@@ -2194,7 +2260,11 @@ function rideContent() {
       <div class="sub">${ic('calendar')}Tomorrow</div>
       <button class="person" data-driver="${d.who}"><div class="avatar">${d.who}</div><div><b>${N}</b><br><small>${d.rating ? d.rating + ' ★ · ' + DRIVERS[d.who].rides + ' rides' : 'New driver'}</small></div></button>
       ${busy ? `<p class="hint">You already have a seat with ${'Driver ' + RIDES[S.ride.idx].who} tomorrow. Requesting this one cancels that seat.</p>` : ''}
-      <button class="btn orange" id="act">${S.signedIn ? 'Request a seat' : 'Sign in to request a seat'}</button>
+      ${S.signedIn ? `<div class="alttime">
+        <button class="link" id="altToggle" type="button">${ic('clock')}${altTime ? 'Pickup at ' + altTime + ' · change' : 'Ask for a different pickup time'}</button>
+        <label class="field" id="altField" hidden>${ic('clock')}<input type="time" id="altIn" value="${(() => { const [h, m] = shift(d.t, d.p, -5).split(':'); return String(+h % 12 + (d.p === 'PM' ? 12 : 0)).padStart(2, '0') + ':' + m; })()}" aria-label="Pickup time you'd like"><button class="btn sm" id="altSet" type="button">Use</button></label>
+      </div>` : ''}
+      <button class="btn orange" id="act">${S.signedIn ? (altTime ? `Request a seat · ${altTime}` : 'Request a seat') : 'Sign in to request a seat'}</button>
       ${detailsHTML(['Seats|' + d.seats, 'Arrival|' + d.arr, 'Car|' + d.car, 'Pickup|' + d.meet.split(',')[0], 'Drop-off|Lower campus lot', 'Driver note|No food in the car'])}`;
     }
     case 'joined': return `
@@ -2250,6 +2320,11 @@ function renderRide() {
 }
 function wireRide() {
   const act = $('#act');
+  if (sub === 'accepted') {
+    $('#accRide').onclick = () => { sub = ''; renderRide(); };
+    $('#accHome').onclick = () => { sub = ''; show('hub', 'bk'); };
+    return;
+  }
   if (sub === 'requested') {
     $('#cancelReq').onclick = () => { clearTimeout(timer); sub = ''; S.ride = null; save(); renderRide(); toast('Request cancelled'); };
     return;
@@ -2259,6 +2334,10 @@ function wireRide() {
   });
   if (!act) return;
   if (stage === 'before') act.onclick = requestSeat;
+  if ($('#altToggle')) {
+    $('#altToggle').onclick = () => { $('#altField').hidden = !$('#altField').hidden; };
+    $('#altSet').onclick = () => { altTime = fmt($('#altIn').value); renderRide(); toast(`${DN()} will see you asked for ${altTime}`); };
+  }
   if (stage === 'joined' || stage === 'pickup') act.onclick = () => toggleChat(act, act, 'ride:' + RD().no, DN());
   if (stage === 'incar') act.onclick = () => toast('Trip link copied (prototype)');
   if (stage === 'after') {
@@ -2446,14 +2525,15 @@ function requestSeat() {
   if (S.ride && S.ride.stage === 'after' && S.ride.rated) archiveRide();
   act.classList.add('waiting'); act.innerHTML = '<span class="spin"></span>Sending request'; act.disabled = true;
   timer = setTimeout(() => {
-    S.ride = { idx: i, stage: 'requested', rated: 0 }; save();
+    S.ride = { idx: i, stage: 'requested', rated: 0, alt: altTime || undefined }; save();
     sub = 'requested'; if (current === 'ride') renderRide();
     timer = setTimeout(() => {
-      S.ride = { idx: i, stage: 'joined', rated: 0 }; save();
-      notify(`Driver ${RIDES[i].who} accepted your seat request for tomorrow ${RIDES[i].t} ${RIDES[i].p}.`, 'ride', current === 'ride');
+      const alt = altTime; altTime = '';
+      S.ride = { idx: i, stage: 'joined', rated: 0, alt: alt || undefined }; save();
+      notify(`Driver ${RIDES[i].who} accepted your seat request for tomorrow ${alt ? 'with pickup at ' + alt : RIDES[i].t + ' ' + RIDES[i].p}.`, 'ride', current === 'ride');
       if (current !== 'ride' || rideIdx !== i) return;
       sub = 'accepted'; stage = 'joined'; rated = 0; setPill($('#stagePill'), 'joined'); renderRide();
-      timer = setTimeout(() => { sub = ''; renderRide(); }, 1900);
+
     }, 2600);
   }, 700);
 }
@@ -2572,10 +2652,10 @@ document.addEventListener('click', e => {
 
 /* ride cards like main's ride row: time, route, pickup line, driver line */
 const STATUS_IC = { Completed: 'check', 'You drove': 'car', Rate: 'star', Driving: 'car', Joined: 'check', Asked: 'clock', Pickup: 'pin', 'In car': 'route' };
-function rideCard({ time, day, mins, from, to, pin, who, rating, status, ok, target, no, pts }) {
+function rideCard({ time, day, mins, from, to, pin, who, rating, status, ok, target, no, pts, spot }) {
   const rep = no && myReportFor(no);
   const [clock, period = ''] = time.split(' ');
-  return `<button class="rcard2" ${target || 'data-hub-toast="Ride details unavailable (prototype)"'}>
+  return `<button class="rcard2${spot ? ' spot' : ''}" ${target || 'data-hub-toast="Ride details unavailable (prototype)"'}>${spot ? `<span class="spotlabel">${ic('check')}Confirmed · you have a seat</span>` : ''}
     <span class="rc-time"><b>${esc(clock)}<small>${esc(period)}</small></b><small>${esc(day)}</small>${mins ? `<small>${mins} min</small>` : ''}${pts ? `<span class="rc-pts">${ic('coin')}+${pts}</span>` : ''}</span>
     <span class="rc-main"><b>${esc(from)} → ${esc(to)}</b>
       <span>${ic('pin')}${esc(pin)}</span>
@@ -2583,6 +2663,7 @@ function rideCard({ time, day, mins, from, to, pin, who, rating, status, ok, tar
     <span class="rc-end"><span class="pillst${ok ? ' ok' : ''}">${STATUS_IC[status] ? ic(STATUS_IC[status]) : ''}${esc(status)}</span>${rep ? `<span class="rflag" data-myreport="${rep.id}" role="button" tabindex="0" aria-label="You reported this ride. Open report">${ic('flag')}<span>Reported</span></span>` : ''}<span class="chev">›</span></span>
   </button>`;
 }
+const meetAtFor = d => S.ride && S.ride.alt ? S.ride.alt : shift(d.t, d.p, -5) + ' ' + d.p;
 const minsBetween = (a, b) => { const m = s => { const [t, p] = s.split(' '); return toMin({ t, p }); }; return (m(b) - m(a) + 1440) % 1440; };
 function rideCards() {
   const up = [], past = [];
@@ -2590,7 +2671,7 @@ function rideCards() {
     const { idx, stage: st, rated: rt } = S.ride, d = RIDES[idx], done = st === 'after';
     const status = { requested: 'Asked', joined: 'Joined', pickup: 'Pickup', incar: 'In car', after: rt ? 'Completed' : 'Rate' };
     (done ? past : up).push(rideCard({ time: `${d.t} ${d.p}`, day: done ? 'Today' : 'Tomorrow', mins: minsBetween(`${d.t} ${d.p}`, d.arr),
-      from: d.from, to: 'UH Mānoa', pin: d.meet.split(',')[0], who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no, pts: done && rt ? S.ride.gain || 0 : 0 }));
+      from: d.from, to: 'UH Mānoa', pin: done ? d.meet.split(',')[0] : `Meet ${meetAtFor(d)} · ${d.meet.split(',')[0]}`, who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no, pts: done && rt ? S.ride.gain || 0 : 0, spot: ['joined', 'pickup', 'incar'].includes(st) }));
   }
   for (const dv of S.drives) {
     const done = dv.status === 'done';
@@ -2606,11 +2687,27 @@ function rideCards() {
 
 /* your points (from the Home pass) */
 RENDER.mypoints = () => {
-  const last = S.lastRun && S.lastRun.rows;
-  $('#mpBody').innerHTML = `<section class="pcard mp-hero"><div class="big">${S.points}</div><p>points this semester</p><small>${esc(areaRankText())}</small></section>
-    ${last ? `<h2 class="label">Last ride · +${gainOfRows(last)}</h2><div class="psheet">${last.filter(r => r[3]).map(([icn, t, sub, n]) => `<div class="prow"><span class="pic">${ic(icn)}</span><span class="pt"><b>${t}</b><small>${sub}</small></span><b class="pn">+${n}</b></div>`).join('')}</div>`
-      : '<p class="empty">Finish a ride to earn points.</p>'}
+  const P = S.points, anim = animOn();
+  // sample semester history: where points came from and when (prototype numbers scaled to your total)
+  const split = [['users', 'Riders confirmed', .46, '#197653'], ['user', 'New people', .2, '#2f6fa6'], ['near', 'Distance', .14, '#ad5116', 1], ['mega', 'Requests filled', .11, '#7a4fa0', 1], ['star', 'Ratings given', .09, '#c0912a', 1]]
+    .map(([icn, t, f, c, prop]) => [icn, t, Math.round(P * f), c, prop]);
+  const weeks = [['Oct 20', .06], ['Oct 27', .1], ['Nov 3', .08], ['Nov 10', .15], ['Nov 17', .22], ['Nov 24', .05], ['Dec 1', .16], ['Dec 8', .18]].map(([w, f]) => [w, Math.round(P * f)]);
+  const best = weeks.reduce((a, b) => b[1] > a[1] ? b : a), maxW = Math.max(1, best[1]);
+  const miles = Math.round(P * 1.15), next = [100, 200, 350, 500, 750, 1000].find(m => m > P) || P + 250;
+  const facts = [['route', `${miles} mi`, 'shared with other students'], ['leaf', `${Math.round(miles * .4)} kg`, 'CO₂ kept out of the air (about)'], ['coin', `$${Math.round(miles * .18)}`, 'gas money saved, split'], ['flame', '3 weeks', 'in a row with a ride']];
+  $('#mpBody').innerHTML = `<section class="pcard mp-hero"><div class="big" id="mpTotal">${anim ? 0 : P}</div><p>points this semester</p><small>${ic('trophy')}${esc(areaRankText())}</small></section>
+    <section class="pcard mp-next"><div><b>${next - P} points</b> to ${next}</div><div class="mp-track"><i style="--w:${Math.round(P / next * 100)}%"></i></div><small>Next milestone · ${P} of ${next}</small></section>
+    <h2 class="label">Where your points came from</h2>
+    <section class="pcard"><div class="mp-stack" role="img" aria-label="${split.map(s => `${s[1]} ${s[2]}`).join(', ')}">${split.map(([, , n, c]) => `<i style="flex:${n || 0.001};background:${c}"></i>`).join('')}</div>
+      <ul class="mp-legend">${split.map(([icn, t, n, c, prop]) => `<li><span class="mp-dot" style="background:${c}">${ic(icn)}</span><span>${t}${prop ? '<span class="proposed">proposed</span>' : ''}</span><b>${n}</b><small>${P ? Math.round(n / P * 100) : 0}%</small></li>`).join('')}</ul></section>
+    <h2 class="label">Points by week</h2>
+    <section class="pcard"><div class="mp-bars${anim ? ' grow' : ''}">${weeks.map(([w, n]) => `<div class="mp-col${w === best[0] ? ' best' : ''}"><small>${n}</small><i style="--h:${Math.round(n / maxW * 100)}%"></i><span>${w.split(' ')[1]}<br>${w.split(' ')[0]}</span></div>`).join('')}</div>
+      <p class="hint">${ic('star')}Best week: ${best[0]} with ${best[1]} points</p></section>
+    <h2 class="label">Fun facts</h2>
+    <div class="mp-facts">${facts.map(([icn, big, small]) => `<div class="mp-fact"><span class="mp-ic">${ic(icn)}</span><b>${big}</b><small>${small}</small></div>`).join('')}</div>
+    <p class="hint">Sample numbers for the prototype.</p>
     <button class="btn ghost" data-go="points">${ic('trophy')}See the leaderboard</button>`;
+  if (anim) countUp($('#mpTotal'), 0, P, 1200, null, () => current === 'mypoints');
 };
 
 /* ================= REPORT ================= */
@@ -2934,6 +3031,7 @@ function signOut() {
             <option value="all" ${rankingPeriod === 'all' ? 'selected' : ''}>All time</option>
           </select>
         </div>
+        <button class="prizebtn" id="publicPrizes" type="button"><span class="pz">${ic('trophy')}</span><span><b>Semester prizes</b><small>Top 3 drivers win · ends Dec 19</small></span><span class="chev">›</span></button>
         <div class="lcol" id="public-rankings"></div>
       </section>
       <details class="fold">
@@ -2956,7 +3054,23 @@ function signOut() {
       renderRankings();
     };
     renderRankings();
+    $('#publicPrizes').onclick = openPrizes;
   };
+
+  function openPrizes() {
+    const set = (S.adminPrizes || []).filter(prize => prize.description).sort((a, b) => a.place - b.place);
+    const prizes = set.length ? set.map(prize => [prize.place, prize.description])
+      : [[1, '$50 UH Bookstore gift card'], [2, '$25 Campus Center food credit'], [3, 'Manoa Carpool sticker pack']];
+    const medal = ['#c0912a', '#8d969b', '#a5643a'];
+    const drivers = publicDrivers.map(([, points]) => points).concat(S.points).sort((a, b) => b - a);
+    const rank = drivers.indexOf(S.points) + 1, third = drivers[2];
+    $('#askCard').innerHTML = `<div class="mtop"><h3>Semester prizes</h3><button class="close" data-close aria-label="Close">✕</button></div>
+      <p class="hint">The top drivers on the leaderboard when the semester ends (Dec 19) win these.${set.length ? '' : ' Sample prizes until admins set them.'}</p>
+      <ol class="prizelist">${prizes.map(([place, text]) => `<li><span class="medal" style="background:${medal[place - 1] || 'var(--pine)'}">${place}</span><span><b>${esc(text)}</b><small>${['1st', '2nd', '3rd'][place - 1] || place + 'th'} place</small></span>${ic('trophy')}</li>`).join('')}</ol>
+      ${S.signedIn ? `<p class="prizeyou">${rank <= 3 ? `You're #${rank}. Keep it up to hold your spot.` : `You're #${rank}. ${formatPoints(third - S.points + 1)} more points gets you into the top 3.`}</p>` : ''}
+      <button class="btn ghost" data-close>Done</button>`;
+    $('#askModal').hidden = false;
+  }
 })();
 
 
@@ -3016,7 +3130,7 @@ function hubNextCard({ time, day, ride, drive }) {
         : `<span class="avatar" aria-hidden="true">${ic('users')}</span>`}
       <div>
         <h3>${esc(from)} → ${esc(destination)}</h3>
-        <p>${ic('pin')}<span>${esc(pickup)} · arrives ${drive ? 'about ' : ''}${esc(arrival)}</span></p>
+        <p>${ic('pin')}<span>${ride ? `Meet ${esc(meetAtFor(ride))} · ` : ''}${esc(pickup)} · arrives ${drive ? 'about ' : ''}${esc(arrival)}</span></p>
         <p>${ride ? `<b>Driver ${ride.who}</b><span class="hub-ride-rating">${ride.rating ? `★ ${ride.rating}` : 'New driver'}</span>`
           : `<b>${riderCount ? esc(drive.riders.join(', ')) : 'No riders yet'}</b>`}</p>
       </div>
@@ -3045,6 +3159,10 @@ function hubHistory(drives) {
       { name: 'Rider X', role: 'rode', when: 'Today', ride: completed.no }, { name: 'Rider Y', role: 'rode', when: 'Today', ride: completed.no }] : []),
     ...drives.flatMap(drive => drive.riders.map(name => ({ name, role: 'passenger', when: drive.completedOn || 'Today', ride: drive.no }))),
     ...S.past.map(ride => ({ name: ride.who, role: 'drove', when: ride.when })),
+    // older sample history so filtering has something to do
+    { name: 'Rider Q', role: 'rode', when: 'Dec 3' }, { name: 'Driver D', role: 'drove', when: 'Nov 28' },
+    { name: 'Rider K', role: 'passenger', when: 'Nov 21' }, { name: 'Driver C', role: 'drove', when: 'Nov 14' },
+    { name: 'Rider J', role: 'rode', when: 'Nov 7' }, { name: 'Rider W', role: 'passenger', when: 'Oct 30' },
   ];
   const people = met.filter((person, index) => met.findIndex(other => other.name === person.name) === index);
   return `<section class="hub-history">
@@ -3054,12 +3172,15 @@ function hubHistory(drives) {
   </section>
   <section class="hub-history">
     <h2 class="label">People you've ridden with</h2>
-    ${people.length ? `<div class="hub-people">${people.slice(0, 5).map(({ name, role, when, ride }) => {
+    <div class="peoplebar" role="group" aria-label="Filter people">${[['all', 'users', 'All'], ...Object.entries(ROLES).map(([k, r]) => [k, r.icon, r.text])].map(([k, icn, t]) =>
+      `<button class="chip" data-pfilter="${k}" aria-pressed="${hubPeopleFilter === k}">${ic(icn)}${t} <small>${k === 'all' ? people.length : people.filter(p => p.role === k).length}</small></button>`).join('')}</div>
+    ${people.length ? `<div class="hub-people">${(() => { const list = people.filter(p => hubPeopleFilter === 'all' || p.role === hubPeopleFilter); hubPeopleCount = list.length; return hubPeopleAll ? list : list.slice(0, 5); })().map(({ name, role, when, ride }) => {
       const monogram = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('');
       return `<button class="hub-person" data-person="${esc(name)}" data-role="${role}" data-when="${esc(when)}" ${ride ? `data-rideno="${ride}"` : ''}>
         <span class="avatar ${ROLES[role].cls}" aria-hidden="true">${esc(monogram)}<i>${ic(ROLES[role].icon)}</i></span>
         <span><b>${esc(name)}</b>${roleChip(role)}</span><time>${ic('calendar')}${esc(when)}</time><span class="chev">›</span></button>`;
-    }).join('')}</div>` : '<p class="empty">Nobody yet. People you ride with show up here.</p>'}
+    }).join('') || '<p class="empty" style="padding:12px">Nobody here yet.</p>'}</div>
+    ${hubPeopleCount > 5 ? `<button class="link hub-more" id="hubMore">${hubPeopleAll ? 'Show less' : `Show all ${hubPeopleCount}`}</button>` : ''}` : '<p class="empty">Nobody yet. People you ride with show up here.</p>'}
   </section>`;
 }
 
@@ -3083,7 +3204,7 @@ RENDER['ride-chat'] = () => {
   hubChat = null;
 };
 
-let hubBadgesShown = 0;
+let hubBadgesShown = 0, hubPeopleFilter = 'all', hubPeopleAll = false, hubPeopleCount = 0;
 /* phone: tilt the pass with your finger, or by tilting the phone */
 let passGyro = 'off';
 function passTilt(x, y) {
@@ -3126,7 +3247,9 @@ RENDER.hub = () => {
     ].filter(Boolean);
   const next = nextHubRide();
   setTimeout(() => { hubBadgesShown = badges.length; }, 0);
+  const booked = next && next.ride;
   $('#hubBody').innerHTML = `
+    ${booked ? `<section class="hub-next hub-spot"><h2 class="label">${ic('check')}You have a seat</h2>${hubNextCard(next)}</section>` : ''}
     <div class="pass-shell">
       <article class="hub-pass" aria-label="Your pass">
         <div class="pass-top">
@@ -3138,17 +3261,17 @@ RENDER.hub = () => {
         <div class="pass-identity"><span class="avatar" aria-hidden="true">${avatarInner(user)}</span><h2>${esc(accountName(user))}</h2></div>
         <div class="pass-stats">
           <button data-go="mypoints"><b>${S.points}</b><small>${ic('coin')}Points</small></button>
-          <button data-go="ratings"><b>${average ?? 'New'}</b><small>${ic('star')}Rating</small></button>
+          <button data-go="ratings"><b>${average ?? `${passRatings().ratings.length}/5`}</b><span class="pstars" aria-label="${average ? average + ' out of 5 stars' : 'Rating shows after 5 ratings'}">${[1, 2, 3, 4, 5].map(i => average && average >= i - .25 ? '★' : '<i>★</i>').join('')}</span><small>${ic('star')}Rating</small></button>
           <button data-go="my-rides" data-back="hub"><b>${driven + ridden}</b><small>${ic('route')}Rides</small></button>
         </div>
         <button class="pass-edit" data-go="profile">Edit profile</button>
       </article>
     </div>
-    <section class="hub-next">
+    ${booked ? '' : `<section class="hub-next">
       <h2 class="label">Next ride</h2>
       ${next ? hubNextCard(next)
         : '<div class="row2"><button class="btn" data-go="find-1">Find</button><button class="btn ghost" data-go="offer-1">Offer</button></div>'}
-    </section>
+    </section>`}
     ${hubHistory(completedDrives)}
     <div class="links"><button id="hubInvite">${ic('users')}Invite friends</button></div>
     <button class="link hub-welcome" data-go="home">View the welcome page</button>`;
@@ -3156,6 +3279,9 @@ RENDER.hub = () => {
     next.drive ? 'drive:' + next.drive.id : 'ride:' + next.ride.no, next.drive ? 'riders' : 'Driver ' + next.ride.who);
   $$('#hubBody [data-hub-toast]').forEach(button => button.onclick = () => toast(button.dataset.hubToast));
   $('#hubInvite').onclick = () => toast('Invite link copied (prototype)');
+  const keepPlace = fn => { const body = $('#hubBody'), top = body.scrollTop; fn(); RENDER.hub(); body.scrollTop = top; };
+  $$('#hubBody [data-pfilter]').forEach(b => b.onclick = () => keepPlace(() => { hubPeopleFilter = b.dataset.pfilter; hubPeopleAll = false; }));
+  if ($('#hubMore')) $('#hubMore').onclick = () => keepPlace(() => { hubPeopleAll = !hubPeopleAll; });
 
   const shell = $('.pass-shell', $('#hubBody'));
   const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
