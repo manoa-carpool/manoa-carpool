@@ -541,6 +541,35 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
   .controls{padding:6px 8px;gap:6px 8px}
   .phone:not(.desktop){max-width:none;border-radius:0;border:0;box-shadow:none}
 }
+/* notifications drop down from the bell: top right on desktop, from the top on phone */
+#noteModal{align-items:flex-start}
+#noteModal .mcard{border-radius:0 0 20px 20px;animation:dropIn .28s var(--ease);max-height:75%}
+@keyframes dropIn{from{transform:translateY(-24px);opacity:0}}
+.phone.desktop #noteModal{justify-content:flex-end;align-items:flex-start}
+.phone.desktop #noteModal .scrim{background:transparent}
+.phone.desktop #noteModal .mcard{width:380px;margin:8px 14px 0 0;border-radius:16px;box-shadow:0 16px 40px rgba(16,30,24,.18);border:1px solid var(--line)}
+/* animations off: no motion anywhere */
+body.noanim *,body.noanim *::before,body.noanim *::after{animation:none !important;transition:none !important}
+/* plain points breakdown */
+.psheet{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.prow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.prow:last-child{border:0}
+.prow .pic{width:32px;height:32px;border-radius:9px;background:#fbefe6;color:var(--accent);display:grid;place-items:center;flex:none}
+.prow .pt{flex:1;min-width:0}
+.prow .pt b{display:block;font-size:.95rem}
+.prow .pt small{color:var(--muted);font-size:.8rem}
+.prow .pn{color:var(--accent);font-variant-numeric:tabular-nums}
+.prow.zero .pn{color:var(--muted)}
+/* desktop live ride: the panel never takes more than about half, the map gets the rest */
+.phone.desktop.trip .panel{width:min(440px,46%);flex:none}
+.phone.desktop.trip .deskmap{flex:1;min-width:0}
+/* the panel hugs its content instead of leaving a tall empty card */
+.phone.desktop.trip .panel{align-self:flex-start;max-height:calc(100% - 32px)}
+.phone.desktop.trip #rideBody .mapwrap,.phone.desktop.trip #rideBody{flex:none}
+/* phone Leaderboard: no heading, so the bell floats in the switch row instead of an empty bar */
+.phone:not(.desktop) #points{position:relative}
+.phone:not(.desktop) #points > .top{position:absolute;top:2px;right:0;border:0;padding:12px 16px 0;z-index:3;background:none}
+.phone:not(.desktop) #points > .top h1{display:none}
 #homeBody .public-heading,
 #ptBody .public-heading {
   margin: 0;
@@ -562,17 +591,16 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .phone.desktop #homeBody .hero { padding: 24px; }
 .phone.desktop #homeBody .hero .btn { width: auto; }
 
-#ptBody .public-points-summary { gap: 4px; }
-
-.public-points-summary strong {
-  font: 700 2.6rem/1 var(--mono);
-  overflow-wrap: anywhere;
+.phone:not(.desktop) #points .top h1,
+.phone:not(.desktop) #points .top:not(:has(.bell)),
+.phone:not(.desktop) #ptBody .public-ranking-heading,
+.phone:not(.desktop) .public-stage:not([data-animate]) .public-stage-header {
+  display: none;
 }
 
-.public-points-summary .btn {
-  align-self: flex-start;
-  width: auto;
-  margin-top: 8px;
+.phone:not(.desktop) #points .top,
+.phone:not(.desktop) .public-stage-header {
+  justify-content: flex-end;
 }
 
 .public-points-signin,
@@ -888,9 +916,89 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .rating-total .big { font-size: 3rem; }
 .rating-total .hint { margin: 0; }
 .rating-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 1.25rem; align-items: center; gap: 10px; }
-.rating-row meter { width: 100%; accent-color: var(--emerald); }
-#ratingsBody blockquote { margin: 0; padding: 8px 10px; border-left: 2px solid var(--line); }
+.rating-hero { background: var(--pine); color: #fffdf7; }
+.rating-hero .big, .rating-hero .hint { color: inherit; }
+.rating-hero .hint { opacity: .85; }
+.rating-stars { display: flex; gap: 4px; font-size: 1.35rem; color: #ffd29e; }
+@supports (background-clip: text) {
+  .rating-stars span { background: linear-gradient(90deg, #ffd29e var(--rating), #90a49a var(--rating)); background-clip: text; color: transparent; }
+}
+.rating-pending { background: var(--soft); }
+.rating-pending progress { width: min(100%, 12rem); height: .75rem; accent-color: var(--accent); }
+.rating-row { position: relative; }
+.rating-row meter { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.rating-track { height: 8px; border-radius: 999px; background: var(--soft); }
+.rating-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; }
+.rating-distribution[data-animate] .rating-track i { animation: account-rating-fill .5s var(--ease) both; }
+@keyframes account-rating-fill { from { transform: scaleX(0); } }
+.rating-comments blockquote { display: flex; gap: 9px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--soft); }
+.rating-comments blockquote > span { font: 2rem/1 Georgia, serif; color: var(--accent); }
+.rating-comments p { margin: 0 0 4px; }
+.rating-comments small { color: var(--muted); }
 #mrBody div.ride { cursor: default; }
+
+.pass-stats small { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pass-stats small .ic { width: 13px; height: 13px; }
+.hub-ride, .hub-history { display: grid; gap: 12px; min-width: 0; }
+.hub-ride {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'time info' 'seats seats' 'actions actions';
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.hub-ride-time { grid-area: time; display: grid; gap: 3px; padding-left: 8px; border-left: 3px solid var(--accent); }
+.hub-ride-time time { font: 650 1.25rem var(--mono); color: var(--pine); white-space: nowrap; }
+.hub-ride-time small { font-size: .7rem; color: var(--muted); }
+.hub-ride-time > span { font: 700 .62rem var(--mono); color: var(--accent); text-transform: uppercase; }
+.hub-ride-info { grid-area: info; display: flex; align-items: center; gap: 9px; min-width: 0; }
+.hub-ride-info .avatar { width: 36px; height: 36px; flex: none; border: 0; }
+.hub-ride-info button { cursor: pointer; }
+.hub-ride-info h3, .hub-ride-info p { margin: 0; overflow-wrap: anywhere; }
+.hub-ride-info h3 { font-size: 1rem; color: var(--pine); }
+.hub-ride-info p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin-top: 3px; font-size: .78rem; color: var(--muted); }
+.hub-ride-info p:has(.ic) { flex-wrap: nowrap; }
+.hub-ride-info p .ic { width: 12px; height: 12px; color: var(--emerald); }
+.hub-ride-rating { color: var(--accent); font-weight: 650; }
+.hub-car { display: none; grid-area: car; }
+.hub-ride-seats { grid-area: seats; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .78rem; }
+.hub-ride-seats span { display: flex; gap: 4px; }
+.hub-ride-seats span:empty { display: none; }
+.hub-ride-seats i { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
+.hub-ride-actions { grid-area: actions; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hub-ride-actions .btn, .hub-welcome { min-height: 44px; }
+.hub-ride-actions .btn:disabled { opacity: .55; cursor: default; }
+.hub-scroll { display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 2px 2px 7px; }
+.hub-scroll button { flex: none; display: grid; gap: 5px; min-height: 54px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--pine); cursor: pointer; }
+.hub-scroll button:hover { border-color: var(--emerald); }
+.hub-past { text-align: left; max-width: 11rem; }
+.hub-past small { color: var(--muted); }
+.hub-person { justify-items: center; min-width: 74px; }
+.hub-person .avatar { width: 34px; height: 34px; font-size: .75rem; }
+.hub-welcome { align-self: center; color: var(--muted); }
+.phone.desktop .hub-ride {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'time info car seats' '. actions actions actions';
+}
+.phone.desktop .hub-car { display: grid; }
+.phone.desktop .hub-ride-actions { display: flex; justify-content: flex-end; }
+@media (max-width: 420px) {
+  .hub-ride-info { align-items: start; }
+  .hub-ride-info .avatar { width: 29px; height: 29px; font-size: .76rem; }
+}
+
+.pf-motion { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; min-height: 44px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.pf-motion b { display: block; color: var(--pine); font-size: .92rem; }
+.pf-motion small, .pf-report small { display: block; margin-top: 3px; color: var(--muted); }
+.pf-motion input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pf-switch { flex: none; width: 42px; height: 24px; padding: 3px; border-radius: 999px; background: var(--muted); }
+.pf-switch::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease); }
+.pf-motion input:checked + .pf-switch { background: var(--emerald); }
+.pf-motion input:checked + .pf-switch::before { transform: translateX(18px); }
+.pf-motion input:focus-visible + .pf-switch { outline: 2px solid var(--pine); outline-offset: 3px; }
+.pf-report { display: grid; gap: 3px; border-radius: 10px; background: var(--soft); padding: 10px 12px; }
+.pf-report > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 
 .meav .ic{width:55%;height:55%;color:#fff}
 .meav{display:grid;place-items:center}
@@ -1570,6 +1678,25 @@ function notify(t, go, silent) {
   S.notes.unshift({ id: S.nextId++, t, go, read: false, at: 'Just now' }); save();
   renderChrome(); if (!silent) toast(t);
 }
+/* settings: animations on/off (Edit profile has the switch) */
+S.settings = S.settings || { anim: true };
+const animOn = () => S.settings.anim !== false;
+function setAnim(on) { S.settings.anim = !!on; save(); document.body.classList.toggle('noanim', !on); }
+document.body.classList.toggle('noanim', !animOn());
+/* badges: earned once, each with a notification */
+const BADGES = {
+  rider: { label: 'Rider badge', icon: 'user', color: '#2f6fa6', why: 'You finished a ride as a rider.' },
+  driver: { label: 'Driver badge', icon: 'car', color: '#197653', why: 'You finished a drive.' },
+  points: { label: 'Points badge', icon: 'star', color: '#ad5116', why: 'You earned carpool points.' },
+};
+function checkBadges(silent) {
+  S.badges = S.badges || [];
+  const earned = { rider: S.past.length > 0 || !!(S.ride && S.ride.rated), driver: S.drives.some(d => d.status === 'done'), points: S.points > 0 };
+  Object.keys(BADGES).forEach(k => {
+    if (earned[k] && !S.badges.includes(k)) { S.badges.push(k); save(); if (!silent) notify(`You earned the ${BADGES[k].label}. ${BADGES[k].why}`, 'hub'); }
+  });
+}
+checkBadges(true);
 
 /* ================= NAVIGATION ================= */
 let current = 'hub', afterLogin = '';
@@ -1601,8 +1728,8 @@ function deskKey() {
 }
 /* main menu: phone tab bar + desktop top bar, both from one list */
 const TABS = () => S.signedIn
-  ? [['hub', 'hub', 'home', 'Home'], ['find', 'find-1', 'near', 'Find'], ['offer', 'offer-1', 'car', 'Offer'], ['my-rides', 'my-rides', 'route', 'Rides'], ['points', 'points', 'trophy', 'Points']]
-  : [['home', 'home', 'home', 'Home'], ['find', 'find-1', 'near', 'Find'], ['points', 'points', 'trophy', 'Points'], ['signin', 'signin', 'in', 'Sign in']];
+  ? [['hub', 'hub', 'home', 'Home'], ['find', 'find-1', 'near', 'Find'], ['offer', 'offer-1', 'car', 'Offer'], ['my-rides', 'my-rides', 'route', 'Rides'], ['points', 'points', 'trophy', 'Leaderboard']]
+  : [['home', 'home', 'home', 'Home'], ['find', 'find-1', 'near', 'Find'], ['points', 'points', 'trophy', 'Leaderboard'], ['signin', 'signin', 'in', 'Sign in']];
 const tabOf = () => { const t = $('#' + current).dataset.tab; if (t) return t; if (['find-2', 'ride', 'ride-chat'].includes(current)) return 'find'; if (current.startsWith('offer') || current === 'drive') return current === 'drive' ? 'my-rides' : 'offer'; if (['profile', 'ratings', 'safety', 'admin'].includes(current) && S.signedIn) return 'hub'; return ''; };
 const unread = () => S.notes.filter(n => !n.read).length;
 const bellHTML = () => `<button class="bell" data-bell aria-label="Notifications">${ic('bell')}${unread() ? `<i>${unread()}</i>` : ''}</button>`;
@@ -1885,7 +2012,7 @@ function rideContent() {
       <div class="sub">${ic('pin')}${d.meet}</div>
       ${digits(CODE)}
       <button class="btn" id="act">${ic('chat')}Message ${N}</button>
-      ${detailsHTML(['Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'], '<button class="link danger" data-report>Report a problem</button>')}`;
+      ${detailsHTML(['Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'])}`;
     case 'incar': return `
       <span class="status live">Riding to UH Mānoa</span>
       <div class="big">You arrive at ${d.arr}</div>
@@ -1893,14 +2020,13 @@ function rideContent() {
       <div class="bar"><i></i></div>
       <div class="timeline"><span>Picked up ${shift(d.t, d.p, -2)}</span><span>Drop-off ${d.arr.replace(' AM', '')}</span></div>
       <button class="btn ghost" id="act">Share my trip</button>
-      ${detailsHTML(['Driver|' + N, 'Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'], '<button class="link danger" data-report>Report a problem</button>')}`;
+      ${detailsHTML(['Driver|' + N, 'Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'])}`;
     case 'after': return rated ? `
       <span class="status muted">Arrived ${d.arr}</span>
       <div class="big">Thanks for rating</div>
       <div class="ratedline"><span class="starsline">${'★'.repeat(rated)}<i>${'★'.repeat(5 - rated)}</i></span><span>Anonymous</span><button class="textbtn" id="editRate">Edit</button></div>
       ${S.lastRun ? `<button class="ptcard" id="viewPts">${ic('coin')}<div><b>+${gainOfRows(S.lastRun.rows)} points</b><small>See breakdown</small></div><span class="chev">›</span></button>` : ''}
-      <button class="btn" id="toMyRides">Back to My rides</button>
-      <button class="link danger" data-report>Report a problem</button>` : `
+      <button class="btn" id="toMyRides">Back to My rides</button>` : `
       <span class="status muted">Arrived ${d.arr}</span>
       <div class="big">How was ${N}?</div>
       <div class="stars" id="stars">${'<button aria-label="star">★</button>'.repeat(5)}</div>
@@ -1908,8 +2034,7 @@ function rideContent() {
         <textarea placeholder="Add a comment (optional)"></textarea>
         <p class="hint">Ratings and comments are anonymous. ${N} sees only the average.</p>
       </div>
-      <button class="btn" id="act" disabled>Submit</button>
-      <button class="link danger" data-report>Report a problem</button>`;
+      <button class="btn" id="act" disabled>Submit</button>`;
   }
 }
 function renderRide() {
@@ -1920,7 +2045,7 @@ function renderRide() {
   paint($('#rideMap'), rideMapKey());
   paint($('#deskmap'), rideMapKey());
   $('#device').classList.toggle('trip', stage !== 'before' && current.startsWith('ride'));
-  $('#topFlag').hidden = !['pickup', 'incar', 'after'].includes(stage) || !!sub;
+  $('#topFlag').hidden = !['joined', 'pickup', 'incar', 'after'].includes(stage) || !!sub;
   $('#asCtl').hidden = stage !== 'after';
   wireRide();
 }
@@ -1974,6 +2099,7 @@ function openTarget(go) {
   if (!go) return;
   if (go === 'ride') { if (S.ride) { rideFrom = 'my-rides'; viewRide(S.ride.idx); } else show('my-rides'); return; }
   if (go.startsWith('drive:')) { curDrive = +go.split(':')[1]; show(S.drives.some(d => d.id === curDrive) ? 'drive' : 'my-rides'); return; }
+  if (go === 'profile#reports') { show('profile'); setTimeout(() => { const el = $('#pfReports'); if (el) el.scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'start' }); }, 80); return; }
   show(go);
 }
 /* points rundown: circle fill from the button, count up, then pan to the breakdown */
@@ -2035,6 +2161,21 @@ function speedLines(n) {
   return `<div class="bspeed" aria-hidden="true">${h}</div>`;
 }
 function runPoints(btn, opts = {}) {
+  if (opts.instant || !animOn()) { pointsSheet(opts); if (!opts.instant) setTimeout(() => checkBadges(), 400); return; }
+  setTimeout(() => checkBadges(), 4200);   // after the count-up lands
+  runPointsAnim(btn, opts);
+}
+/* plain, readable breakdown: no motion */
+function pointsSheet(opts = {}) {
+  const rows = opts.rows || (S.lastRun && S.lastRun.rows) || [], gain = gainOfRows(rows);
+  $('#askCard').innerHTML = `<div class="mtop"><h3>+${gain} points</h3><button class="close" data-close aria-label="Close">✕</button></div>
+    <p class="hint">${S.points} total · ${esc(opts.rank || areaRankText())}</p>
+    <div class="psheet">${rows.map(([icn, t, sub, n, , prop]) => `<div class="prow${n ? '' : ' zero'}"><span class="pic">${ic(icn)}</span><span class="pt"><b>${t}${prop ? '<span class="proposed">proposed</span>' : ''}</b><small>${sub}</small></span><b class="pn">+${n}</b></div>`).join('')}</div>
+    <button class="btn ghost" data-close>Done</button>`;
+  $('#askModal').hidden = false;
+  if (current === 'ride') renderRide(); else if (RENDER[current]) RENDER[current]();
+}
+function runPointsAnim(btn, opts = {}) {
   const dev = $('#device'), pan = $('.panel');
   const dr = dev.getBoundingClientRect(), pr = pan.getBoundingClientRect(), br = btn.getBoundingClientRect();
   const R = { rows: opts.rows || riderRows(), rank: opts.rank || areaRankText() }, gain = gainOfRows(R.rows);
@@ -2156,16 +2297,23 @@ function reportStep(n) {
     <textarea placeholder="Times, places, what was said. Anything that helps."></textarea>
     <p class="hint">Only the admin team sees this. The person you report isn't told who sent it.</p>
     <button class="btn red" id="rSend">Send report</button>`;
+  const canCancel = mine() && (stage === 'joined' || stage === 'pickup');
   if (n === 3) c.innerHTML = `<div class="accepted"><svg class="okmark" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><path d="M26 41l9 9 19-20"/></svg>
-    <h2>Report sent</h2><p>An admin reviews every report. We may message you if we need more details.</p></div>
-    <button class="btn ghost" data-close>Done</button>`;
+    <h2>Report sent</h2><p>An admin will review it. You can follow it in your profile.</p></div>
+    ${canCancel ? `<div class="label">Do you still want this ride?</div>
+    <button class="btn red" id="rCancelRide">Cancel my seat</button><button class="btn ghost" data-close>Keep my seat</button>`
+      : '<button class="btn ghost" data-close>Done</button>'}`;
   c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
   $$('.reason', c).forEach(b => b.onclick = () => { report.reason = b.dataset.r; reportStep(2); });
   if ($('#rBack')) $('#rBack').onclick = () => reportStep(1);
+  if ($('#rCancelRide')) $('#rCancelRide').onclick = () => {
+    $('#reportModal').hidden = true; S.ride = null; save(); setStage('before', false); renderRide(); toast('Seat cancelled');
+  };
   if ($('#rWho')) single($('#rWho'), t => report.who = t);
   if ($('#rSend')) $('#rSend').onclick = () => {
     const b = $('#rSend'), details = $('textarea', c).value.trim(); b.innerHTML = '<span class="spin"></span>Sending'; b.disabled = true;
-    S.reports.unshift({ id: S.nextId++, reason: report.reason, about: report.who, by: `${S.user.first} ${S.user.last}`, ride: '#' + RD().no, when: 'Today', details, status: 'open', fresh: true }); save();
+    S.reports.unshift({ id: S.nextId++, reason: report.reason, about: report.who, by: `${S.user.first} ${S.user.last}`, ride: '#' + RD().no, when: 'Today', details, status: 'open', fresh: true, mine: true }); save();
+    notify('Report sent. You can follow it in your profile.', 'profile#reports', true);
     setTimeout(() => reportStep(3), 700);
   };
 }
@@ -2310,7 +2458,7 @@ function signOut() {
         <h2>Find or share a ride to UH Mānoa</h2>
         <div class="btns">
           <button class="btn sm" data-go="find-1">Find a ride</button>
-          <button class="btn sm ghost" data-go="signup">Make account</button>
+          <button class="btn sm ghost" data-go="${S.signedIn ? 'hub' : 'signup'}">${S.signedIn ? 'Back to Home' : 'Make account'}</button>
         </div>
       </header>
       <section class="lcol" aria-labelledby="public-rides">
@@ -2324,7 +2472,7 @@ function signOut() {
       <section class="lcol" aria-labelledby="public-steps">
         <h2 class="public-heading" id="public-steps">How it works</h2>
         <ol class="public-steps">
-          <li>Sign up with your UH email.</li>
+          ${S.signedIn ? '' : '<li>Sign up with your UH email.</li>'}
           <li>Request a seat or offer a ride.</li>
           <li>Meet at the pickup spot.</li>
         </ol>
@@ -2350,7 +2498,8 @@ function signOut() {
     const scale = rankingPeriod === 'all' ? 1.8 : 1;
     const panel = $('#public-rankings');
     if (rankingType === 'areas') {
-      panel.innerHTML = `<ol class="public-ranking-list" aria-label="Area rankings" role="list">${areaTable(scale).map(([name, points], index) => {
+      panel.innerHTML = `<h3 class="public-heading public-ranking-heading">Top areas</h3>
+        <ol class="public-ranking-list" aria-label="Area rankings" role="list">${areaTable(scale).map(([name, points], index) => {
         const mine = S.signedIn && name === (S.user.area || 'Kailua');
         return `<li class="arow${mine ? ' me' : ''}"><span class="rk">${index + 1}</span>
           <b>${esc(name)}</b><span class="pv">${formatPoints(points)} pts</span></li>`;
@@ -2365,11 +2514,12 @@ function signOut() {
     drivers.sort((a, b) => b[1] - a[1]);
     const name = letter => letter ? 'Driver ' + letter : esc([S.user.first, S.user.last].filter(Boolean).join(' ') || 'You');
     const you = '<span class="public-you">You</span>';
-    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animate = (typeof animOn !== 'function' || animOn())
+      && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     panel.innerHTML = `
       <section class="public-stage" aria-labelledby="public-podium-title" ${animate ? 'data-animate' : ''}>
         <div class="public-stage-header">
-          <h3 id="public-podium-title">Top drivers</h3>
+          <h3 class="public-ranking-heading" id="public-podium-title">Top drivers</h3>
           <button class="public-skip" type="button" ${animate ? '' : 'hidden'}>Skip animation</button>
         </div>
         <ol class="public-podium" aria-label="Top three drivers" role="list">
@@ -2415,17 +2565,13 @@ function signOut() {
 
   RENDER.points = () => {
     const body = $('#ptBody');
+    $('#points .top h1').textContent = 'Leaderboard';
     body.innerHTML = `
-      ${S.signedIn ? `<section class="hero public-points-summary" aria-label="Your points">
-        <strong>${formatPoints(S.points)}</strong>
-        <small>Your points</small>
-        ${S.lastRun ? '<button class="btn sm ghost" id="public-replay">See last ride</button>' : ''}
-      </section>` : `<section class="public-points-signin">
+      ${S.signedIn ? '' : `<section class="public-points-signin">
         <h2 class="public-heading">Sign in to earn points</h2>
         <button class="btn sm" data-go="signin">Sign in</button>
       </section>`}
-      <section class="lcol" aria-labelledby="public-leaderboard">
-        <h2 class="public-heading" id="public-leaderboard">Leaderboard</h2>
+      <section class="lcol" aria-label="Leaderboard rankings">
         <div class="public-controls">
           <div class="seg" id="public-rank-type" role="group" aria-label="Rank by">
             <button data-value="drivers" aria-pressed="${rankingType === 'drivers'}">Drivers</button>
@@ -2458,13 +2604,6 @@ function signOut() {
       renderRankings();
     };
     renderRankings();
-
-    const replay = $('#public-replay');
-    if (replay) replay.onclick = () => {
-      runPoints(replay, { instant: true, rows: S.lastRun.rows, rank: S.lastRun.rank });
-      $('.burst .bx').setAttribute('aria-label', 'Close breakdown');
-      $('.burst .bdone').textContent = 'Back to Points';
-    };
   };
 })();
 
@@ -2474,9 +2613,9 @@ const accountName = user => `${user.first} ${user.last}`.trim();
 
 const minPassRatings = 5;
 const demoDriverRatings = [
-  [5, 'Right on time.'],
-  [5, 'Easy pickup.'],
-  [5, 'Smooth ride to campus.'],
+  [5, 'Right on time.', 'Dec 10'],
+  [5, 'Easy pickup.', 'Dec 8'],
+  [5, 'Smooth ride to campus.', 'Dec 5'],
   [5], [5], [4],
 ];
 
@@ -2489,31 +2628,119 @@ function passRatings() {
   return { ratings, average };
 }
 
+const accountMotion = () => typeof animOn === 'function' ? animOn() : true;
+
+function hubMinutes(time) {
+  const [t, p] = time.split(' ');
+  return toMin({ t, p });
+}
+
 function nextHubRide() {
-  const ride = S.ride && S.ride.stage !== 'after' ? RIDES[S.ride.idx] : null;
-  const options = S.drives.filter(drive => drive.status === 'open').map(drive => ({
-    time: drive.time, day: drive.day, who: 'You’re driving', target: `data-drive="${drive.id}"`,
-  }));
-  if (ride) options.push({ time: `${ride.t} ${ride.p}`, day: 'Tomorrow', who: 'Driver ' + ride.who, target: 'data-open' });
+  const ride = S.ride && ['joined', 'pickup', 'incar'].includes(S.ride.stage) ? RIDES[S.ride.idx] : null;
+  const options = S.drives.filter(drive => drive.status === 'open').map(drive => ({ time: drive.time, day: drive.day, drive }));
+  if (ride) options.push({ time: `${ride.t} ${ride.p}`, day: 'Tomorrow', ride });
   if (ride && ['pickup', 'incar'].includes(S.ride.stage)) return options.at(-1);
-  const order = ({ time, day }) => {
-    const [hour, minute, period] = time.split(/[: ]/);
-    const offset = day === 'Today' ? 0 : day === 'Tomorrow' ? 1 : 2;
-    return ((offset * 24) + (+hour % 12) + (period === 'PM' ? 12 : 0)) * 60 + Number(minute);
-  };
+  const order = ({ time, day }) => (day === 'Today' ? 0 : day === 'Tomorrow' ? 1440 : 2880) + hubMinutes(time);
   return options.sort((a, b) => order(a) - order(b))[0];
 }
 
+function hubNextCard({ time, day, ride, drive }) {
+  const departure = hubMinutes(time);
+  // Posted rides have no arrival time. Estimate using 20 mph, rounded to five minutes.
+  const minutes = ride ? (hubMinutes(ride.arr) - departure + 1440) % 1440 : Math.max(5, Math.round((drive.mi || 14) * 3 / 5) * 5);
+  const [clock, period] = time.split(' ');
+  const arrival = ride ? ride.arr : `${shift(clock, period, minutes)} ${(departure + minutes) % 1440 < 720 ? 'AM' : 'PM'}`;
+  const destination = ride ? 'UH Mānoa' : drive.to;
+  const from = (ride || drive).from;
+  const pickup = ride ? ride.meet.split(',')[0] : from;
+  const car = ride ? ride.car : S.user.car;
+  const seats = ride ? ride.seats : Math.max(0, drive.seats - drive.riders.length - drive.invited.length);
+  const riderCount = drive?.riders.length || 0;
+  return `<article class="hub-ride">
+    <div class="hub-ride-time"><time>${esc(clock)} <small>${esc(period)}</small></time>
+      <span>${drive ? 'About ' : ''}${minutes} min</span><small>${esc(day)}</small></div>
+    <div class="hub-ride-info">
+      ${ride ? `<button class="avatar" data-driver="${ride.who}" aria-label="Driver ${ride.who}">${ride.who}</button>`
+        : `<span class="avatar" aria-hidden="true">${ic('users')}</span>`}
+      <div>
+        <h3>${esc(from)} → ${esc(destination)}</h3>
+        <p>${ic('pin')}<span>${esc(pickup)} · arrives ${drive ? 'about ' : ''}${esc(arrival)}</span></p>
+        <p>${ride ? `<b>Driver ${ride.who}</b><span class="hub-ride-rating">${ride.rating ? `★ ${ride.rating}` : 'New driver'}</span>`
+          : `<b>${riderCount ? esc(drive.riders.join(', ')) : 'No riders yet'}</b>`}</p>
+      </div>
+    </div>
+    <div class="carimg hub-car" role="img" aria-label="Car photo placeholder${car ? ' for ' + esc(car) : ''}">${ic('car')}</div>
+    <div class="hub-ride-seats"><span aria-hidden="true">${'<i></i>'.repeat(Math.min(seats, 7))}</span>${seats} ${seats === 1 ? 'seat' : 'seats'} open</div>
+    <div class="hub-ride-actions">
+      <button class="btn sm ghost" id="hubMessage" ${drive && !riderCount ? 'disabled' : ''}>${ic('chat')}Message</button>
+      <button class="btn sm" ${ride ? 'data-open' : `data-drive="${drive.id}"`}>Details</button>
+    </div>
+  </article>`;
+}
+
+function hubHistory(drives) {
+  const completed = S.ride?.stage === 'after' ? RIDES[S.ride.idx] : null;
+  const history = [
+    ...(completed ? [{ when: 'Today', route: `${completed.from} → UH Mānoa`, who: 'Driver ' + completed.who, target: 'data-open' }] : []),
+    ...drives.map(drive => ({
+      when: drive.completedOn || 'Dec 10', route: `${drive.from} → ${drive.to}`, target: `data-drive="${drive.id}"`,
+    })),
+    ...S.past,
+  ];
+  const pastDrivers = history.map(ride => ride.who).filter(Boolean);
+  const fellowRiders = completed ? ['Rider X', 'Rider Y'] : [];
+  const people = [...new Set([...pastDrivers, ...fellowRiders, ...drives.flatMap(drive => drive.riders)])];
+  return `<section class="hub-history">
+    <h2 class="label">Past rides</h2>
+    ${history.length ? `<div class="hub-scroll">${history.map(({ when, route, target }) => `
+      <button class="hub-past" ${target || 'data-hub-toast="Ride details unavailable (prototype)"'}><small>${esc(when)}</small><b>${esc(route)}</b></button>`).join('')}</div>`
+      : '<p class="empty">No past rides yet.</p>'}
+  </section>
+  <section class="hub-history">
+    <h2 class="label">Riders</h2>
+    ${people.length ? `<div class="hub-scroll">${people.map(name => {
+      const driver = /^Driver ([A-D])$/.exec(name)?.[1];
+      const first = /^(Driver|Rider) [A-Z]$/.test(name) ? name : name.split(/\s+/)[0];
+      const monogram = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('');
+      return `<button class="hub-person" ${driver ? `data-driver="${driver}"` : 'data-hub-toast="Profile unavailable (prototype)"'}>
+        <span class="avatar" aria-hidden="true">${esc(monogram)}</span><b>${esc(first)}</b></button>`;
+    }).join('')}</div>` : '<p class="empty">No riders yet.</p>'}
+  </section>`;
+}
+
+let hubChat = null;
+const accountChats = new Map([['ride:' + RIDES[0].no, $('#chatLog').innerHTML]]);
+let accountChatKey = 'ride:' + RIDES[0].no;
+
+RENDER['ride-chat'] = () => {
+  const { ride, drive } = hubChat || { ride: RD() };
+  const recipient = drive ? 'Riders' : 'Driver ' + ride.who;
+  const key = drive ? `drive:${drive.id}` : `ride:${ride.no}`;
+  const log = $('#chatLog');
+  accountChats.set(accountChatKey, log.innerHTML);
+  log.innerHTML = accountChats.get(key) || '';
+  accountChatKey = key;
+  $('#ride-chat .back').dataset.go = hubChat?.back || 'ride';
+  $('#chatWho').textContent = recipient;
+  $('#chatWhen').textContent = drive ? drive.time : `Pickup ${shift(ride.t, ride.p, -5)} ${ride.p}`;
+  $('#chatIn').placeholder = `Message ${recipient}`;
+  $('#chatIn').value = '';
+  hubChat = null;
+};
+
 RENDER.hub = () => {
   const user = S.user;
-  const driven = S.drives.filter(drive => drive.status === 'done').length;
+  const completedDrives = S.drives.filter(drive => drive.status === 'done');
+  const driven = completedDrives.length;
   const ridden = S.past.length + Number(S.ride?.stage === 'after');
   const { average } = passRatings();
-  const badges = [
-    [ridden, 'user', 'Completed a ride as a rider'],
-    [driven, 'car', 'Completed a ride as a driver'],
-    [S.points, 'star', 'Earned carpool points'],
-  ].filter(([earned]) => earned);
+  const badges = typeof BADGES !== 'undefined' && Array.isArray(S.badges)
+    ? S.badges.map(key => BADGES[key]).filter(Boolean)
+    : [
+      ridden && { icon: 'user', label: 'Completed a ride as a rider' },
+      driven && { icon: 'car', label: 'Completed a ride as a driver' },
+      S.points && { icon: 'star', label: 'Earned carpool points' },
+    ].filter(Boolean);
   const next = nextHubRide();
   $('#hubBody').innerHTML = `
     <div class="pass-shell">
@@ -2521,30 +2748,34 @@ RENDER.hub = () => {
         <div class="pass-top">
           <span>UH Mānoa · ${user.car && user.seats > 0 ? 'Driver' : 'Rider'} Pass</span>
           <ul class="pass-stickers" aria-label="Pass badges">
-            ${badges.map(([, icon, label]) => `<li class="pass-sticker ${icon}" aria-label="${label}" title="${label}">${ic(icon)}</li>`).join('')}
+            ${badges.map(({ icon, label, color }) => `<li class="pass-sticker ${icon}" style="${color ? `background:${esc(color)}` : ''}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon)}</li>`).join('')}
           </ul>
         </div>
         <div class="pass-identity"><span class="avatar" aria-hidden="true">${avatarInner(user)}</span><h2>${esc(accountName(user))}</h2></div>
         <div class="pass-stats">
-          <button data-go="points"><b>${S.points}</b><small>Points</small></button>
-          <button data-go="ratings"><b>${average ?? 'New'}</b><small>Rating</small></button>
-          <button data-go="my-rides"><b>${driven + ridden}</b><small>Rides</small></button>
+          <button data-go="points"><b>${S.points}</b><small>${ic('coin')}Points</small></button>
+          <button data-go="ratings"><b>${average ?? 'New'}</b><small>${ic('star')}Rating</small></button>
+          <button data-go="my-rides"><b>${driven + ridden}</b><small>${ic('route')}Rides</small></button>
         </div>
         <button class="pass-edit" data-go="profile">Edit profile</button>
       </article>
     </div>
     <section class="hub-next">
       <h2 class="label">Next ride</h2>
-      ${next ? `<button class="ride" ${next.target}><span class="time">${esc(next.time)}<small>${esc(next.day)}</small></span><span class="meta"><b>${esc(next.who)}</b></span><span class="chev" aria-hidden="true">›</span></button>`
+      ${next ? hubNextCard(next)
         : '<div class="row2"><button class="btn" data-go="find-1">Find</button><button class="btn ghost" data-go="offer-1">Offer</button></div>'}
     </section>
-    <div class="links"><button id="hubInvite">${ic('users')}Invite friends</button></div>`;
+    ${hubHistory(completedDrives)}
+    <div class="links"><button id="hubInvite">${ic('users')}Invite friends</button></div>
+    <button class="link hub-welcome" data-go="home">View the welcome page</button>`;
+  if (next) $('#hubMessage').onclick = () => { hubChat = { ...next, back: 'hub' }; show('ride-chat'); };
+  $$('#hubBody [data-hub-toast]').forEach(button => button.onclick = () => toast(button.dataset.hubToast));
   $('#hubInvite').onclick = () => toast('Invite link copied (prototype)');
 
   const shell = $('.pass-shell', $('#hubBody'));
   const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
   shell.onpointermove = event => {
-    if (event.pointerType !== 'mouse' || !motion.matches) return;
+    if (event.pointerType !== 'mouse' || !motion.matches || !accountMotion()) return;
     const { left, top, width, height } = shell.getBoundingClientRect();
     const x = (event.clientX - left) / width;
     const y = (event.clientY - top) / height;
@@ -2561,24 +2792,41 @@ RENDER.ratings = () => {
   const { ratings, average } = passRatings();
   const count = ratings.length;
   const remaining = minPassRatings - count;
+  const animate = accountMotion() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('#ratingsBody').innerHTML = average === null
-    ? `<section class="pcard rating-total"><h2>Shown after 5 ratings</h2><p class="hint">${remaining} more needed</p></section>`
-    : `<section class="pcard rating-total" aria-label="Average rating"><div class="big">${average}</div><p class="hint">★ ${count} ratings</p></section>
-       <section class="pcard">
+    ? `<section class="pcard rating-total rating-pending">
+        <h2>Shown after 5 ratings</h2>
+        <progress max="${minPassRatings}" value="${count}" aria-label="Ratings received"></progress>
+        <p class="hint">${remaining} more needed</p>
+      </section>`
+    : `<section class="pcard rating-total rating-hero" aria-label="Average rating">
+         <div class="big">${average}</div>
+         <div class="rating-stars" aria-hidden="true">${[0, 1, 2, 3, 4].map(index =>
+           `<span style="--rating:${Math.min(1, Math.max(0, average - index)) * 100}%">★</span>`).join('')}</div>
+         <p class="hint">${count} ratings</p>
+       </section>
+       <section class="pcard rating-distribution" ${animate ? 'data-animate' : ''}>
          <h2 class="label">Star distribution</h2>
          ${[5, 4, 3, 2, 1].map(stars => {
            const votes = ratings.filter(([score]) => score === stars).length;
-           return `<div class="rating-row"><span id="rating-${stars}">${stars} ★</span><meter min="0" max="${count}" value="${votes}" aria-labelledby="rating-${stars}"></meter><span>${votes}</span></div>`;
+           return `<div class="rating-row">
+             <span id="rating-${stars}">${stars} ★</span>
+             <meter min="0" max="${count}" value="${votes}" aria-labelledby="rating-${stars}"></meter>
+             <span class="rating-track" aria-hidden="true"><i style="width:${votes / count * 100}%"></i></span>
+             <span aria-hidden="true">${votes}</span>
+           </div>`;
          }).join('')}
        </section>
-       <section class="pcard"><h2 class="label">Recent anonymous comments</h2>
-         ${ratings.filter(([, comment]) => comment).map(([, comment]) => `<blockquote>“${esc(comment)}”</blockquote>`).join('')}
+       <section class="pcard rating-comments"><h2 class="label">Recent anonymous comments</h2>
+         ${ratings.filter(([, comment]) => comment).map(([, comment, date]) => `
+           <blockquote><span aria-hidden="true">“</span><div><p>${esc(comment)}</p><small>${esc(date)}</small></div></blockquote>`).join('')}
        </section>`;
 };
 
 RENDER.profile = () => {
   const user = S.user;
   const body = $('#pfBody');
+  const ownReports = S.reports.filter(report => report.mine === true);
   const areas = profileAreas.includes(user.area) ? profileAreas : [user.area, ...profileAreas];
   body.innerHTML = `
     <section class="pcard">
@@ -2613,11 +2861,26 @@ RENDER.profile = () => {
     </form>
     <section class="links">
       <h2 class="label">Settings</h2>
+      <label class="pf-motion">
+        <span><b id="pfAnimLabel">Animations</b><small id="pfAnimHint">Turn off motion like the points count-up</small></span>
+        <input type="checkbox" role="switch" id="pfAnim" aria-labelledby="pfAnimLabel" aria-describedby="pfAnimHint" ${accountMotion() ? 'checked' : ''}>
+        <span class="pf-switch" aria-hidden="true"></span>
+      </label>
       <button data-go="safety">${ic('shield')}Safety and privacy</button>
       <button id="pfPassword">${ic('lock')}Change password</button>
       ${S.admin ? `<button data-go="admin">${ic('gear')}Admin console</button>` : ''}
       <button class="out">${ic('out')}Sign out</button>
+    </section>
+    <section class="pcard" id="pfReports">
+      <h2 class="label">Your reports</h2>
+      ${ownReports.map(report => `<article class="pf-report">
+        <div><b>${esc(report.reason)}</b><span class="pillst ${report.status === 'resolved' ? 'ok' : esc(report.status)}">${esc(report.status)}</span></div>
+        <small>Ride ${esc(report.ride)} · ${esc(report.when)}</small>
+      </article>`).join('') || '<p class="empty">No reports</p>'}
     </section>`;
+  $('#pfAnim').onchange = event => {
+    if (typeof setAnim === 'function') setAnim(event.target.checked);
+  };
   const form = $('form', body);
   const submit = $('[type=submit]', form);
   let seatsOffered = user.seats;
@@ -2838,7 +3101,7 @@ RENDER.drive = () => {
       </div>
     </details>
     <button class="btn" id="accountConfirmRiders" ${riderCount ? '' : 'disabled'}>Ride done? Confirm riders</button>
-    <button class="btn ghost" ${riderCount ? 'data-go="ride-chat"' : 'disabled'}>${ic('chat')}Message riders</button>
+    <button class="btn ghost" id="accountMessageRiders" ${riderCount ? '' : 'disabled'}>${ic('chat')}Message riders</button>
     <button class="link danger" id="accountCancelRide">Cancel this ride</button>`);
 
   $$('[data-accept-request]', body).forEach(button => button.onclick = () => {
@@ -2855,6 +3118,7 @@ RENDER.drive = () => {
     toast(`Declined ${request.name}'s seat request`);
     RENDER.drive();
   });
+  $('#accountMessageRiders').onclick = () => { hubChat = { drive, back: 'drive' }; show('ride-chat'); };
   $('#accountConfirmRiders').onclick = event => {
     if (drive.status !== 'open') return;
     event.currentTarget.disabled = true;
@@ -3237,6 +3501,8 @@ renderChrome = function () {
       if (!report) return;
       report.status = action.acReport;
       save();
+      // the person who sent it hears back (prototype: only your own reports)
+      if (report.mine && report.status !== 'open') notify(`Your report "${report.reason}" was ${report.status}.`, 'profile#reports', true);
       reportFeedback = {
         id: activeId,
         undo: report.status === 'open' ? null : report.status.toUpperCase(),
