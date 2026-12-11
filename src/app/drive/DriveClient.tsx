@@ -1,6 +1,7 @@
 'use client';
 
 import { unwrap } from '@/lib/actionResult';
+import RideFeedback, { type FeedbackEntry } from '@/app/my-rides/RideFeedback';
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -37,6 +38,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
+  feedback: FeedbackEntry[];
   requests: { id: number; riderId: number; status: string; riderName: string; riderAvatar: string | null; riderRating?: RatingSummary }[];
 };
 
@@ -498,6 +500,14 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                             </li>
                           ))}
                         </ul>
+                      )}
+                      {ride.feedback.length > 0 && (
+                        <div className="posted-actions">
+                          <div className="w-100">
+                            <h6 className="fw-semibold mb-2">Rate your riders</h6>
+                            <RideFeedback entries={ride.feedback} ratingOnly />
+                          </div>
+                        </div>
                       )}
                       {active && (
                         <div className="posted-actions">
