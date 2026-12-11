@@ -86,22 +86,11 @@ async function authenticateWithUI(
   }
 }
 
-const INTRO_SEEN_KEY = 'manoa-carpool-intro-seen';
-
 // Create custom test with authenticated fixtures
 export const test = base.extend<AuthFixtures>({
-  context: async ({ context }, fixtureCallback) => {
-    await context.addInitScript((key) => {
-      window.localStorage.setItem(key, '1');
-    }, INTRO_SEEN_KEY);
-    await fixtureCallback(context);
-  },
   getUserPage: async ({ browser, baseURL }, fixtureCallback) => {
     const createUserPage = async (email: string, password: string) => {
       const context = await browser.newContext({ baseURL });
-      await context.addInitScript((key) => {
-        window.localStorage.setItem(key, '1');
-      }, INTRO_SEEN_KEY);
       const page = await context.newPage();
 
       await authenticateWithUI(page, email, password, `session-${email}`);
