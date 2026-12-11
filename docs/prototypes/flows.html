@@ -170,6 +170,24 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .summary .row span{color:var(--muted)}
 .summary .row{align-items:center}
 .summary .row b{flex:1}
+.offerideas{display:flex;flex-direction:column;gap:8px}
+.needbtn{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 12px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.needbtn:hover{border-color:var(--accent)}
+.needbtn .nic{width:34px;height:34px;border-radius:50%;background:#fbefe6;color:var(--accent);display:grid;place-items:center;flex:none}
+.needbtn .nic svg{width:18px;height:18px}
+.needbtn b{display:block;font-size:.95rem;color:var(--pine)}
+.needbtn small{color:var(--muted);font-size:.8rem}
+.needbtn .chev{margin-left:auto;color:var(--muted)}
+.chip.hotchip{border-color:#ecc9ae}
+.chip.hotchip em{font-style:normal;color:var(--accent);font-weight:700}
+.chip.hotchip[aria-pressed=true] em{color:#ffd9bd}
+.reqlist{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
+.reqitem{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.reqitem:hover{border-color:var(--emerald)}
+.reqitem .avatar{width:34px;height:34px;font-size:.85rem;background:var(--accent)}
+.reqitem b{display:block;font-size:.92rem}
+.reqitem small{color:var(--muted);font-size:.8rem}
+.reqitem .seats{margin-left:auto}
 .editbtn{border:0;background:var(--chipbg);color:var(--pine);border-radius:999px;padding:5px 11px;font:600 .78rem var(--sans);cursor:pointer;flex:none}
 .browseall{align-self:center;display:inline-flex;gap:6px;align-items:center}
 .browseall svg{width:16px;height:16px}
@@ -1949,11 +1967,16 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
       <div class="top"><button class="back" hidden aria-label="Back"></button><h1>Where are you driving?</h1><span class="where">1 of 3</span></div>
       <div class="steps"><span class="done"></span><span></span><span></span></div>
       <div class="body">
+        <div class="offerideas">
+          <button class="needbtn" type="button" id="seeNeeds"><span class="nic"><i data-ic="mega"></i></span><span><b>See who needs a ride</b><small id="needCount"></small></span><span class="chev">›</span></button>
+        </div>
+        <div class="label">Riders are asking for <span class="proposed">idea</span></div>
+        <div class="chips" id="hotRoutes"></div>
         <div class="label">Drive a past route again</div>
         <div class="chips" id="pastRides"><button class="chip" data-f="Kailua" data-t="UH Mānoa">Kailua → UH Mānoa</button><button class="chip" data-f="UH Mānoa" data-t="Kailua">UH Mānoa → Kailua</button></div>
         <div class="field"><span class="dot a"></span><input id="oFrom" aria-label="Pickup" placeholder="Starting from"><button class="pinbtn" type="button" data-pick="from" aria-label="Pin pickup" aria-pressed="false"><i data-ic="pin"></i>Pin</button></div>
         <div class="field"><span class="dot b"></span><input id="oTo" aria-label="Drop-off" placeholder="Going to" value="UH Mānoa"><button class="pinbtn" type="button" data-pick="to" aria-label="Pin drop-off" aria-pressed="false"><i data-ic="pin"></i>Pin</button></div>
-        <p class="hint" id="offerPinHint" role="status">Type a place or use Pin to choose it on the map.</p>
+        <p class="hint" id="offerPinHint" role="status">Type a place, use Pin, or tap an orange bubble to start where riders are asking.</p>
         <div class="map" style="flex:1;min-height:200px" data-mapkey="offer"></div>
       </div>
       <div class="foot"><button class="btn" data-go="offer-2" id="o1next" disabled>Next</button></div>
@@ -2133,8 +2156,26 @@ const pinB = (x, y, label) => `<rect x="${x - 9}" y="${y - 9}" width="18" height
 const car = (path, extra = '') => `<g><circle r="13" fill="#197653" stroke="#fff" stroke-width="4"/><animateMotion class="smil" begin="indefinite" path="${path}" ${extra} fill="freeze"/></g>`;
 const ring = (x, y) => `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#ad5116" stroke-width="3"><animate attributeName="r" values="12;44" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.6s" repeatCount="indefinite"/></circle>`;
 const HOTDEF = '<defs><radialGradient id="hz"><stop offset="0" stop-color="#ad5116" stop-opacity=".42"/><stop offset=".7" stop-color="#ad5116" stop-opacity=".12"/><stop offset="1" stop-color="#ad5116" stop-opacity="0"/></radialGradient></defs>';
-const hot = (x, y, r, label) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#hz)"><animate attributeName="r" values="${r};${r * 1.08};${r}" dur="3s" repeatCount="indefinite"/></circle><text x="${x}" y="${y - r * 0.45}" text-anchor="middle" font-family="system-ui" font-size="19" font-weight="700" fill="#ad5116" paint-order="stroke" stroke="#e9e6dd" stroke-width="5">${label}</text>`;
-const HOTZONES = () => hot(240, 480, 120, '6 asking') + hot(660, 530, 80, '2 asking');
+const hot = (x, y, r, label) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ad5116" fill-opacity=".14" stroke="#ad5116" stroke-opacity=".45" stroke-width="2" stroke-dasharray="6 6" style="cursor:pointer"><animate attributeName="r" values="${r};${r * 1.08};${r}" dur="3s" repeatCount="indefinite"/></circle><text x="${x}" y="${y - r * 0.45}" text-anchor="middle" font-family="system-ui" font-size="19" font-weight="700" fill="#ad5116" paint-order="stroke" stroke="#e9e6dd" stroke-width="5">${label}</text>`;
+/* sample open rider requests (fake people) that drivers can browse before choosing a route */
+const OPEN_REQS = [
+  { who: 'Rider P', from: 'Kailua', to: 'UH Mānoa', arr: '8:00 AM', seats: 1, day: 'Tomorrow' },
+  { who: 'Rider Q', from: 'Kailua', to: 'UH Mānoa', arr: '8:15 AM', seats: 1, day: 'Tomorrow' },
+  { who: 'Rider R', from: 'Kailua', to: 'UH Mānoa', arr: '9:00 AM', seats: 2, day: 'Tomorrow' },
+  { who: 'Rider S', from: 'Kāneʻohe', to: 'UH Mānoa', arr: '7:45 AM', seats: 1, day: 'Tomorrow' },
+  { who: 'Rider T', from: 'Waikīkī', to: 'UH Mānoa', arr: '8:30 AM', seats: 1, day: 'Tomorrow' },
+  { who: 'Rider U', from: 'Waikīkī', to: 'UH Mānoa', arr: '10:00 AM', seats: 1, day: 'Tomorrow' },
+  { who: 'Rider V', from: 'UH Mānoa', to: 'Kailua', arr: '5:00 PM', seats: 1, day: 'Tomorrow' },
+  { who: 'Rider W', from: 'Kapolei', to: 'UH Mānoa', arr: '8:00 AM', seats: 2, day: 'Today' },
+];
+/* where each pickup area sits on the sample map */
+const AREA_XY = { 'Kailua': [240, 480], 'Kāneʻohe': [120, 330], 'Waikīkī': [660, 560], 'Kapolei': [90, 640], 'UH Mānoa': [560, 200] };
+function demandZones() {
+  const z = {};
+  OPEN_REQS.forEach(r => { if (!AREA_XY[r.from] || r.from === 'UH Mānoa') return; (z[r.from] = z[r.from] || { area: r.from, n: 0 }).n++; });
+  return Object.values(z).map(x => ({ ...x, xy: AREA_XY[x.area], r: 60 + x.n * 18 }));
+}
+const HOTZONES = () => demandZones().map(z => hot(z.xy[0], z.xy[1], z.r, `${z.area} · ${z.n} asking`)).join('');
 const svg = (inner, y = 0) => `<svg viewBox="0 ${y} 800 800" preserveAspectRatio="xMidYMid slice">${HOTDEF}${roads}${inner}</svg>`;
 
 let destPinned = false, selRide = 0, shownRides = [0, 1, 2, 3];
@@ -3431,11 +3472,16 @@ function setOfferPinTarget(target, message) {
   offerPinButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.pick === target));
   offerMap.toggleAttribute('data-pinning', Boolean(target));
   $('#deskmap').toggleAttribute('data-offer-pinning', Boolean(target));
-  $('#offerPinHint').textContent = message || 'Type a place or use Pin to choose it on the map.';
+  $('#offerPinHint').textContent = message || 'Type a place, use Pin, or tap an orange bubble to start where riders are asking.';
 }
 
 function placeOfferPin(element, event) {
-  if (!offerPinTarget) return;
+  if (!offerPinTarget) {
+    const pt = mapPoint(element, event); if (!pt) return;
+    const z = demandZones().find(z => Math.hypot(pt[0] - z.xy[0], pt[1] - z.xy[1]) <= z.r);
+    if (z) useOfferRoute(z.area, 'UH Mānoa', `Pickup set to ${z.area}, where ${z.n} rider${z.n > 1 ? 's are' : ' is'} asking.`);
+    return;
+  }
   const point = mapPoint(element, event);
   if (!point) return;
   const target = offerPinTarget;
@@ -3461,7 +3507,57 @@ Object.entries(offerFields).forEach(([target, field]) => field.oninput = () => {
   o1();
   paintAll();
 });
+/* fill the route from a request, a suggested route or a demand bubble */
+function useOfferRoute(from, to, message) {
+  oFrom.value = from; oTo.value = to;
+  offerPins.from = AREA_XY[from] || null; offerPins.to = AREA_XY[to] || [560, 200];
+  $$('#pastRides .chip, #hotRoutes .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.f === from && c.dataset.t === to && c.closest('#hotRoutes') !== null)));
+  setOfferPinTarget(null, message);
+  o1(); paintAll();
+}
+function hotRoutes() {
+  const g = {};
+  OPEN_REQS.forEach(r => { const k = r.from + '|' + r.to; (g[k] = g[k] || { from: r.from, to: r.to, n: 0 }).n++; });
+  return Object.values(g).sort((a, b) => b.n - a.n).slice(0, 3);
+}
+function renderOfferIdeas() {
+  $('#needCount').textContent = `${OPEN_REQS.length} open requests near you · sample riders`;
+  $('#hotRoutes').innerHTML = hotRoutes().map(r => `<button class="chip hotchip" data-f="${esc(r.from)}" data-t="${esc(r.to)}" aria-pressed="false">${esc(r.from)} → ${esc(r.to)} <em>· ${r.n} asking</em></button>`).join('');
+}
+renderOfferIdeas();
+$('#hotRoutes').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  useOfferRoute(c.dataset.f, c.dataset.t, `Route filled from ${c.textContent.split('·')[1].trim()}.`);
+});
+const arrToTime = (arr, mins) => { const [hm, ap] = arr.split(' '); let [h, m] = hm.split(':').map(Number); h = h % 12 + (ap === 'PM' ? 12 : 0); let t = h * 60 + m - mins; t = (t + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+function openNeeds() {
+  const c = $('#askCard');
+  let filter = 'all';
+  const draw = () => {
+    const list = OPEN_REQS.filter(r => filter === 'all' || (filter === 'to' ? r.to === 'UH Mānoa' : r.from === 'UH Mānoa'));
+    c.innerHTML = `<div class="mtop"><h3>Who needs a ride</h3><button class="close" data-close aria-label="Close">✕</button></div>
+      <div class="chips" id="needFilter">${[['all', 'All'], ['to', 'To campus'], ['from', 'From campus']].map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${k === filter}">${l}</button>`).join('')}</div>
+      <div class="reqlist">${list.map(r => `<button class="reqitem" type="button" data-need="${OPEN_REQS.indexOf(r)}"><span class="avatar">${r.who.slice(-1)}</span>
+        <span><b>${esc(r.from)} → ${esc(r.to)}</b><small>${r.who} · ${r.day} · arrive by ${r.arr}</small></span>
+        <span class="seats">${ic('user')}${r.seats}</span></button>`).join('')}</div>
+      <p class="hint">Tap a request to start a ride on that route. Sample riders.</p>`;
+    $$('#needFilter .chip', c).forEach(b => b.onclick = () => { filter = b.dataset.k; draw(); });
+    $$('[data-need]', c).forEach(b => b.onclick = () => {
+      const r = OPEN_REQS[+b.dataset.need];
+      $('#askModal').hidden = true;
+      useOfferRoute(r.from, r.to, `Route filled from ${r.who}'s request.`);
+      $('#oTime').value = arrToTime(r.arr, 35);
+      const dc = $$('#oDay .chip').find(x => x.textContent === r.day); if (dc) dc.click();
+      o2(); show('offer-2');
+      toast(`Leaving ${fmt($('#oTime').value)} gets ${r.who} there by ${r.arr}`);
+    });
+  };
+  draw();
+  $('#askModal').hidden = false;
+}
+$('#seeNeeds').onclick = openNeeds;
 single($('#pastRides'), (text, chip) => {
+  $$('#hotRoutes .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
   oFrom.value = chip.dataset.f;
   oTo.value = chip.dataset.t;
   const towardCampus = chip.dataset.t === 'UH Mānoa';
@@ -3564,7 +3660,7 @@ $('[data-reset]').addEventListener('click', () => {
   oTo.value = 'UH Mānoa';
   offerPins.from = null;
   offerPins.to = [560, 200];
-  $$('#pastRides .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
+  $$('#pastRides .chip, #hotRoutes .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
   setOfferPinTarget(null);
   o1();
 });
