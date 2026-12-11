@@ -4,6 +4,7 @@ import type { RatingSummary } from '@/lib/ratings';
 
 export type DemoRide = {
   driver: string;
+  driverAvatar?: string | null;
   /* The driver's user id, so their name and avatar open their profile card (#190). */
   driverId?: number;
   driverRating?: RatingSummary;

@@ -12,6 +12,8 @@ import { getArea } from './areas';
 export const POINTS_PER_RIDER = 10;
 export const FIRST_RIDE_BONUS = 5;
 export const MAX_COUNTED_RIDES_PER_DAY = 2;
+/** #218: riders earn points too, once per verified seat. */
+export const RIDER_POINTS = 5;
 
 export type RideForPoints = {
   /** One entry per confirmed rider; true when the driver has never driven this rider before. */
@@ -96,6 +98,7 @@ export type LeaderboardStats = {
 export type LeaderboardEntry = {
   id: number;
   name: string;
+  avatar: string | null;
   homeArea: string | null;
   stats: Record<PeriodId, LeaderboardStats>;
 };
@@ -121,6 +124,7 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
       id: true,
       firstName: true,
       lastName: true,
+      avatar: true,
       email: true,
       points: true,
       homeArea: true,
@@ -176,7 +180,7 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
     const name = user.firstName
       ? `${user.firstName}${user.lastName ? ` ${user.lastName[0]}.` : ''}`
       : user.email.split('@')[0];
-    return { id: user.id, name, homeArea: user.homeArea, stats };
+    return { id: user.id, name, avatar: user.avatar, homeArea: user.homeArea, stats };
   });
 }
 

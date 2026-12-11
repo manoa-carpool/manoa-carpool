@@ -5,8 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, BellFill } from 'react-bootstrap-icons';
 import { getMyNotifications, markNotificationsRead, type BellItem } from '@/lib/notificationActions';
+import { buzz, chime, chimeFor, isSoundOn, setSound, unlockSound } from '@/lib/alerts';
+import CelebrationHost, { celebrate } from './CelebrationHost';
 
 const POLL_MS = 15_000;
+// #219: check faster on a ride page, where things happen minute to minute
+const TRIP_POLL_MS = 5_000;
 
 const ago = (iso: string) => {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -23,18 +27,49 @@ export default function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<BellItem[]>([]);
   const box = useRef<HTMLDivElement>(null);
+  // #219: alert for notifications that arrive while the app is open (not ones already there on load)
+  const newest = useRef<number | null>(null);
+  const [toast, setToast] = useState<BellItem | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
+  useEffect(() => {
+    if (!toast) return undefined;
+    const id = setTimeout(() => setToast(null), 8000);
+    return () => clearTimeout(id);
+  }, [toast]);
+  useEffect(() => {
+    const id = setTimeout(() => setSoundOn(isSoundOn()), 0);
+    const unlock = () => unlockSound();
+    window.addEventListener('pointerdown', unlock);
+    return () => { clearTimeout(id); window.removeEventListener('pointerdown', unlock); };
+  }, []);
 
   const load = useCallback(async () => {
     const result = await getMyNotifications().catch(() => null);
     if (result?.ok) {
       setUnread(result.value.unread);
       setItems(result.value.items);
+      const latest = result.value.items[0]?.id ?? 0;
+      if (newest.current !== null) {
+        const fresh = result.value.items.filter((item) => item.id > newest.current! && !item.read);
+        fresh.slice(0, 1).forEach((item) => {
+          if (item.kind === 'ride-complete') {
+            const rideId = Number(/Ride #(\d+)/.exec(item.text)?.[1] ?? 0);
+            const points = Number(/\+(\d+) points/.exec(item.text)?.[1] ?? 0);
+            celebrate({ rideId, points, detail: item.text.replace(/\s*\+\d+ points 🎉/, '') });
+          } else {
+            chime(chimeFor(item.kind));
+            buzz(item.kind === 'chat' ? 60 : [120, 60, 120]);
+            setToast(item);
+          }
+        });
+      }
+      newest.current = Math.max(newest.current ?? 0, latest);
     }
   }, []);
 
   useEffect(() => {
     const first = setTimeout(load, 0);
-    const timer = setInterval(load, POLL_MS);
+    const timer = setInterval(load, pathname?.startsWith('/rides/') ? TRIP_POLL_MS : POLL_MS);
     const onFocus = () => load();
     window.addEventListener('focus', onFocus);
     return () => { clearTimeout(first); clearInterval(timer); window.removeEventListener('focus', onFocus); };
@@ -82,13 +117,23 @@ export default function NotificationBell() {
         <div
           role="region"
           aria-label="Notifications"
-          className="shadow"
+          className="shadow site-bell-panel"
           style={{
             position: 'absolute', right: 0, top: 'calc(100% + 8px)', zIndex: 1050, width: 'min(340px, calc(100vw - 32px))',
             maxHeight: 420, overflowY: 'auto', background: '#fffdf9', border: '1px solid #e6e1d6', borderRadius: 14,
           }}
         >
-          <div className="px-3 py-2 fw-bold border-bottom" style={{ color: '#103c30' }}>Notifications</div>
+          <div className="px-3 py-2 fw-bold border-bottom d-flex justify-content-between align-items-center" style={{ color: '#103c30' }}>
+            Notifications
+            <button
+              type="button"
+              className="btn btn-sm btn-light"
+              aria-pressed={soundOn}
+              onClick={() => { setSound(!soundOn); setSoundOn(!soundOn); if (!soundOn) { unlockSound(); chime('soft'); } }}
+            >
+              {soundOn ? '🔔 Sound on' : '🔕 Sound off'}
+            </button>
+          </div>
           {items.length === 0 && <p className="px-3 py-3 mb-0 small text-muted">Nothing yet. We’ll let you know about seat requests, answers, and messages.</p>}
           <ul className="list-unstyled mb-0">
             {items.map((item) => (
@@ -105,6 +150,16 @@ export default function NotificationBell() {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      <CelebrationHost />
+      {toast && (
+        <div className="site-alert-toast" role="status" data-testid="alert-toast">
+          <span>{toast.text}</span>
+          <span className="d-flex gap-2">
+            <Link href={toast.href} className="btn btn-sm btn-success" onClick={() => setToast(null)}>View</Link>
+            <button type="button" className="btn btn-sm btn-light" aria-label="Dismiss" onClick={() => setToast(null)}>✕</button>
+          </span>
         </div>
       )}
     </div>

@@ -70,6 +70,7 @@ const DrivePage = async () => {
                   : '',
               ].filter(Boolean).join(' ')
               : request.rider.email,
+            riderAvatar: request.rider.avatar,
             riderRating: ratings.get(request.rider.id),
           })),
         };

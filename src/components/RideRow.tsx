@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { CheckCircleFill, ChevronDown, GeoAltFill } from 'react-bootstrap-icons';
 import type { DemoRide } from '@/app/rides/demoRides';
 import type { RideMatch } from '@/lib/matching';
+import { RIDE_NOTE_MAX, truncateText } from '@/lib/textChecks';
+import Avatar from './Avatar';
 import ProfileLink from './ProfileCard';
 import RatingBadge from './RatingBadge';
 import styles from './RideRow.module.css';
@@ -25,8 +27,6 @@ type RowProps = {
 
 const miles = (value: number) => `${value < 0.1 ? '<0.1' : value.toFixed(1)} mi`;
 
-const initialsOf = (name: string) => name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
-
 const RideRow = ({ ride, match, best = false, highlighted = false, showDay = true }: RowProps) => {
   const [open, setOpen] = useState(false);
   const panelId = `ride-details-${ride.id}`;
@@ -34,7 +34,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
   const seatLabel = `${ride.seats} ${ride.seats === 1 ? 'seat' : 'seats'} open`;
   const avatar = (
     <span className={styles.avatar} aria-hidden={ride.driverId ? undefined : true}>
-      {initialsOf(ride.driver)}
+      <Avatar name={ride.driver} avatar={ride.driverAvatar} className={styles.avatarContent} />
       {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
     </span>
   );
@@ -80,7 +80,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
             ? <ProfileLink userId={ride.driverId} label={ride.driver} className={styles.driverName}>{ride.driver}</ProfileLink>
             : <span className={styles.driverName}>{ride.driver}</span>}
           <RatingBadge rating={ride.driverRating} className={styles.rating} />
-          {ride.car && ride.car !== 'Not listed' && <span className={styles.dim}>· {ride.car}</span>}
+          {ride.car && ride.car !== 'Not listed' && <span className={`${styles.dim} ${styles.clamp}`}>· {ride.car}</span>}
         </p>
         {match && (match.pickupMiles !== undefined || match.dropoffMiles !== undefined) && (
           <span className={styles.match} data-testid="ride-match">
@@ -126,12 +126,13 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
             </div>
             <div>
               <dt className={styles.micro}>Car</dt>
-              <dd>{ride.car}</dd>
+              <dd className={styles.clamp}>{ride.car}</dd>
             </div>
             {ride.note && (
               <div className={styles.note}>
                 <dt className={styles.micro}>Driver&apos;s note</dt>
-                <dd>{ride.note}</dd>
+                {/* at most 2 lines here (#206); the full note is on the ride page */}
+                <dd className={styles.clamp} data-testid="ride-note">{truncateText(ride.note, RIDE_NOTE_MAX)}</dd>
               </div>
             )}
           </dl>

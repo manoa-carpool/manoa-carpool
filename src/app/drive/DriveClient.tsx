@@ -3,18 +3,29 @@
 import { unwrap } from '@/lib/actionResult';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import Swal from 'sweetalert2';
+import Avatar from '@/components/Avatar';
+import type { PinMode } from '@/components/FindRideMap';
 import ProfileLink from '@/components/ProfileCard';
 import RatingBadge from '@/components/RatingBadge';
 import { AREAS, getArea } from '@/lib/areas';
+import { nearestArea, type Point } from '@/lib/matching';
 import type { RatingSummary } from '@/lib/ratings';
 import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
-import { RideSchema, type RideFormValues } from '@/lib/validationSchemas';
+import { RIDE_NOTE_MAX } from '@/lib/textChecks';
+import { MAX_DAYS_AHEAD, RideSchema, type RideFormValues } from '@/lib/validationSchemas';
+
+const RidePinMap = dynamic(() => import('@/components/FindRideMap'), {
+  ssr: false,
+  loading: () => <p className="text-muted small">Loading map…</p>,
+});
 
 type PostedRide = {
   id: number;
@@ -26,7 +37,7 @@ type PostedRide = {
   status: string;
   requestCount: number;
   acceptedCount: number;
-  requests: { id: number; riderId: number; status: string; riderName: string; riderRating?: RatingSummary }[];
+  requests: { id: number; riderId: number; status: string; riderName: string; riderAvatar: string | null; riderRating?: RatingSummary }[];
 };
 
 type DriveClientProps = {
@@ -107,6 +118,11 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const [cancelling, setCancelling] = useState<number | null>(null);
   const [dayPattern, setDayPattern] = useState(0);
   const [preset, setPreset] = useState<string | null>(null);
+  const [pinMode, setPinMode] = useState<PinMode>('pickup');
+  const [pins, setPins] = useState<Partial<Record<PinMode, Point>>>({});
+  const [pinError, setPinError] = useState(false);
+  // Latest departure the date picker allows (#222), in Hawaii time, fixed when the page loads.
+  const [latestDeparture] = useState(() => new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000 - 10 * 60 * 60 * 1000).toISOString().slice(0, 16));
   const {
     register,
     control,
@@ -154,9 +170,26 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     else setPreset(null);
   };
 
+  const pickPin = (mode: PinMode, point: Point) => {
+    setPins((previous) => ({ ...previous, [mode]: point }));
+    setPinError(false);
+    setValue(mode === 'pickup' ? 'origin' : 'destination', nearestArea(point).id, {
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+    routeChanged();
+    if (mode === 'pickup' && !destination) setPinMode('dropoff');
+  };
+
+  const chooseArea = (mode: PinMode) => {
+    setPins((previous) => ({ ...previous, [mode]: undefined }));
+    setPinError(false);
+    routeChanged();
+  };
+
   const postRide = async (values: RideFormValues) => {
     try {
-      unwrap(await createRide({ ...values, driverEmail }));
+      unwrap(await createRide({ ...values, ...pins, driverEmail }));
       await rideAlert.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
       router.refresh();
     } catch (error) {
@@ -239,9 +272,33 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
               <Card.Body className="p-4">
                 <h4 className="fw-bold mb-3">Post a Ride</h4>
                 <Form noValidate onSubmit={handleSubmit(postRide)}>
+                  <fieldset className="mb-3">
+                    <legend className="fs-6 fw-semibold mb-1">Pickup and drop-off map</legend>
+                    <p className="small text-muted mb-2">Choose a pin, then tap the map or select an area below. Ride Details shows the pins you place.</p>
+                    <div className="d-flex flex-wrap gap-2 mb-2">
+                      <Button type="button" variant="outline-success" aria-pressed={pinMode === 'pickup'} onClick={() => setPinMode('pickup')}>
+                        A · Pickup
+                      </Button>
+                      <Button type="button" variant="outline-primary" aria-pressed={pinMode === 'dropoff'} onClick={() => setPinMode('dropoff')}>
+                        B · Drop-off
+                      </Button>
+                    </div>
+                    <div role="region" aria-label="Ride pin map">
+                      <RidePinMap
+                        pickup={pins.pickup ?? getArea(origin) ?? null}
+                        dropoff={pins.dropoff ?? getArea(destination) ?? null}
+                        mode={pinMode}
+                        scrollWheelZoom={false}
+                        doubleClickZoom={false}
+                        onPick={pickPin}
+                        onOutside={() => setPinError(true)}
+                      />
+                    </div>
+                    {pinError && <p role="alert" className="small text-danger mt-2 mb-0">Choose a point on Oʻahu.</p>}
+                  </fieldset>
                   <Form.Group className="mb-3" controlId="rideFrom">
                     <Form.Label>From</Form.Label>
-                    <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin', { onChange: routeChanged })}>
+                    <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin', { onChange: () => chooseArea('pickup') })}>
                       <option value="">Choose starting area</option>
                       <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                       <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
@@ -251,7 +308,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideTo">
                     <Form.Label>Destination</Form.Label>
-                    <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination', { onChange: routeChanged })}>
+                    <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination', { onChange: () => chooseArea('dropoff') })}>
                       <option value="">Choose destination</option>
                       <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
                       <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
@@ -261,6 +318,23 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideDepartureTime">
                     <Form.Label>Departure date and time</Form.Label>
+                    {/* #220: most real rides leave soon, so the quickest choices come first */}
+                    <div className="drive-preset-chips mb-2" role="group" aria-label="Leave soon">
+                      {[5, 15, 30].map((minutes) => (
+                        <button
+                          key={minutes}
+                          type="button"
+                          onClick={() => {
+                            setPreset(null);
+                            const when = new Date(Date.now() + minutes * 60 * 1000);
+                            when.setSeconds(0, 0);
+                            setValue('departureTime', when, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+                          }}
+                        >
+                          {minutes === 5 ? 'Leave now (5 min)' : `In ${minutes} min`}
+                        </button>
+                      ))}
+                    </div>
                     {presets.length > 0 && (
                       <div className="drive-presets">
                         <div className="drive-presets-head">
@@ -299,6 +373,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                       render={({ field }) => (
                         <Form.Control
                           type="datetime-local"
+                          max={latestDeparture}
                           name={field.name}
                           ref={field.ref}
                           onBlur={field.onBlur}
@@ -333,7 +408,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
                   <Form.Group className="mb-3" controlId="rideNotes">
                     <Form.Label>Notes (optional)</Form.Label>
-                    <Form.Control as="textarea" rows={3} maxLength={1000} isInvalid={!!errors.notes} {...register('notes')} />
+                    <Form.Control as="textarea" rows={3} maxLength={RIDE_NOTE_MAX * 2} isInvalid={!!errors.notes} {...register('notes')} />
                     <Form.Control.Feedback type="invalid">{errors.notes?.message}</Form.Control.Feedback>
                   </Form.Group>
 
@@ -381,7 +456,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                           {' · '}
                           {ride.requestCount} {ride.requestCount === 1 ? 'request' : 'requests'}
                           {' · '}
-                          Ride #{ride.id}
+                          <Link href={`/rides/${ride.id}`}>Ride #{ride.id}</Link>
                         </p>
                         {ride.notes && <p className="posted-note">{ride.notes}</p>}
                       </div>
@@ -392,9 +467,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                           {ride.requests.map((request) => (
                             <li key={request.id} data-testid="seat-request">
                               <ProfileLink userId={request.riderId} label={request.riderName} className="posted-rider">
-                                <span className="posted-rider-avatar" aria-hidden="true">
-                                  {request.riderName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
-                                </span>
+                                <Avatar name={request.riderName} avatar={request.riderAvatar} className="posted-rider-avatar" />
                                 <strong>{request.riderName}</strong>
                               </ProfileLink>
                               <RatingBadge rating={request.riderRating} className="posted-rating" />
