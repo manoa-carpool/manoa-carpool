@@ -550,6 +550,32 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .phone.desktop #noteModal .mcard{width:380px;margin:8px 14px 0 0;border-radius:16px;box-shadow:0 16px 40px rgba(16,30,24,.18);border:1px solid var(--line)}
 /* animations off: no motion anywhere */
 /* v16: bigger map, inline chat, badges, ride cards */
+/* v17 */
+.mapwrap{overflow:hidden}
+.mapwrap > .sheet{transition:transform .35s var(--ease)}
+.mapwrap > .sheet.dragging{transition:none;animation:none}
+.mapwrap > .sheet.collapsed{transform:translateY(calc(100% - var(--peek, 110px)));overflow:hidden}
+.grab{display:flex!important;justify-content:center;padding:0 0 2px;margin:-8px 0 -2px;touch-action:none;cursor:grab;min-height:22px;align-items:center}
+.grab i{width:44px;height:5px;border-radius:3px;background:#cfcabd}
+.phone.desktop .grab{display:none!important}
+.deskexp{display:none;position:absolute;right:16px;top:16px;z-index:5;align-items:center;gap:6px;border:0;background:#fff;border-radius:999px;padding:8px 14px;font:600 .85rem var(--sans);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.15);cursor:pointer}
+.deskexp .ic{width:16px;height:16px}
+.phone.desktop:not(.page) .deskexp{display:flex}
+.phone.desktop.bigmap:not(.page) .panel{width:0!important;border:0;margin:0!important;overflow:hidden}
+.findstep{display:flex;flex-direction:column;gap:12px}
+.findstep[hidden]{display:none}
+.rflag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;background:#f8e6e6;color:var(--berry);font:700 .7rem var(--sans);text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
+.rflag .ic{width:12px;height:12px}
+.hub-cards .rflag{padding:5px}
+.hub-cards .rflag span{display:none}
+.flag.filed{background:var(--berry);color:#fff}
+.flag.filed svg{fill:#fff}
+#askCard > .pillst{align-self:flex-start}
+.rdetail{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0;font-size:.92rem}
+.rtimeline{list-style:none;margin:4px 0;padding:0 0 0 14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.rtimeline li{position:relative;display:flex;flex-direction:column}
+.rtimeline li::before{content:'';position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--emerald)}
+.rtimeline small{color:var(--muted);font-size:.8rem}
 .mapexp{position:absolute;right:12px;top:12px;z-index:3;display:flex;align-items:center;gap:6px;border:0;background:#fff;border-radius:999px;padding:8px 12px;font:600 .85rem var(--sans);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.15);cursor:pointer}
 .mapexp .ic{width:16px;height:16px}
 .grab{display:none;border:0;background:none;width:100%;flex-direction:column;align-items:center;gap:8px;font:600 .92rem var(--sans);color:var(--pine);cursor:pointer;padding:0 0 4px}
@@ -1043,7 +1069,28 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none !importa
 .pass-stickers li { display: contents; }
 button.pass-sticker { color: #fff; cursor: pointer; padding: 0; font: inherit; -webkit-tap-highlight-color: transparent; }
 button.pass-sticker:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.hub-scroll.hub-cards .rcard2 { display: flex; flex: none; width: min(300px, 82vw); min-height: 0; padding: 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--emerald); color: var(--ink); gap: 12px; }
+.hub-scroll.hub-cards { padding: 0 0 7px; scroll-snap-type: x mandatory; }
+.hub-scroll.hub-cards .rcard2 { display: flex; flex: 0 0 calc(100% - 36px); scroll-snap-align: start; min-height: 0; min-width: 0; padding: 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--emerald); color: var(--ink); gap: 12px; }
+
+.hub-scroll.hub-cards .rcard2:only-child { flex-basis: 100%; }
+
+/* v17: people list, newest first */
+.hub-people { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+.hub-people .hub-person { display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: #fff; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.hub-people .hub-person:last-child { border-bottom: 0; }
+.hub-people .hub-person > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.hub-people small { color: var(--muted); font-size: .82rem; }
+.hub-people time { color: var(--muted); font-size: .8rem; }
+.pf-report { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 0; }
+
+/* badges ease in; touch tilt works on phones too */
+@keyframes stickerIn { 0% { transform: scale(0) rotate(-60deg); opacity: 0; } 70% { transform: scale(1.18) rotate(4deg); opacity: 1; } }
+.pass-sticker.pop { animation: stickerIn .6s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--i, 0) * 120ms + 150ms); }
+button.pass-sticker { transition: transform .2s ease; }
+button.pass-sticker:active { transform: scale(.9); }
+.badgerow.on { animation: rise .35s var(--ease) both; }
+body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)); transition: transform 90ms ease-out; }
+.pass-shell { touch-action: pan-y; }
 
 .meav .ic{width:55%;height:55%;color:#fff}
 .meav{display:grid;place-items:center}
@@ -1328,6 +1375,10 @@ button.pass-sticker:focus-visible { outline: 2px solid #fff; outline-offset: 2px
   }
 }
 
+.ac-msg { display: grid; gap: 6px; margin-top: 12px; }
+.ac-msg label { font-size: .8rem; color: var(--muted); }
+.ac-msg input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+
 </style>
 </head>
 <body>
@@ -1358,14 +1409,16 @@ button.pass-sticker:focus-visible { outline: 2px solid #fff; outline-offset: 2px
     <section class="screen" id="find-1" data-flow="find" data-tab="find">
       <div class="mapwrap">
         <div class="map full-map" data-mapkey="find1"></div>
-        <button class="mapexp" data-mapexp type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>Bigger map</button>
         <div class="sheet">
-          <button class="grab" data-mapexp type="button"><i></i><span>Show search</span></button>
+          <button class="grab" type="button" aria-label="Drag to show more map"><i></i></button>
+          <label class="field"><span class="dot a"></span><input id="fromIn" placeholder="Starting from" autocomplete="off">
+            <button class="pinbtn" data-pick="from" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button></label>
           <label class="field"><span class="dot b"></span><input id="dest" placeholder="Where to?" autocomplete="off">
-            <button class="pinbtn" id="pickMap" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button></label>
+            <button class="pinbtn" id="pickMap" data-pick="to" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button></label>
           <div class="chips" id="destChips">
             <button class="chip">UH Mānoa</button><button class="chip">Kapolei</button><button class="chip">Kailua</button><button class="chip">Hawaiʻi Kai</button>
           </div>
+          <div class="findstep" id="findWhen" hidden>
           <div class="label">When?</div>
           <div class="chips" id="whenChips">
             <button class="chip">Today</button><button class="chip">Tomorrow</button><button class="chip">Pick a day</button>
@@ -1375,6 +1428,7 @@ button.pass-sticker:focus-visible { outline: 2px solid #fff; outline-offset: 2px
             <label class="field"><input type="time" id="fTime" value="08:00"></label>
           </div>
           <button class="btn" id="showRides" disabled>Show rides</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1606,6 +1660,7 @@ button.pass-sticker:focus-visible { outline: 2px solid #fff; outline-offset: 2px
     </div>
    </div>
    <div class="deskmap" id="deskmap"></div>
+   <button class="deskexp" id="deskExp" type="button"></button>
    <div class="toast" id="toast" role="status" aria-live="polite"></div>
    </div>
   </div>
@@ -1681,8 +1736,9 @@ const svg = (inner, y = 0) => `<svg viewBox="0 ${y} 800 800" preserveAspectRatio
 let destPinned = false, selRide = 0;
 function mapSVG(key) {
   switch (key) {
-    case 'find1': return svg(`<circle cx="250" cy="470" r="22" fill="#197653" opacity=".15"/><circle cx="250" cy="470" r="9" fill="#197653" stroke="#fff" stroke-width="3"/>` +
-      (destPinned ? `<g style="animation:rise .4s var(--ease)">${pinB(560, 200, 'Drop-off')}</g>` : ''));
+    case 'find1': return svg(`<circle cx="${fromXY[0]}" cy="${fromXY[1]}" r="22" fill="#197653" opacity=".15"/><circle cx="${fromXY[0]}" cy="${fromXY[1]}" r="9" fill="#197653" stroke="#fff" stroke-width="3"/>` +
+      (fromPinned ? `<text x="${fromXY[0] + 16}" y="${fromXY[1] + 6}" font-family="system-ui" font-size="20" font-weight="700" fill="#197653" paint-order="stroke" stroke="#e9e6dd" stroke-width="5">Start</text>` : '') +
+      (destPinned ? `<g style="animation:rise .4s var(--ease)">${pinB(destXY[0], destXY[1], 'Drop-off')}</g>` : ''));
     case 'results': return svg((reqIdea === '3' ? HOTZONES() : '') + (myReq ? ring(250, 470) : '') + ROUTES.map((r, i) => i === selRide ? '' :
         `<path d="${r.d}" stroke="#b9bfb7" stroke-width="5" fill="none"/><circle cx="${r.s[0]}" cy="${r.s[1]}" r="7" fill="#b9bfb7" stroke="#fff" stroke-width="2"/>`).join('') +
       `<path d="${ROUTES[selRide].d}" stroke="#103c30" stroke-width="7" fill="none" stroke-linecap="round"/>${pinA(...ROUTES[selRide].s, RIDES[selRide].t)}${pinB(560, 200)}`);
@@ -1855,6 +1911,7 @@ document.addEventListener('click', e => {
     show(go.dataset.go, go.classList.contains('back') ? 'bk' : 'fwd');
   }
   if (e.target.closest('[data-close]')) $$('.modal').forEach(m => m.hidden = true);
+  if (e.target.closest('[data-newreport]')) { $('#askModal').hidden = true; openReport(true); return; }
   if (e.target.closest('[data-report]')) { openReport(); return; }
   if (e.target.closest('[data-req]')) { openReq(); return; }
   if (!e.target.closest('.ddmenu') && !e.target.closest('.dd')) closeDD();
@@ -1875,18 +1932,38 @@ $$('.multi .chip').forEach(c => c.onclick = () => c.setAttribute('aria-pressed',
 /* ================= FIND ================= */
 let when = '';
 const dest = $('#dest');
-const ready = () => $('#showRides').disabled = !(dest.value.trim() && when);
+const fromIn = $('#fromIn');
+const ready = () => {
+  $('#showRides').disabled = !(dest.value.trim() && fromIn.value.trim() && when);
+  const step = $('#findWhen');
+  if (step.hidden && dest.value.trim() && fromIn.value.trim()) { step.hidden = false; step.classList.add('reveal'); }
+};
+fromIn.oninput = () => ready();
+fromIn.value = (S.user.area || 'Kailua') + ' (your area)';
+/* tap the map to place a pin; the Map buttons choose which pin */
+let pickMode = 'to', fromXY = [250, 470], destXY = [560, 200], fromPinned = false;
+const PLACES = [['Makiki', 'Mānoa', 'Kaimukī'], ['Kakaʻako', 'Mōʻiliʻili', 'Kapahulu'], ['Ala Moana', 'McCully', 'Waikīkī']];
+const placeAt = (x, y) => PLACES[Math.min(2, Math.max(0, Math.floor(y / 267)))][Math.min(2, Math.max(0, Math.floor(x / 267)))];
+function mapTap(el, e) {
+  const s = $('svg', el); if (!s) return;
+  const pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(s.getScreenCTM().inverse()), xy = [Math.round(p.x), Math.round(p.y)], name = 'Pin near ' + placeAt(...xy);
+  if (pickMode === 'from') { fromXY = xy; fromPinned = true; fromIn.value = name; pickMode = 'to'; }
+  else { destXY = xy; dest.value = name; destPinned = true; $$('#destChips .chip').forEach(x => x.setAttribute('aria-pressed', false)); }
+  ready(); paintAll();
+  if ($('#find-1 .sheet').classList.contains('collapsed') && fromIn.value && dest.value) setSheet($('#find-1 .sheet'), false);
+}
 single($('#destChips'), t => { dest.value = t; destPinned = true; ready(); paintAll(); });
 single($('#whenChips'), t => { when = t; ready(); });
 single($('#arriveSeg'));
 dest.oninput = () => { destPinned = !!dest.value.trim(); ready(); };
-function pickOnMap() {
-  dest.value = 'Dropped pin · near Mānoa Marketplace';
-  $$('#destChips .chip').forEach(x => x.setAttribute('aria-pressed', false));
-  destPinned = true; ready(); paintAll();
-}
-$('#pickMap').onclick = pickOnMap;
-$('#deskmap').addEventListener('click', () => { if (current === 'find-1') pickOnMap(); });
+$$('#find-1 [data-pick]').forEach(b => b.onclick = () => {
+  pickMode = b.dataset.pick;
+  if (!$('#device').classList.contains('desktop')) setSheet($('#find-1 .sheet'), true);
+  toast(pickMode === 'from' ? 'Tap the map where you’re starting' : 'Tap the map where you’re going');
+});
+$('#find-1 [data-mapkey="find1"]').addEventListener('click', e => mapTap(e.currentTarget, e));
+$('#deskmap').addEventListener('click', e => { if (current === 'find-1') mapTap(e.currentTarget, e); });
 
 const RIDES = [
   { t: '7:40', p: 'AM', from: 'Kailua', who: 'A', note: '4.8 ★', seats: 2, arr: '8:14 AM', dist: 0.4, rating: 4.8, known: true, photo: true, no: 214, meet: 'Kailua Town Center, by the bus stop', car: 'Grey sedan', mi: 14 },
@@ -1907,7 +1984,7 @@ function openDriver(k) {
   const m = $('#driverModal'); m.hidden = false; $$('.scrim,.mcard', m).forEach(x => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; });
 }
 $('#showRides').onclick = () => {
-  $('#resTitle').textContent = dest.value.startsWith('Dropped') ? 'Dropped pin' : dest.value;
+  $('#resTitle').textContent = `${fromIn.value.replace(/ \(your area\)$/, '')} → ${dest.value}`;
   $('#resSub').textContent = `${when} · ${$('#arriveSeg [aria-pressed=true]').textContent === 'Arrive by' ? 'by' : 'after'} ${fmt($('#fTime').value)}`;
   renderResults();
   show('find-2');
@@ -2105,11 +2182,13 @@ function renderRide() {
   const box = $('#rideBody'), d = RD();
   $('#rideTitle').textContent = `${d.from} → UH Mānoa`;
   $('#rideNo').textContent = 'Ride #' + d.no;
-  box.innerHTML = `<div class="mapwrap"><div class="map full-map" id="rideMap"></div><button class="mapexp" data-mapexp type="button">${ic('expand')}Bigger map</button><div class="sheet rise"><button class="grab" data-mapexp type="button"><i></i><span>Show ride</span></button>${rideContent()}</div></div>`;
+  box.innerHTML = `<div class="mapwrap"><div class="map full-map" id="rideMap"></div><div class="sheet rise"><button class="grab" type="button" aria-label="Drag to show more map"><i></i></button>${rideContent()}</div></div>`;
   paint($('#rideMap'), rideMapKey());
   paint($('#deskmap'), rideMapKey());
   $('#device').classList.toggle('trip', stage !== 'before' && current.startsWith('ride'));
   $('#topFlag').hidden = !['joined', 'pickup', 'incar', 'after'].includes(stage) || !!sub;
+  $('#topFlag').classList.toggle('filed', !!myReportFor(d.no));
+  $('#topFlag').setAttribute('aria-label', myReportFor(d.no) ? 'Your report on this ride' : 'Report a problem');
   $('#asCtl').hidden = stage !== 'after';
   wireRide();
 }
@@ -2153,6 +2232,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#editRate')) { rated = 0; renderRide(); }
   const vp = e.target.closest('#viewPts'); if (vp && S.lastRun) runPoints(vp, { instant: true, rows: S.lastRun.rows, rank: S.lastRun.rank });
   if (e.target.closest('#toMyRides')) { show('my-rides', 'bk'); }
+  if (e.target.closest('[data-myreport]')) return;
   const op = e.target.closest('[data-open]');
   if (op) { rideFrom = current; viewRide(S.ride ? S.ride.idx : 0); }
   const od = e.target.closest('[data-drive]');
@@ -2163,6 +2243,7 @@ function openTarget(go) {
   if (!go) return;
   if (go === 'ride') { if (S.ride) { rideFrom = 'my-rides'; viewRide(S.ride.idx); } else show('my-rides'); return; }
   if (go.startsWith('drive:')) { curDrive = +go.split(':')[1]; show(S.drives.some(d => d.id === curDrive) ? 'drive' : 'my-rides'); return; }
+  if (go.startsWith('report:')) { show('settings'); openMyReport(+go.split(':')[1]); return; }
   if (go === 'profile#reports' || go === 'settings#reports') { show('settings'); setTimeout(() => { const el = $('#pfReports'); if (el) el.scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'start' }); }, 80); return; }
   show(go);
 }
@@ -2361,11 +2442,31 @@ function toggleChat(btn, anchor, key, who) {
   box.scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'nearest' });
 }
 
-/* bigger map on phone: the sheet folds down to a handle */
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-mapexp]'); if (!b) return;
-  const w = b.closest('.mapwrap'); w.classList.toggle('mapbig');
-  if (current === 'ride') paint($('#rideMap'), rideMapKey());
+/* desktop: bigger map hides the side panel */
+const deskExpLabel = () => { const big = $('#device').classList.contains('bigmap'); $('#deskExp').innerHTML = `${ic('expand')}${big ? 'Show panel' : 'Bigger map'}`; };
+$('#deskExp').onclick = () => { $('#device').classList.toggle('bigmap'); deskExpLabel(); };
+deskExpLabel();
+
+/* phone: bottom sheets have a bar you drag (or tap) to show more map */
+function sheetPeek(sheet) { const g = $('.grab', sheet); return g.offsetTop + g.offsetHeight + 58; }
+function setSheet(sheet, collapsed) {
+  sheet.style.transform = '';
+  sheet.classList.toggle('collapsed', collapsed);
+  sheet.style.setProperty('--peek', sheetPeek(sheet) + 'px');
+}
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grab'); if (!g || $('#device').classList.contains('desktop')) return;
+  const sheet = g.closest('.sheet'), h = sheet.offsetHeight, maxY = Math.max(0, h - sheetPeek(sheet));
+  const base = sheet.classList.contains('collapsed') ? maxY : 0, y0 = e.clientY;
+  let y = base, moved = false;
+  sheet.classList.add('dragging'); g.setPointerCapture(e.pointerId);
+  const move = ev => { const dy = ev.clientY - y0; if (Math.abs(dy) > 5) moved = true; y = Math.min(maxY, Math.max(0, base + dy)); sheet.style.transform = `translateY(${y}px)`; };
+  const up = () => {
+    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+    sheet.classList.remove('dragging');
+    setSheet(sheet, moved ? y > maxY / 2 : !sheet.classList.contains('collapsed'));
+  };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
 });
 
 /* badges: tap to see what each one is for */
@@ -2380,15 +2481,49 @@ document.addEventListener('click', e => {
   $('#askModal').hidden = false;
 });
 
+/* your own report: status, admin messages, edit or withdraw */
+const STATUS_TXT = { open: 'Waiting for review', resolved: 'Resolved', dismissed: 'Dismissed', withdrawn: 'Withdrawn' };
+function openMyReport(id, fromRide) {
+  const r = S.reports.find(x => x.id === id); if (!r) { toast('That report is gone'); return; }
+  const c = $('#askCard'), open = r.status === 'open';
+  const events = [['You sent it', r.when], ...(r.thread || []).map(m => [`Admin: “${m.text}”`, m.at]), ...(r.status !== 'open' ? [[STATUS_TXT[r.status], r.closedAt || 'Today']] : [])];
+  c.innerHTML = `<div class="mtop"><h3>${esc(r.reason)}</h3><button class="close" data-close aria-label="Close">✕</button></div>
+    <p class="hint">About ${esc(r.about)} · Ride ${esc(r.ride)}</p>
+    <span class="pillst ${r.status === 'resolved' ? 'ok' : r.status}">${STATUS_TXT[r.status]}</span>
+    ${r.details ? `<p class="rdetail">${esc(r.details)}</p>` : ''}
+    <ol class="rtimeline">${events.map(([t, at]) => `<li><b>${esc(t)}</b><small>${esc(at)}</small></li>`).join('')}</ol>
+    ${open ? '<button class="btn ghost" id="mrEdit">Edit report</button><button class="link danger" id="mrWithdraw">Withdraw report</button>' : ''}
+    ${fromRide ? '<button class="link" data-newreport>Report something else</button>' : ''}`;
+  $('#askModal').hidden = false;
+  if (!open) return;
+  $('#mrEdit').onclick = () => {
+    c.innerHTML = `<div class="mtop"><h3>Edit report</h3><button class="close" data-close aria-label="Close">✕</button></div>
+      <div class="chips" id="mrReason">${REASONS.map(x => `<button class="chip" aria-pressed="${x === r.reason}">${x}</button>`).join('')}</div>
+      <textarea placeholder="Times, places, what was said. Anything that helps.">${esc(r.details || '')}</textarea>
+      <button class="btn" id="mrSave">Save changes</button>`;
+    let reason = r.reason; single($('#mrReason'), t => reason = t);
+    $('#mrSave').onclick = () => { r.reason = reason; r.details = $('textarea', c).value.trim(); save(); toast('Report updated'); openMyReport(id, fromRide); refreshReports(); };
+  };
+  $('#mrWithdraw').onclick = () => ask('Withdraw this report?', 'The admin team will see that you withdrew it.', 'Withdraw', () => {
+    r.status = 'withdrawn'; r.closedAt = 'Today'; save(); toast('Report withdrawn'); refreshReports();
+  });
+}
+function refreshReports() { if (current === 'ride') renderRide(); else if (RENDER[current]) RENDER[current](); }
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-myreport]'); if (!f) return;
+  e.preventDefault(); openMyReport(+f.dataset.myreport);
+}, true);
+
 /* ride cards like main's ride row: time, route, pickup line, driver line */
-function rideCard({ time, day, mins, from, to, pin, who, rating, status, ok, target }) {
+function rideCard({ time, day, mins, from, to, pin, who, rating, status, ok, target, no }) {
+  const rep = no && myReportFor(no);
   const [clock, period = ''] = time.split(' ');
   return `<button class="rcard2" ${target || 'data-hub-toast="Ride details unavailable (prototype)"'}>
     <span class="rc-time"><b>${esc(clock)}<small>${esc(period)}</small></b><small>${esc(day)}</small>${mins ? `<small>${mins} min</small>` : ''}</span>
     <span class="rc-main"><b>${esc(from)} → ${esc(to)}</b>
       <span>${ic('pin')}${esc(pin)}</span>
       <span>${ic(who.startsWith('Driver') ? 'user' : 'users')}${esc(who)}${rating ? ` <em>★ ${rating}</em>` : ''}</span></span>
-    <span class="rc-end"><span class="pillst${ok ? ' ok' : ''}">${esc(status)}</span><span class="chev">›</span></span>
+    <span class="rc-end"><span class="pillst${ok ? ' ok' : ''}">${esc(status)}</span>${rep ? `<span class="rflag" data-myreport="${rep.id}" role="button" tabindex="0" aria-label="You reported this ride. Open report">${ic('flag')}<span>Reported</span></span>` : ''}<span class="chev">›</span></span>
   </button>`;
 }
 const minsBetween = (a, b) => { const m = s => { const [t, p] = s.split(' '); return toMin({ t, p }); }; return (m(b) - m(a) + 1440) % 1440; };
@@ -2398,7 +2533,7 @@ function rideCards() {
     const { idx, stage: st, rated: rt } = S.ride, d = RIDES[idx], done = st === 'after';
     const status = { requested: 'Asked', joined: 'Joined', pickup: 'Pickup', incar: 'In car', after: rt ? 'Completed' : 'Rate' };
     (done ? past : up).push(rideCard({ time: `${d.t} ${d.p}`, day: done ? 'Today' : 'Tomorrow', mins: minsBetween(`${d.t} ${d.p}`, d.arr),
-      from: d.from, to: 'UH Mānoa', pin: `${d.meet.split(',')[0]} · arrives ${d.arr}`, who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open' }));
+      from: d.from, to: 'UH Mānoa', pin: d.meet.split(',')[0], who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no }));
   }
   for (const dv of S.drives) {
     const done = dv.status === 'done';
@@ -2426,7 +2561,10 @@ const REASONS = ['No-show', 'Late arrival', 'Unsafe driving or behavior', 'Haras
 const isLive = () => stage === 'pickup' || stage === 'incar';
 const SOS = `<div class="sos"><span style="font-size:1.2rem;font-weight:800">!</span><span><b>In danger right now?</b>Call <a href="tel:911">911</a>. Campus Security: <a href="tel:8089566911">(808) 956-6911</a></span></div>`;
 let report = {};
-function openReport() {
+const myReportFor = no => S.reports.find(r => r.mine && r.ride === '#' + no && r.status !== 'withdrawn');
+function openReport(fresh) {
+  const had = !fresh && myReportFor(RD().no);
+  if (had) { openMyReport(had.id, true); return; }
   report = { reason: '', who: DN() };
   $('#reportModal').hidden = false;
   reportStep(1);
@@ -2445,7 +2583,7 @@ function reportStep(n) {
     <button class="btn red" id="rSend">Send report</button>`;
   const canCancel = mine() && (stage === 'joined' || stage === 'pickup');
   if (n === 3) c.innerHTML = `<div class="accepted"><svg class="okmark" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><path d="M26 41l9 9 19-20"/></svg>
-    <h2>Report sent</h2><p>An admin will review it. You can follow it in your profile.</p></div>
+    <h2>Report sent</h2><p>An admin will review it. You can see, edit or withdraw it from the notification or Settings.</p></div>
     ${canCancel ? `<div class="label">Do you still want this ride?</div>
     <button class="btn red" id="rCancelRide">Cancel my seat</button><button class="btn ghost" data-close>Keep my seat</button>`
       : '<button class="btn ghost" data-close>Done</button>'}`;
@@ -2458,8 +2596,10 @@ function reportStep(n) {
   if ($('#rWho')) single($('#rWho'), t => report.who = t);
   if ($('#rSend')) $('#rSend').onclick = () => {
     const b = $('#rSend'), details = $('textarea', c).value.trim(); b.innerHTML = '<span class="spin"></span>Sending'; b.disabled = true;
-    S.reports.unshift({ id: S.nextId++, reason: report.reason, about: report.who, by: `${S.user.first} ${S.user.last}`, ride: '#' + RD().no, when: 'Today', details, status: 'open', fresh: true, mine: true }); save();
-    notify('Report sent. You can follow it in Settings.', 'settings#reports', true);
+    const rid = S.nextId++;
+    S.reports.unshift({ id: rid, reason: report.reason, about: report.who, by: `${S.user.first} ${S.user.last}`, ride: '#' + RD().no, when: 'Today', details, status: 'open', fresh: true, mine: true, thread: [] }); save();
+    notify(`Report sent: ${report.reason}. Tap to see or edit it.`, 'report:' + rid, true);
+    if (current === 'ride') renderRide();
     setTimeout(() => reportStep(3), 700);
   };
 }
@@ -2842,23 +2982,27 @@ function hubHistory(drives) {
     })),
     ...S.past,
   ];
-  const pastDrivers = history.map(ride => ride.who).filter(Boolean);
-  const fellowRiders = completed ? ['Rider X', 'Rider Y'] : [];
-  const people = [...new Set([...pastDrivers, ...fellowRiders, ...drives.flatMap(drive => drive.riders)])];
+  // newest first: today's ride, then your drives, then older rides
+  const met = [
+    ...(completed ? [{ name: 'Driver ' + completed.who, role: 'Drove you', when: 'Today' },
+      { name: 'Rider X', role: 'Rode with you', when: 'Today' }, { name: 'Rider Y', role: 'Rode with you', when: 'Today' }] : []),
+    ...drives.flatMap(drive => drive.riders.map(name => ({ name, role: 'Rode in your car', when: drive.completedOn || 'Today' }))),
+    ...S.past.map(ride => ({ name: ride.who, role: 'Drove you', when: ride.when })),
+  ];
+  const people = met.filter((person, index) => met.findIndex(other => other.name === person.name) === index);
   return `<section class="hub-history">
     <h2 class="label">Past rides</h2>
     ${rideCards().past.length ? `<div class="hub-scroll hub-cards">${rideCards().past.join('')}</div>`
       : '<p class="empty">No past rides yet.</p>'}
   </section>
   <section class="hub-history">
-    <h2 class="label">Riders</h2>
-    ${people.length ? `<div class="hub-scroll">${people.map(name => {
+    <h2 class="label">People you've ridden with</h2>
+    ${people.length ? `<div class="hub-people">${people.slice(0, 5).map(({ name, role, when }) => {
       const driver = /^Driver ([A-D])$/.exec(name)?.[1];
-      const first = /^(Driver|Rider) [A-Z]$/.test(name) ? name : name.split(/\s+/)[0];
       const monogram = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('');
       return `<button class="hub-person" ${driver ? `data-driver="${driver}"` : 'data-hub-toast="Profile unavailable (prototype)"'}>
-        <span class="avatar" aria-hidden="true">${esc(monogram)}</span><b>${esc(first)}</b></button>`;
-    }).join('')}</div>` : '<p class="empty">No riders yet.</p>'}
+        <span class="avatar" aria-hidden="true">${esc(monogram)}</span><span><b>${esc(name)}</b><small>${esc(role)}</small></span><time>${esc(when)}</time></button>`;
+    }).join('')}</div>` : '<p class="empty">Nobody yet. People you ride with show up here.</p>'}
   </section>`;
 }
 
@@ -2882,6 +3026,34 @@ RENDER['ride-chat'] = () => {
   hubChat = null;
 };
 
+let hubBadgesShown = 0;
+/* phone: tilt the pass with your finger, or by tilting the phone */
+let passGyro = 'off';
+function passTilt(x, y) {
+  const shell = $('#hubBody .pass-shell');
+  if (!shell || !accountMotion()) return;
+  shell.style.setProperty('--tilt-x', `${(0.5 - y) * 10}deg`);
+  shell.style.setProperty('--tilt-y', `${(x - 0.5) * 12}deg`);
+  shell.style.setProperty('--shine-x', `${x * 100}%`);
+  shell.style.setProperty('--shine-y', `${y * 100}%`);
+  shell.dataset.tilt = '';
+}
+function startGyro() {
+  if (passGyro !== 'off' || typeof DeviceOrientationEvent === 'undefined') return;
+  passGyro = 'asking';
+  const listen = () => {
+    passGyro = 'on';
+    addEventListener('deviceorientation', event => {
+      if (current !== 'hub' || event.beta === null) return;
+      const clamp = value => Math.min(1, Math.max(0, value));
+      passTilt(clamp(0.5 + event.gamma / 50), clamp(0.5 + (event.beta - 45) / 50));
+    });
+  };
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().then(state => state === 'granted' ? listen() : passGyro = 'denied').catch(() => passGyro = 'denied');
+  } else listen();
+}
+
 RENDER.hub = () => {
   const user = S.user;
   const completedDrives = S.drives.filter(drive => drive.status === 'done');
@@ -2896,13 +3068,14 @@ RENDER.hub = () => {
       S.points && { icon: 'star', label: 'Earned carpool points' },
     ].filter(Boolean);
   const next = nextHubRide();
+  setTimeout(() => { hubBadgesShown = badges.length; }, 0);
   $('#hubBody').innerHTML = `
     <div class="pass-shell">
       <article class="hub-pass" aria-label="Your pass">
         <div class="pass-top">
           <span>UH Mānoa · ${user.car && user.seats > 0 ? 'Driver' : 'Rider'} Pass</span>
           <ul class="pass-stickers" aria-label="Pass badges">
-            ${badges.map(({ key, icon, label, color }) => `<li><button class="pass-sticker ${icon}" ${key ? `data-badge="${key}"` : ''} style="${color ? `background:${esc(color)}` : ''}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon)}</button></li>`).join('')}
+            ${badges.map(({ key, icon, label, color }, index) => `<li><button class="pass-sticker ${icon}${index >= hubBadgesShown && accountMotion() ? ' pop' : ''}" style="--i:${Math.max(0, index - hubBadgesShown)}${color ? `;background:${esc(color)}` : ''}" ${key ? `data-badge="${key}"` : ''} aria-label="${esc(label)}" title="${esc(label)}">${ic(icon)}</button></li>`).join('')}
           </ul>
         </div>
         <div class="pass-identity"><span class="avatar" aria-hidden="true">${avatarInner(user)}</span><h2>${esc(accountName(user))}</h2></div>
@@ -2940,7 +3113,14 @@ RENDER.hub = () => {
     shell.style.setProperty('--shine-y', `${y * 100}%`);
     shell.dataset.tilt = '';
   };
-  shell.onpointerleave = shell.onpointercancel = () => delete shell.dataset.tilt;
+  shell.onpointerleave = shell.onpointercancel = () => { if (passGyro !== 'on') delete shell.dataset.tilt; };
+  // touch: drag a finger across the pass to tilt it; the first touch also asks to use the phone's motion sensor
+  shell.ontouchstart = () => startGyro();
+  shell.ontouchmove = event => {
+    const touch = event.touches[0], { left, top, width, height } = shell.getBoundingClientRect();
+    passTilt((touch.clientX - left) / width, (touch.clientY - top) / height);
+  };
+  shell.ontouchend = () => { if (passGyro !== 'on') delete shell.dataset.tilt; };
 };
 
 RENDER.ratings = () => {
@@ -2995,10 +3175,10 @@ RENDER.settings = () => {
     </section>
     <section class="pcard" id="pfReports">
       <h2 class="label">Your reports</h2>
-      ${ownReports.map(report => `<article class="pf-report">
+      ${ownReports.map(report => `<button class="pf-report" data-myreport="${report.id}">
         <div><b>${esc(report.reason)}</b><span class="pillst ${report.status === 'resolved' ? 'ok' : esc(report.status)}">${esc(report.status)}</span></div>
-        <small>Ride ${esc(report.ride)} · ${esc(report.when)}</small>
-      </article>`).join('') || '<p class="empty">No reports</p>'}
+        <small>About ${esc(report.about)} · Ride ${esc(report.ride)} · ${esc(report.when)}${report.thread?.length ? ' · ' + report.thread.length + ' admin message' + (report.thread.length > 1 ? 's' : '') : ''}</small>
+      </button>`).join('') || '<p class="empty">No reports</p>'}
     </section>`;
   $('#pfAnim').onchange = event => setAnim(event.target.checked);
   $('#pfPassword').onclick = () => toast('Change password (prototype)');
@@ -3514,7 +3694,9 @@ renderChrome = function () {
     const reportControls = `<div class="ac-reportActions"><div class="ac-inlineActions">
       ${item.status === 'OPEN' ? '<button type="button" class="ac-primary" data-ac-report="resolved">Resolve</button><button type="button" data-ac-report="dismissed">Dismiss</button>' : ''}
       ${feedback?.undo === item.status ? '<button type="button" data-ac-report="open">Undo</button>' : ''}
-      </div><p role="status">${feedback?.message || ''}</p></div>`;
+      </div><div class="ac-msg"><label for="ac-msg-in">Message the person who reported</label>
+      <div class="ac-inlineActions"><input id="ac-msg-in" placeholder="e.g. Thanks, we're looking into it" autocomplete="off"><button type="button" data-ac-msg>Send</button></div></div>
+      <p role="status">${feedback?.message || ''}</p></div>`;
     return `<header class="ac-inspectorHeader"><div>${pill(item.status, view)}
       <h2 id="admin-inspector-title">${h(item.title)}</h2><p>${h(item.subtitle)}</p></div>
       <button type="button" data-ac-close aria-label="Close inspector">×</button>
@@ -3654,13 +3836,24 @@ renderChrome = function () {
       }
     }
     if (button.hasAttribute('data-ac-close')) closeInspector();
+    if (button.hasAttribute('data-ac-msg')) {
+      const report = S.reports.find(item => String(item.id) === activeId);
+      const text = $('#ac-msg-in').value.trim();
+      if (!report || !text) return;
+      (report.thread = report.thread || []).push({ text, at: 'Just now' });
+      save();
+      if (report.mine) notify(`Admin replied about your report "${report.reason}": ${text}`, 'report:' + report.id, true);
+      reportFeedback = { id: activeId, undo: null, message: 'Message sent.' };
+      updateDirectory();
+    }
     if (action.acReport) {
       const report = S.reports.find(item => String(item.id) === activeId);
       if (!report) return;
       report.status = action.acReport;
       save();
       // the person who sent it hears back (prototype: only your own reports)
-      if (report.mine && report.status !== 'open') notify(`Your report "${report.reason}" was ${report.status}.`, 'settings#reports', true);
+      if (report.status !== 'open') report.closedAt = 'Today';
+      if (report.mine && report.status !== 'open') notify(`Your report "${report.reason}" was ${report.status}.`, 'report:' + report.id, true);
       reportFeedback = {
         id: activeId,
         undo: report.status === 'open' ? null : report.status.toUpperCase(),
