@@ -131,7 +131,7 @@ function SetInitialMapView() {
   return null;
 }
 
-export default function HomeActivityMap({ rides: liveRides }: { rides: DemoRide[] }) {
+export default function HomeActivityMap({ rides: liveRides, animate = true }: { rides: DemoRide[]; animate?: boolean }) {
   const router = useRouter();
   // mouse: details on hover, click opens the rides; touch: tap opens the details with a link
   const canHover = useCanHover();
@@ -141,12 +141,12 @@ export default function HomeActivityMap({ rides: liveRides }: { rides: DemoRide[
   } = useMemo(() => buildMapData(liveRides), [liveRides]);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const timer = window.setInterval(() => {
       setProgress((current) => (current + 0.006) % 1);
     }, 80);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [animate]);
 
   // what each area bubble shows when tapped: rides leaving, rides arriving, and open seats there
   const activity = new Map<string, { leaving: number; arriving: number; seats: number; search: string }>();
@@ -172,6 +172,9 @@ export default function HomeActivityMap({ rides: liveRides }: { rides: DemoRide[
         zoom={11.5}
         zoomSnap={0.5}
         scrollWheelZoom={false}
+        fadeAnimation={animate}
+        zoomAnimation={animate}
+        markerZoomAnimation={animate}
         aria-label="Live carpool activity map of Oʻahu"
       >
         <SetInitialMapView />
