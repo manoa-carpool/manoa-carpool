@@ -550,6 +550,10 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .phone.desktop #noteModal .mcard{width:380px;margin:8px 14px 0 0;border-radius:16px;box-shadow:0 16px 40px rgba(16,30,24,.18);border:1px solid var(--line)}
 /* animations off: no motion anywhere */
 /* v16: bigger map, inline chat, badges, ride cards */
+/* v21 */
+#reportCard #rSend{position:sticky;bottom:4px;z-index:2;box-shadow:0 -14px 14px #fff, 0 6px 0 4px #fff}
+.nowrap{white-space:nowrap}
+.drvname{color:var(--pine);font-weight:600}
 /* v20 */
 .ddcustom{border-top:1px solid var(--line);margin-top:6px;padding:8px 10px 4px;display:flex;flex-direction:column;gap:8px}
 .ddcustom .ddhead{display:flex;align-items:center;gap:6px;padding:0}
@@ -1888,6 +1892,7 @@ const DEF = () => ({
   notes: [{ id: 1, t: 'Your UH email is verified. You can ride and drive.', go: 'profile', read: false, at: 'Dec 8' }],
   reports: SEED_REPORTS(),
   nextId: 300,
+  settings: { anim: true }, badges: [],
 });
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || DEF(); } catch (e) { S = DEF(); }
@@ -1978,7 +1983,7 @@ pill($('#viewPill'), v => { $('#device').classList.toggle('desktop', v === 'desk
 function setRole(v) { S.admin = v === 'admin'; save(); setPill($('#rolePill'), v); renderChrome(); if (RENDER[current]) RENDER[current](); }
 pill($('#rolePill'), v => setRole(v));
 setPill($('#rolePill'), S.admin ? 'admin' : 'student');
-$('#resetDemo').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} S = DEF(); stage = 'before'; rated = 0; setPill($('#rolePill'), 'student'); show('hub', 'bk'); toast('Demo reset'); };
+$('#resetDemo').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} demoGen++; clearTimeout(timer); clearTimeout(acceptTimer); S = DEF(); stage = 'before'; rated = 0; sub = ''; for (const k in altTimes) delete altTimes[k]; document.body.classList.remove('noanim'); checkBadges(true); setPill($('#rolePill'), 'student'); show('hub', 'bk'); toast('Demo reset'); };
 if (window.innerWidth >= 900) { setPill($('#viewPill'), 'desktop'); $('#device').classList.add('desktop'); }
 /* on a real phone, size the frame to what's actually visible (excludes the browser's bottom toolbar) */
 function fitPhone() {
@@ -2063,7 +2068,7 @@ function mapTap(el, e) {
   const p = pt.matrixTransform(s.getScreenCTM().inverse()), xy = [Math.round(p.x), Math.round(p.y)], name = 'Pin near ' + placeAt(...xy);
   if (pickMode === 'from') { fromXY = xy; fromPinned = true; fromIn.value = name; pickMode = 'to'; }
   else { destXY = xy; dest.value = name; destPinned = true; $$('#destChips .chip').forEach(x => x.setAttribute('aria-pressed', false)); }
-  ready(); paintAll();
+  ready(); paintAll(); $('#toast').classList.remove('on');
   if ($('#find-1 .sheet').classList.contains('collapsed') && fromIn.value && dest.value) setSheet($('#find-1 .sheet'), false);
 }
 single($('#destChips'), t => { dest.value = t; destPinned = true; ready(); paintAll(); });
@@ -2192,7 +2197,11 @@ function requestBlock(where) {
 function renderResults() {
   renderFilterBar();
   const sorters = { dist: (a, b) => a.r.dist - b.r.dist, time: (a, b) => toMin(a.r) - toMin(b.r), rating: (a, b) => b.r.rating - a.r.rating, seats: (a, b) => b.r.seats - a.r.seats };
-  const order = RIDES.map((r, i) => ({ r, i })).filter(({ r }) =>
+  const [wh, wm] = ($('#fTime').value || '08:00').split(':').map(Number), want = wh * 60 + wm;
+  const arriveBy = $('#arriveSeg [aria-pressed=true]').textContent === 'Arrive by';
+  const arrMin = r => { const [t, p] = r.arr.split(' '); return toMin({ t, p }); };
+  const fitsTrip = r => arriveBy ? arrMin(r) <= want + 20 && arrMin(r) >= want - 120 : toMin(r) >= want - 30 && toMin(r) <= want + 120;
+  const order = RIDES.map((r, i) => ({ r, i })).filter(({ r }) => fitsTrip(r) &&
     (!F.time.size || F.time.has(bucket(toMin(r)))) && (!F.custom || (toMin(r) >= F.custom[0] && toMin(r) <= F.custom[1])) && r.seats >= F.seats && (!F.dist || r.dist <= F.dist) &&
     (!F.driver.has('top') || r.rating >= 4.5) && (!F.driver.has('known') || r.known) && (!F.driver.has('photo') || r.photo)).sort(sorters[F.sort]);
   if (order.length) selRide = order[0].i;
@@ -2201,9 +2210,9 @@ function renderResults() {
   const endBlock = requestBlock('end'); reqIdea = savedIdea;
   $('#reqBar').hidden = reqIdea !== '2' || myReq;
   $('#results').innerHTML = requestBlock('top') + meta + order.map(({ r, i }) => `
-    <div class="ride${i === selRide ? ' sel' : ''}" data-ride="${i}" role="button" tabindex="0"><span class="time">${r.t}<small>→ ${r.arr.replace(' AM', '')}</small></span>
-    <span class="meta"><b>From ${r.from}</b><small><span class="dist">${ic('near')}${r.dist} mi</span> · <span class="drv" data-driver="${r.who}">Driver ${r.who}</span> · ${r.note}</small></span>
-    <span class="seats ${r.seats === 1 ? 'low' : ''}">${ic('user')}${r.seats}</span></div>`).join('') + endBlock;
+    <button class="ride${i === selRide ? ' sel' : ''}" data-ride="${i}" aria-label="Ride from ${r.from} at ${r.t} ${r.p} with Driver ${r.who}"><span class="time">${r.t}<small>→ ${r.arr.replace(' AM', '')}</small></span>
+    <span class="meta"><b>From ${r.from}</b><small><span class="dist">${ic('near')}${r.dist} mi</span> · <span class="drvname">Driver ${r.who}</span> · <span class="nowrap">${r.note}</span></small></span>
+    <span class="seats ${r.seats === 1 ? 'low' : ''}">${ic('user')}${r.seats}</span></button>`).join('') + endBlock;
   if ($('#clearAll')) $('#clearAll').onclick = clearFilters;
   if ($('#cancelMyReq')) $('#cancelMyReq').onclick = () => { myReq = false; renderResults(); };
   $$('#results .ride').forEach(el => el.addEventListener('mouseenter', () => {
@@ -2252,7 +2261,8 @@ const DN = () => 'Driver ' + RD().who;
 const mine = () => S.ride && S.ride.idx === rideIdx;
 const shift = (t, p, d) => { const [h, m] = t.split(':').map(Number); let x = (h % 12 + (p === 'PM' ? 12 : 0)) * 60 + m + d; const H = Math.floor(x / 60), M = x % 60; return `${H % 12 || 12}:${String(M).padStart(2, '0')}`; };
 const meetAt = () => mine() && S.ride.alt ? S.ride.alt : shift(RD().t, RD().p, -5) + ' ' + RD().p;
-let altTime = '';
+const altTimes = {};   // ride index -> pickup time you asked for
+const altOf = () => altTimes[rideIdx] || '';
 const digits = (c, compact) => `<div class="code${compact ? ' compact' : ''}"><div><small>Pickup code</small><b>Show ${DN()}</b></div><div class="digits">${[...c].map(d => `<span>${d}</span>`).join('')}</div></div>`;
 const rideMapKey = () => sub === 'requested' ? 'requested' : stage === 'before' ? 'before' : stage;
 const ROW_IC = { 'Car': 'car', 'Pickup': 'pin', 'Drop-off': 'flag', 'Driver note': 'note', 'Driver': 'user', 'Riders': 'users', 'Pickup code': 'code' };
@@ -2261,9 +2271,9 @@ function detailsHTML(rows, after = '') {
 }
 /* open a ride from a list: your own ride shows its real stage, any other ride shows the preview */
 function viewRide(i) {
-  rideIdx = i; clearTimeout(timer); sub = '';
+  rideIdx = i; clearTimeout(timer); sub = S.ride && S.ride.idx === i && S.ride.stage === 'requested' ? 'requested' : '';
   if (S.ride && S.ride.idx === i && ['joined', 'pickup', 'incar'].includes(S.ride.stage) && rideFrom.startsWith('find')) rideFrom = 'hub';
-  stage = mine() ? S.ride.stage : 'before'; rated = mine() ? S.ride.rated || 0 : 0;
+  stage = mine() && S.ride.stage !== 'requested' ? S.ride.stage : 'before'; rated = mine() ? S.ride.rated || 0 : 0;
   setPill($('#stagePill'), stage);
   show('ride');
 }
@@ -2289,10 +2299,10 @@ function rideContent() {
       <button class="person" data-driver="${d.who}"><div class="avatar">${d.who}</div><div><b>${N}</b><br><small>${d.rating ? d.rating + ' ★ · ' + DRIVERS[d.who].rides + ' rides' : 'New driver'}</small></div></button>
       ${busy ? `<p class="hint">You already have a seat with ${'Driver ' + RIDES[S.ride.idx].who} tomorrow. Requesting this one cancels that seat.</p>` : ''}
       ${S.signedIn ? `<div class="alttime">
-        <button class="link" id="altToggle" type="button">${ic('clock')}${altTime ? 'Pickup at ' + altTime + ' · change' : 'Ask for a different pickup time'}</button>
+        <button class="link" id="altToggle" type="button">${ic('clock')}${altOf() ? 'Pickup at ' + altOf() + ' · change' : 'Ask for a different pickup time'}</button>
         <label class="field" id="altField" hidden>${ic('clock')}<input type="time" id="altIn" value="${(() => { const [h, m] = shift(d.t, d.p, -5).split(':'); return String(+h % 12 + (d.p === 'PM' ? 12 : 0)).padStart(2, '0') + ':' + m; })()}" aria-label="Pickup time you'd like"><button class="btn sm" id="altSet" type="button">Use</button></label>
       </div>` : ''}
-      <button class="btn orange" id="act">${S.signedIn ? (altTime ? `Request a seat · ${altTime}` : 'Request a seat') : 'Sign in to request a seat'}</button>
+      <button class="btn orange" id="act">${S.signedIn ? (altOf() ? `Request a seat · ${altOf()}` : 'Request a seat') : 'Sign in to request a seat'}</button>
       ${detailsHTML(['Seats|' + d.seats, 'Arrival|' + d.arr, 'Car|' + d.car, 'Pickup|' + d.meet.split(',')[0], 'Drop-off|Lower campus lot', 'Driver note|No food in the car'])}`;
     }
     case 'joined': return `
@@ -2355,7 +2365,7 @@ function wireRide() {
     return;
   }
   if (sub === 'requested') {
-    $('#cancelReq').onclick = () => { clearTimeout(timer); sub = ''; S.ride = null; save(); renderRide(); toast('Request cancelled'); };
+    $('#cancelReq').onclick = () => { clearTimeout(timer); clearTimeout(acceptTimer); sub = ''; S.ride = null; save(); renderRide(); toast('Request cancelled'); };
     return;
   }
   if ($('#cancelSeat')) $('#cancelSeat').onclick = () => ask('Cancel your seat?', `${DN()} gets a notification and the seat opens for someone else.`, 'Cancel my seat', () => {
@@ -2365,7 +2375,7 @@ function wireRide() {
   if (stage === 'before') act.onclick = requestSeat;
   if ($('#altToggle')) {
     $('#altToggle').onclick = () => { $('#altField').hidden = !$('#altField').hidden; };
-    $('#altSet').onclick = () => { altTime = fmt($('#altIn').value); renderRide(); toast(`${DN()} will see you asked for ${altTime}`); };
+    $('#altSet').onclick = () => { altTimes[rideIdx] = fmt($('#altIn').value); renderRide(); toast(`${DN()} will see you asked for ${altOf()}`); };
   }
   if (stage === 'joined' || stage === 'pickup') act.onclick = () => toggleChat(act, act, 'ride:' + RD().no, DN());
   if (stage === 'incar') act.onclick = () => toast('Trip link copied (prototype)');
@@ -2547,23 +2557,35 @@ function runPointsAnim(btn, opts = {}) {
   if ($('.bmenu', ov)) $('.bmenu', ov).onclick = () => close(true);
 }
 
-let timer;
+let timer, acceptTimer, demoGen = 0;
+/* a pending request keeps its acceptance time in saved state, so leaving the ride or reloading doesn't strand it */
+function schedulePending() {
+  clearTimeout(acceptTimer);
+  if (!S.ride || S.ride.stage !== 'requested') return;
+  const gen = demoGen, i = S.ride.idx;
+  acceptTimer = setTimeout(() => {
+    if (gen === demoGen && S.ride && S.ride.stage === 'requested' && S.ride.idx === i) acceptPending();
+  }, Math.max(0, (S.ride.acceptAt || 0) - Date.now()));
+}
+function acceptPending() {
+  const i = S.ride.idx, alt = S.ride.alt;
+  S.ride = { idx: i, stage: 'joined', rated: 0, alt };
+  save();
+  notify(`Driver ${RIDES[i].who} accepted your seat request for tomorrow ${alt ? 'with pickup at ' + alt : RIDES[i].t + ' ' + RIDES[i].p}.`, 'ride', current === 'ride' && rideIdx === i);
+  if (current !== 'ride' || rideIdx !== i) { if (RENDER[current]) RENDER[current](); return; }
+  sub = 'accepted'; stage = 'joined'; rated = 0; setPill($('#stagePill'), 'joined'); rideFrom = 'hub'; $('#ride .back').dataset.go = 'hub'; renderRide();
+}
 function requestSeat() {
   if (!S.signedIn) { afterLogin = 'ride'; show('signin'); return; }
   const act = $('#act'), i = rideIdx;
   if (S.ride && S.ride.stage === 'after' && S.ride.rated) archiveRide();
   act.classList.add('waiting'); act.innerHTML = '<span class="spin"></span>Sending request'; act.disabled = true;
+  const gen = demoGen;
   timer = setTimeout(() => {
-    S.ride = { idx: i, stage: 'requested', rated: 0, alt: altTime || undefined }; save();
-    sub = 'requested'; if (current === 'ride') renderRide();
-    timer = setTimeout(() => {
-      const alt = altTime; altTime = '';
-      S.ride = { idx: i, stage: 'joined', rated: 0, alt: alt || undefined }; save();
-      notify(`Driver ${RIDES[i].who} accepted your seat request for tomorrow ${alt ? 'with pickup at ' + alt : RIDES[i].t + ' ' + RIDES[i].p}.`, 'ride', current === 'ride');
-      if (current !== 'ride' || rideIdx !== i) return;
-      sub = 'accepted'; stage = 'joined'; rated = 0; setPill($('#stagePill'), 'joined'); rideFrom = 'hub'; $('#ride .back').dataset.go = 'hub'; renderRide();
-
-    }, 2600);
+    if (gen !== demoGen) return;
+    S.ride = { idx: i, stage: 'requested', rated: 0, alt: altTimes[i] || undefined, acceptAt: Date.now() + 2600 }; delete altTimes[i]; save();
+    if (current === 'ride' && rideIdx === i) { sub = 'requested'; renderRide(); }
+    schedulePending();
   }, 700);
 }
 /* a finished, rated ride moves into Past */
@@ -2819,7 +2841,7 @@ $$('#askers button').forEach(b => b.onclick = () => {
 function fillSummary() {
   renderPts();
   $('#oSummary').innerHTML = `
-    <div class="row"><span>Route</span><b>${oFrom.value} → ${oTo.value}</b></div>
+    <div class="row"><span>Route</span><b>${esc(oFrom.value)} → ${esc(oTo.value)}</b></div>
     <div class="row"><span>When</span><b>${day}, ${fmt($('#oTime').value)}</b></div>
     <div class="row"><span>Seats</span><b>${seats}</b></div>`;
 }
@@ -2852,7 +2874,8 @@ function seedDrive() {
 }
 /* after posting: invited request riders say yes, then a new rider asks for a seat */
 function driveTimeline(id) {
-  const later = (ms, fn) => setTimeout(() => { const dv = S.drives.find(d => d.id === id); if (dv && dv.status === 'open') { fn(dv); save(); if (current === 'drive' && RENDER.drive) RENDER.drive(); if (current === 'my-rides') RENDER['my-rides'](); } }, ms);
+  const gen = demoGen;
+  const later = (ms, fn) => setTimeout(() => { if (gen !== demoGen) return; const dv = S.drives.find(d => d.id === id); if (dv && dv.status === 'open') { fn(dv); save(); if (current === 'drive' && RENDER.drive) RENDER.drive(); if (current === 'my-rides') RENDER['my-rides'](); } }, ms);
   later(3500, dv => dv.invited.splice(0).forEach(n => { dv.riders.push(n); dv.fromReq++; notify(`${n} said yes to your ${dv.day.toLowerCase()} ${dv.time} ride.`, 'drive:' + dv.id); }));
   later(7000, dv => { if (dv.riders.length + dv.requests.length < dv.seats) { dv.requests.push({ name: 'Rider M', note: 'Pickup at Kailua Town Center' }); notify(`Rider M asked for a seat on your ${dv.day.toLowerCase()} ${dv.time} ride.`, 'drive:' + dv.id); } });
 }
@@ -4173,6 +4196,7 @@ renderChrome = function () {
   RENDER.admin = render;
 })();
 
+schedulePending();
 show(S.signedIn ? 'hub' : 'home');
 </script>
 </body>
