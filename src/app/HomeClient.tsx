@@ -12,7 +12,6 @@ import {
 } from 'react-bootstrap-icons';
 import styles from './page.module.css';
 import type { DemoRide } from './rides/demoRides';
-import FirstVisitIntro, { type IntroStats } from '@/components/FirstVisitIntro';
 import RideRow from '@/components/RideRow';
 import type { AreaLeaderboardEntry } from '@/lib/points';
 
@@ -25,14 +24,10 @@ const HomeActivityMap = dynamic(() => import('@/components/HomeActivityMap'), {
 type Props = {
   rides: DemoRide[];
   topAreas: AreaLeaderboardEntry[];
-  isSignedIn: boolean;
-  introStats: IntroStats;
 };
 
-const HomeClient = ({ rides, topAreas, isSignedIn, introStats }: Props) => (
-  <>
-    <FirstVisitIntro isSignedIn={isSignedIn} stats={introStats} />
-    <main className={styles.home}>
+const HomeClient = ({ rides, topAreas }: Props) => (
+  <main className={styles.home}>
     <section className={styles.hero} aria-labelledby="hero-title">
       <div className={styles.heroContent}>
         <h1 id="hero-title">
@@ -125,7 +120,6 @@ const HomeClient = ({ rides, topAreas, isSignedIn, introStats }: Props) => (
       </div>
     </section>
   </main>
-  </>
 );
 
 export default HomeClient;
