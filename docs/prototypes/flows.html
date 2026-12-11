@@ -550,6 +550,18 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .phone.desktop #noteModal .mcard{width:380px;margin:8px 14px 0 0;border-radius:16px;box-shadow:0 16px 40px rgba(16,30,24,.18);border:1px solid var(--line)}
 /* animations off: no motion anywhere */
 /* v16: bigger map, inline chat, badges, ride cards */
+/* v18 */
+.rc-pts{display:inline-flex;align-items:center;gap:3px;margin-top:6px;color:var(--accent);font:800 .82rem var(--sans)}
+.rc-pts .ic{width:14px;height:14px}
+.rc-end .pillst{display:inline-flex;align-items:center;gap:4px}
+.rc-end .pillst .ic{width:12px;height:12px}
+.rolechip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font:700 .78rem var(--sans)}
+.rolechip .ic{width:14px;height:14px}
+.rolechip.drove{background:#e4f1ea;color:#197653}
+.rolechip.rode{background:#e3edf6;color:#2f6fa6}
+.rolechip.passenger{background:#fbefe6;color:#ad5116}
+.mreport{display:inline-flex;align-items:center;gap:6px;align-self:center}
+.mreport svg{width:16px;height:16px}
 /* v17 */
 .mapwrap{overflow:hidden}
 .mapwrap > .sheet{transition:transform .35s var(--ease)}
@@ -1092,6 +1104,17 @@ button.pass-sticker:active { transform: scale(.9); }
 body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)); transition: transform 90ms ease-out; }
 .pass-shell { touch-action: pan-y; }
 
+/* v18: role icons on people */
+.hub-people .avatar { position: relative; overflow: visible; }
+.hub-people .avatar.drove { background: #197653; }
+.hub-people .avatar.rode { background: #2f6fa6; }
+.hub-people .avatar.passenger { background: #ad5116; }
+.hub-people .avatar i { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 3px #0003; color: var(--pine); }
+.hub-people .avatar i .ic { width: 11px; height: 11px; }
+.hub-people .hub-person > span:nth-child(2) { gap: 4px; align-items: flex-start; }
+.hub-people time { display: inline-flex; align-items: center; gap: 4px; }
+.hub-people time .ic { width: 13px; height: 13px; }
+
 .meav .ic{width:55%;height:55%;color:#fff}
 .meav{display:grid;place-items:center}
 .avpick{display:flex;flex-wrap:wrap;gap:8px}
@@ -1107,6 +1130,12 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
 .avopt{background:var(--soft);overflow:hidden}
 
 .avopt[data-av=""]{background:var(--pine)}
+
+/* v18: rider rows open profiles and can be reported */
+.rrow .rperson{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;min-width:0}
+.rflagbtn{border:0;background:#f8e6e6;color:var(--berry);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
+.rflagbtn .ic{width:15px;height:15px}
+.drive-map{height:220px;border-radius:14px;position:relative}
 
 #admin {
   container: admin-console / inline-size;
@@ -1650,12 +1679,14 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
       <div class="scrim" data-close></div>
       <div class="mcard" role="dialog" aria-label="Driver profile">
         <div class="mhead"><div class="avatar" id="mAv">A</div><div><h3 id="mName">Driver A</h3><small id="mSince">Driving since Aug 2026</small></div><button class="close" data-close aria-label="Close">✕</button></div>
+        <div id="mRole"></div>
         <span class="badge" data-ic="shield">UH email verified</span>
-        <div class="stats"><div><i data-ic="star"></i><b id="mRate">4.8</b><small>rating</small></div><div><i data-ic="route"></i><b id="mRides">12</b><small>rides given</small></div><div><i data-ic="clock"></i><b id="mOnTime">95%</b><small>on time</small></div></div>
-        <div class="cartile"><div class="carimg" title="Car photo placeholder"><i data-ic="car"></i></div><div><b id="mCar">Grey sedan</b><small>Plate shown after you join</small></div></div>
+        <div class="stats"><div><i data-ic="star"></i><b id="mRate">4.8</b><small>rating</small></div><div><i data-ic="route"></i><b id="mRides">12</b><small id="mRidesL">rides given</small></div><div><i data-ic="clock"></i><b id="mOnTime">95%</b><small>on time</small></div></div>
+        <div class="cartile" id="mCarTile"><div class="carimg" title="Car photo placeholder"><i data-ic="car"></i></div><div><b id="mCar">Grey sedan</b><small>Plate shown after you join</small></div></div>
         <div class="label">Recent comments</div>
         <div class="quote">On time and easy to find at the pickup.<small>Rider X · Nov 2026</small></div>
         <div class="quote">Quiet ride, good music.<small>Anonymous · Nov 2026</small></div>
+        <button class="link danger mreport" id="mReport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg>Report this person</button>
       </div>
     </div>
    </div>
@@ -1701,6 +1732,8 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   in: '<path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H8"/>',
   sliders: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  seat: '<path d="M7 4v9h9l2 6M7 13l-2 7M10 9h6"/>',
   expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   send: '<path d="M4 12l16-8-6 16-2-7z"/>',
 };
@@ -1751,7 +1784,7 @@ function mapSVG(key) {
   }
 }
 function paint(el, key) {
-  el.innerHTML = mapSVG(key) + '<span class="tag">map placeholder</span>';
+  el.innerHTML = (key === 'drivedone' ? mapSVG('after').replace('viewBox="0 140 800 800"', 'viewBox="140 120 520 420"') : mapSVG(key)) + '<span class="tag">map placeholder</span>';
   $$('.smil', el).forEach(a => { try { a.beginElement(); } catch (e) {} });
 }
 function paintAll() {
@@ -1915,6 +1948,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-report]')) { openReport(); return; }
   if (e.target.closest('[data-req]')) { openReq(); return; }
   if (!e.target.closest('.ddmenu') && !e.target.closest('.dd')) closeDD();
+  const pp = e.target.closest('[data-person]');
+  if (pp) { e.stopPropagation(); openPerson(pp.dataset.person, { role: pp.dataset.role, when: pp.dataset.when, ride: pp.dataset.rideno }); return; }
+  const rp = e.target.closest('[data-reportperson]');
+  if (rp) { e.stopPropagation(); openReport(true, { who: rp.dataset.reportperson, ride: rp.dataset.rideno }); return; }
+  if (e.target.closest('#mReport')) { $('#driverModal').hidden = true; openReport(true, { who: personCtx.name, ride: personCtx.ride }); return; }
   const drv = e.target.closest('[data-driver]');
   if (drv) { e.stopPropagation(); openDriver(drv.dataset.driver); return; }
   const r = e.target.closest('[data-ride]');
@@ -1977,10 +2015,28 @@ const DRIVERS = {
   C: { rate: '–', rides: 0, since: 'Dec 2026', car: 'Blue SUV', ontime: '–' },
   D: { rate: '4.6', rides: 8, since: 'Sep 2026', car: 'Red sedan', ontime: '88%' },
 };
-function openDriver(k) {
-  const d = DRIVERS[k];
-  $('#mAv').textContent = k; $('#mName').textContent = 'Driver ' + k; $('#mSince').textContent = 'Driving since ' + d.since;
-  $('#mRate').textContent = d.rate; $('#mRides').textContent = d.rides; $('#mOnTime').textContent = d.ontime; $('#mCar').textContent = d.car;
+/* how you know someone: icon + words, used on Home and in profiles */
+const ROLES = {
+  drove: { icon: 'car', text: 'Drove you', cls: 'drove' },
+  rode: { icon: 'users', text: 'Rode with you', cls: 'rode' },
+  passenger: { icon: 'seat', text: 'Rode in your car', cls: 'passenger' },
+};
+const roleChip = (role, when) => role ? `<span class="rolechip ${ROLES[role].cls}">${ic(ROLES[role].icon)}${ROLES[role].text}${when ? ` · ${esc(when)}` : ''}</span>` : '';
+const RIDERS = { 'Rider X': ['Sep 2026', 9, '4.9', '100%'], 'Rider Y': ['Oct 2026', 4, '5.0', '96%'], 'Rider P': ['Aug 2026', 14, '4.8', '93%'], 'Rider M': ['Nov 2026', 2, 'New', '100%'] };
+let personCtx = {};
+function openDriver(k) { openPerson('Driver ' + k); }
+function openPerson(name, ctx = {}) {
+  personCtx = { name, ...ctx };
+  const k = /^Driver ([A-D])$/.exec(name)?.[1], d = k && DRIVERS[k];
+  const r = RIDERS[name] || ['Dec 2026', 1, 'New', '100%'];
+  $('#mAv').textContent = name.split(/\s+/).slice(0, 2).map(w => w[0]).join('');
+  $('#mName').textContent = name;
+  $('#mSince').textContent = d ? 'Driving since ' + d.since : 'Riding since ' + r[0];
+  $('#mRate').textContent = d ? d.rate : r[2]; $('#mRides').textContent = d ? d.rides : r[1]; $('#mRidesL').textContent = d ? 'rides given' : 'rides taken';
+  $('#mOnTime').textContent = d ? d.ontime : r[3];
+  $('#mCarTile').style.display = d ? '' : 'none'; if (d) $('#mCar').textContent = d.car;
+  $('#mRole').innerHTML = roleChip(ctx.role, ctx.when);
+  $('#mReport').hidden = !S.signedIn;
   const m = $('#driverModal'); m.hidden = false; $$('.scrim,.mcard', m).forEach(x => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; });
 }
 $('#showRides').onclick = () => {
@@ -2216,10 +2272,10 @@ function wireRide() {
     act.onclick = () => {
       const first = !(S.ride && S.ride.rated);    // editing a rating doesn't pay out twice
       rated = picked;
-      S.ride = { idx: rideIdx, stage: 'after', rated };
+      S.ride = { idx: rideIdx, stage: 'after', rated, gain: S.ride && S.ride.gain };
       if (first) {
         const rows = riderRows();
-        S.points += gainOfRows(rows); S.lastRun = { rows, rank: areaRankText() };
+        S.points += gainOfRows(rows); S.lastRun = { rows, rank: areaRankText() }; S.ride.gain = gainOfRows(rows);
         save(); runPoints(act, { rows, rank: S.lastRun.rank });
       } else { save(); renderRide(); toast('Rating updated'); }
     };
@@ -2515,15 +2571,16 @@ document.addEventListener('click', e => {
 }, true);
 
 /* ride cards like main's ride row: time, route, pickup line, driver line */
-function rideCard({ time, day, mins, from, to, pin, who, rating, status, ok, target, no }) {
+const STATUS_IC = { Completed: 'check', 'You drove': 'car', Rate: 'star', Driving: 'car', Joined: 'check', Asked: 'clock', Pickup: 'pin', 'In car': 'route' };
+function rideCard({ time, day, mins, from, to, pin, who, rating, status, ok, target, no, pts }) {
   const rep = no && myReportFor(no);
   const [clock, period = ''] = time.split(' ');
   return `<button class="rcard2" ${target || 'data-hub-toast="Ride details unavailable (prototype)"'}>
-    <span class="rc-time"><b>${esc(clock)}<small>${esc(period)}</small></b><small>${esc(day)}</small>${mins ? `<small>${mins} min</small>` : ''}</span>
+    <span class="rc-time"><b>${esc(clock)}<small>${esc(period)}</small></b><small>${esc(day)}</small>${mins ? `<small>${mins} min</small>` : ''}${pts ? `<span class="rc-pts">${ic('coin')}+${pts}</span>` : ''}</span>
     <span class="rc-main"><b>${esc(from)} → ${esc(to)}</b>
       <span>${ic('pin')}${esc(pin)}</span>
       <span>${ic(who.startsWith('Driver') ? 'user' : 'users')}${esc(who)}${rating ? ` <em>★ ${rating}</em>` : ''}</span></span>
-    <span class="rc-end"><span class="pillst${ok ? ' ok' : ''}">${esc(status)}</span>${rep ? `<span class="rflag" data-myreport="${rep.id}" role="button" tabindex="0" aria-label="You reported this ride. Open report">${ic('flag')}<span>Reported</span></span>` : ''}<span class="chev">›</span></span>
+    <span class="rc-end"><span class="pillst${ok ? ' ok' : ''}">${STATUS_IC[status] ? ic(STATUS_IC[status]) : ''}${esc(status)}</span>${rep ? `<span class="rflag" data-myreport="${rep.id}" role="button" tabindex="0" aria-label="You reported this ride. Open report">${ic('flag')}<span>Reported</span></span>` : ''}<span class="chev">›</span></span>
   </button>`;
 }
 const minsBetween = (a, b) => { const m = s => { const [t, p] = s.split(' '); return toMin({ t, p }); }; return (m(b) - m(a) + 1440) % 1440; };
@@ -2533,16 +2590,16 @@ function rideCards() {
     const { idx, stage: st, rated: rt } = S.ride, d = RIDES[idx], done = st === 'after';
     const status = { requested: 'Asked', joined: 'Joined', pickup: 'Pickup', incar: 'In car', after: rt ? 'Completed' : 'Rate' };
     (done ? past : up).push(rideCard({ time: `${d.t} ${d.p}`, day: done ? 'Today' : 'Tomorrow', mins: minsBetween(`${d.t} ${d.p}`, d.arr),
-      from: d.from, to: 'UH Mānoa', pin: d.meet.split(',')[0], who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no }));
+      from: d.from, to: 'UH Mānoa', pin: d.meet.split(',')[0], who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no, pts: done && rt ? S.ride.gain || 0 : 0 }));
   }
   for (const dv of S.drives) {
     const done = dv.status === 'done';
     (done ? past : up).push(rideCard({ time: dv.time, day: done ? (dv.completedOn || 'Today') : dv.day, from: dv.from, to: dv.to, pin: dv.from,
-      who: dv.riders.length ? dv.riders.join(', ') : 'No riders yet', status: done ? 'You drove' : 'Driving', ok: done, target: `data-drive="${dv.id}"` }));
+      who: dv.riders.length ? dv.riders.join(', ') : 'No riders yet', status: done ? 'You drove' : 'Driving', ok: done, target: `data-drive="${dv.id}"`, no: dv.no, pts: done ? dv.gain : 0 }));
   }
   for (const r of S.past) {
     const [from, to] = r.route.split(' → '), drv = RIDES.find(x => 'Driver ' + x.who === r.who);
-    past.push(rideCard({ time: r.time + (r.time.includes(' ') ? '' : ' PM'), day: r.when, from, to, pin: from, who: r.who, rating: drv && drv.rating, status: 'Completed', ok: true }));
+    past.push(rideCard({ time: r.time + (r.time.includes(' ') ? '' : ' PM'), day: r.when, from, to, pin: from, who: r.who, rating: drv && drv.rating, status: 'Completed', ok: true, pts: r.gain }));
   }
   return { up, past };
 }
@@ -2562,10 +2619,10 @@ const isLive = () => stage === 'pickup' || stage === 'incar';
 const SOS = `<div class="sos"><span style="font-size:1.2rem;font-weight:800">!</span><span><b>In danger right now?</b>Call <a href="tel:911">911</a>. Campus Security: <a href="tel:8089566911">(808) 956-6911</a></span></div>`;
 let report = {};
 const myReportFor = no => S.reports.find(r => r.mine && r.ride === '#' + no && r.status !== 'withdrawn');
-function openReport(fresh) {
+function openReport(fresh, opts = {}) {
   const had = !fresh && myReportFor(RD().no);
   if (had) { openMyReport(had.id, true); return; }
-  report = { reason: '', who: DN() };
+  report = { reason: '', who: opts.who || DN(), fixed: !!opts.who, ride: opts.ride || (opts.who ? '' : RD().no) };
   $('#reportModal').hidden = false;
   reportStep(1);
 }
@@ -2576,12 +2633,12 @@ function reportStep(n) {
     <div class="reasons rise">${REASONS.map(r => `<button class="reason" data-r="${r}">${r}</button>`).join('')}</div>`;
   if (n === 2) c.innerHTML = `${head(report.reason, true)}
     <div class="label">Who is this about?</div>
-    <div class="chips" id="rWho"><button class="chip" aria-pressed="true">${DN()}</button><button class="chip">Rider X</button><button class="chip">Rider Y</button></div>
+    <div class="chips" id="rWho">${report.fixed ? `<button class="chip" aria-pressed="true">${esc(report.who)}</button>` : `<button class="chip" aria-pressed="true">${DN()}</button><button class="chip">Rider X</button><button class="chip">Rider Y</button>`}</div>
     <div class="label">Details (optional)</div>
     <textarea placeholder="Times, places, what was said. Anything that helps."></textarea>
     <p class="hint">Only the admin team sees this. The person you report isn't told who sent it.</p>
     <button class="btn red" id="rSend">Send report</button>`;
-  const canCancel = mine() && (stage === 'joined' || stage === 'pickup');
+  const canCancel = !report.fixed && mine() && (stage === 'joined' || stage === 'pickup');
   if (n === 3) c.innerHTML = `<div class="accepted"><svg class="okmark" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><path d="M26 41l9 9 19-20"/></svg>
     <h2>Report sent</h2><p>An admin will review it. You can see, edit or withdraw it from the notification or Settings.</p></div>
     ${canCancel ? `<div class="label">Do you still want this ride?</div>
@@ -2597,9 +2654,9 @@ function reportStep(n) {
   if ($('#rSend')) $('#rSend').onclick = () => {
     const b = $('#rSend'), details = $('textarea', c).value.trim(); b.innerHTML = '<span class="spin"></span>Sending'; b.disabled = true;
     const rid = S.nextId++;
-    S.reports.unshift({ id: rid, reason: report.reason, about: report.who, by: `${S.user.first} ${S.user.last}`, ride: '#' + RD().no, when: 'Today', details, status: 'open', fresh: true, mine: true, thread: [] }); save();
+    S.reports.unshift({ id: rid, reason: report.reason, about: report.who, by: `${S.user.first} ${S.user.last}`, ride: report.ride ? '#' + report.ride : 'not linked to a ride', when: 'Today', details, status: 'open', fresh: true, mine: true, thread: [] }); save();
     notify(`Report sent: ${report.reason}. Tap to see or edit it.`, 'report:' + rid, true);
-    if (current === 'ride') renderRide();
+    refreshReports();
     setTimeout(() => reportStep(3), 700);
   };
 }
@@ -2984,10 +3041,10 @@ function hubHistory(drives) {
   ];
   // newest first: today's ride, then your drives, then older rides
   const met = [
-    ...(completed ? [{ name: 'Driver ' + completed.who, role: 'Drove you', when: 'Today' },
-      { name: 'Rider X', role: 'Rode with you', when: 'Today' }, { name: 'Rider Y', role: 'Rode with you', when: 'Today' }] : []),
-    ...drives.flatMap(drive => drive.riders.map(name => ({ name, role: 'Rode in your car', when: drive.completedOn || 'Today' }))),
-    ...S.past.map(ride => ({ name: ride.who, role: 'Drove you', when: ride.when })),
+    ...(completed ? [{ name: 'Driver ' + completed.who, role: 'drove', when: 'Today', ride: completed.no },
+      { name: 'Rider X', role: 'rode', when: 'Today', ride: completed.no }, { name: 'Rider Y', role: 'rode', when: 'Today', ride: completed.no }] : []),
+    ...drives.flatMap(drive => drive.riders.map(name => ({ name, role: 'passenger', when: drive.completedOn || 'Today', ride: drive.no }))),
+    ...S.past.map(ride => ({ name: ride.who, role: 'drove', when: ride.when })),
   ];
   const people = met.filter((person, index) => met.findIndex(other => other.name === person.name) === index);
   return `<section class="hub-history">
@@ -2997,11 +3054,11 @@ function hubHistory(drives) {
   </section>
   <section class="hub-history">
     <h2 class="label">People you've ridden with</h2>
-    ${people.length ? `<div class="hub-people">${people.slice(0, 5).map(({ name, role, when }) => {
-      const driver = /^Driver ([A-D])$/.exec(name)?.[1];
+    ${people.length ? `<div class="hub-people">${people.slice(0, 5).map(({ name, role, when, ride }) => {
       const monogram = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('');
-      return `<button class="hub-person" ${driver ? `data-driver="${driver}"` : 'data-hub-toast="Profile unavailable (prototype)"'}>
-        <span class="avatar" aria-hidden="true">${esc(monogram)}</span><span><b>${esc(name)}</b><small>${esc(role)}</small></span><time>${esc(when)}</time></button>`;
+      return `<button class="hub-person" data-person="${esc(name)}" data-role="${role}" data-when="${esc(when)}" ${ride ? `data-rideno="${ride}"` : ''}>
+        <span class="avatar ${ROLES[role].cls}" aria-hidden="true">${esc(monogram)}<i>${ic(ROLES[role].icon)}</i></span>
+        <span><b>${esc(name)}</b>${roleChip(role)}</span><time>${ic('calendar')}${esc(when)}</time><span class="chev">›</span></button>`;
     }).join('')}</div>` : '<p class="empty">Nobody yet. People you ride with show up here.</p>'}
   </section>`;
 }
@@ -3395,15 +3452,15 @@ RENDER.drive = () => {
   $('#dvNo').textContent = 'Ride #' + drive.no;
   body.innerHTML = `
     <span class="status">${done ? 'Completed' : 'Posted'}</span>
-    <div class="big">${esc(drive.day)} · ${esc(drive.time)}</div>
+    <div class="big">${done ? esc(drive.completedOn || 'Today') : esc(drive.day)} · ${esc(drive.time)}</div>
 `;
   if (done) {
     body.insertAdjacentHTML('beforeend', `
-      <section class="account-drive-group" id="completedRiders"><h2 class="label">Riders</h2></section>
-      <div class="points"><div class="ptop">${ic('coin')}<div>
-        <b>+${drive.gain} points</b>
-      </div></div></div>
-      <button class="btn" id="accountReplayPoints">Replay points</button>`);
+      <div class="map keep drive-map" id="driveMap" role="img" aria-label="Map of the route you drove"></div>
+      <button class="ptcard" id="accountReplayPoints">${ic('coin')}<div><b>+${drive.gain} points</b><small>See breakdown</small></div><span class="chev">›</span></button>
+      <section class="account-drive-group" id="completedRiders"><h2 class="label">Your riders</h2></section>
+      ${detailsHTML([`Pickup|${esc(drive.from)}`, `Drop-off|${esc(drive.to)}`, `Riders|${drive.riders.length}`, `Car|${esc(S.user.car || 'Your car')}`]).replace('<div class="row"><span>', '<div class="row"><span>')}`);
+    paint($('#driveMap'), 'drivedone');
     $('#accountReplayPoints').onclick = event => runPoints(event.currentTarget, {
       rows: driverRows(drive), rank: areaRankText(), instant: true,
     });
@@ -3492,7 +3549,9 @@ RENDER.drive = () => {
   if (!drive || drive.status !== 'done') return;
   const box = $('#completedRiders');
   box.classList.add('rate-riders');
-  box.insertAdjacentHTML('beforeend', drive.riders.map(n => `<div class="rrow"><span class="avatar">${esc(n.split(' ').pop()[0])}</span><b>${esc(n)}</b>
+  box.insertAdjacentHTML('beforeend', drive.riders.map(n => `<div class="rrow">
+    <button class="rperson" data-person="${esc(n)}" data-role="passenger" data-rideno="${drive.no}"><span class="avatar">${esc(n.split(' ').pop()[0])}</span><b>${esc(n)}</b></button>
+    <button class="rflagbtn" data-reportperson="${esc(n)}" data-rideno="${drive.no}" aria-label="Report ${esc(n)}">${ic('flag')}</button>
     <span class="minis" data-rider="${esc(n)}">${[1, 2, 3, 4, 5].map(i => `<button aria-label="${i} star" class="${(drive.ratings?.[n] || 0) >= i ? 'on' : ''}">★</button>`).join('')}</span></div>`).join('') || '<p class="hint">No riders.</p>');
   $$('.minis', box).forEach(g => $$('button', g).forEach((b, i) => b.onclick = () => {
     drive.ratings ??= {};
