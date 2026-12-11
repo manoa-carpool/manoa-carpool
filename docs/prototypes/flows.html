@@ -16,6 +16,11 @@
 html,body{margin:0}
 body{font-family:var(--sans);color:var(--ink)}
 button{font-family:inherit}
+.wrap[hidden],.trip-link[hidden],#sharedTrip[hidden]{display:none}
+#sharedTrip{max-width:480px;margin:auto;padding:24px 16px;display:grid;gap:12px}
+#sharedTrip h1,#sharedTrip p{margin:0}
+#sharedTrip .map{min-height:220px}
+#tripLinkValue{width:100%}
 .wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 8px}
 
 /* ---- prototype controls (not app UI) ---- */
@@ -57,8 +62,8 @@ button{font-family:inherit}
 .top{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line);flex:none}
 .back{border:0;background:var(--chipbg);color:var(--pine);width:36px;height:36px;border-radius:50%;cursor:pointer;flex:none;display:grid;place-items:center;padding:0}
 .back svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.back[hidden]{visibility:hidden;display:grid}
-.top h1{font-size:1.05rem;margin:0;color:var(--pine);flex:1;line-height:1.2}
+.back[hidden]{display:none}
+.top h1{font-size:1.05rem;margin:0;color:var(--pine);flex:1;line-height:1.2;text-align:left}
 .qhead{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px}
 .qhead b{font-size:1.05rem;color:var(--pine);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qhead small{font-size:.8rem;color:var(--muted)}
@@ -93,6 +98,8 @@ button{font-family:inherit}
 .field input{border:0;background:transparent;font:inherit;flex:1;outline:none;color:var(--ink);min-width:0}
 .field .pinbtn{border:0;background:#fff;border-radius:8px;padding:6px 8px;color:var(--pine);font:600 .78rem var(--sans);cursor:pointer;display:flex;gap:4px;align-items:center;white-space:nowrap}
 .pinbtn svg{width:14px;height:14px}
+.field .pinbtn[aria-pressed=true]{background:var(--pine);color:#fff}
+#offer-1 .map[data-pinning], #deskmap[data-offer-pinning]{cursor:crosshair}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .dot.a{background:var(--pine)} .dot.b{background:var(--accent);border-radius:2px}
 .label{font:600 .78rem var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-6px}
@@ -161,6 +168,11 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .summary .row{padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}
 .summary .row:last-child{border:0}
 .summary .row span{color:var(--muted)}
+.summary .row{align-items:center}
+.summary .row b{flex:1}
+.editbtn{border:0;background:var(--chipbg);color:var(--pine);border-radius:999px;padding:5px 11px;font:600 .78rem var(--sans);cursor:pointer;flex:none}
+.browseall{align-self:center;display:inline-flex;gap:6px;align-items:center}
+.browseall svg{width:16px;height:16px}
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;color:var(--muted)}
 .center h2{color:var(--pine);margin:0}
 .hint{font-size:.85rem;color:var(--muted);margin:0}
@@ -177,8 +189,7 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 
 /* filters (dropdowns) */
 #find-2{position:relative}
-.filterbar{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none;flex:none}
-.filterbar::-webkit-scrollbar{display:none}
+.filterbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none}
 .dd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;font:600 .82rem var(--sans);color:var(--pine);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
 .dd .ic{width:14px;height:14px}
 .dd::after{content:"";width:5px;height:5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.55;margin-left:2px}
@@ -199,20 +210,13 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .empty{text-align:center;color:var(--muted);font-size:.9rem;padding:8px 0}
 /* ride requests */
 .btn.sm{padding:10px 12px;font-size:.9rem;border-radius:10px}
-.reqcard,.hotcard,.myreq{border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.reqcard,.myreq{border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .reqcard{border:1.5px dashed #cfc9bb;background:#fbf9f4}
-.hotcard{background:#fbefe6;border:1px solid #f1d6c2}
 .myreq{border:1.5px solid var(--emerald);background:#f3faf5;animation:rise .4s var(--ease)}
 .rhead{display:flex;gap:10px;align-items:flex-start}
 .rhead .ic{width:22px;height:22px;flex:none;margin-top:1px}
-.reqcard .rhead .ic{color:var(--pine)} .hotcard .rhead .ic{color:var(--accent)}
 .rhead b{display:block;color:var(--ink);font-size:.95rem}
 .rhead small{color:var(--muted);font-size:.84rem;line-height:1.35;display:block;margin-top:2px}
-.reqbar{display:flex;align-items:center;gap:12px}
-.reqbar div{flex:1;min-width:0}
-.reqbar b{display:block;font-size:.92rem}
-.reqbar small{color:var(--muted);font-size:.8rem}
-.reqbar .btn{width:auto;flex:none}
 .reqrows{border:1px solid var(--line);border-radius:12px;padding:2px 12px}
 .reqrows .row{padding:10px 0;border-bottom:1px solid var(--line);font-size:.9rem;align-items:center}
 .reqrows .row:last-child{border:0}
@@ -322,7 +326,6 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .tabbar button[aria-current=page]{color:var(--pine)}
 .ptpill{display:inline-flex;align-items:center;gap:4px;background:#fbefe6;color:var(--accent);border-radius:999px;padding:3px 9px 3px 6px;font:700 .78rem var(--sans);white-space:nowrap;flex:none;align-self:flex-start}
 .ptpill .ic{width:14px;height:14px}
-.hotcard .ptpill{background:#fff}
 .rhead small .ptpill{margin:0 2px;vertical-align:1px}
 .rhead > div{flex:1}
 .ptline{display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:600;font-size:.9rem;background:#fbefe6;border-radius:10px;padding:10px 12px}
@@ -412,7 +415,7 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .bell{position:relative;border:0;background:var(--chipbg);width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--pine);display:grid;place-items:center;flex:none;padding:0}
 .bell .ic{width:18px;height:18px}
 .bell i{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--berry);color:#fff;font:700 .68rem/18px var(--sans);font-style:normal;padding:0 4px;border:2px solid #fff;box-sizing:content-box}
-.meav{width:36px;height:36px;border-radius:50%;border:0;background:var(--pine);color:#fff;font:700 .85rem var(--sans);cursor:pointer;flex:none}
+.meav{width:36px;height:36px;border-radius:50%;border:0;padding:0;overflow:hidden;background:var(--pine);color:#fff;font:700 .85rem var(--sans);cursor:pointer;flex:none}
 /* phone tab bar is shared now */
 #tabbar[hidden]{display:none}
 .phone.desktop #tabbar{display:none}
@@ -557,7 +560,14 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 #oDateF[hidden]{display:none}
 #askers button:disabled{opacity:.45;cursor:not-allowed}
 /* v21 */
-#reportCard #rSend{position:sticky;bottom:4px;z-index:2;box-shadow:0 -14px 14px #fff, 0 6px 0 4px #fff}
+#reportCard{animation:none}
+#stageCtl{max-width:100%;flex-wrap:wrap;justify-content:center}
+#stagePill{max-width:100%;flex-wrap:wrap;justify-content:center}
+@media (max-width:520px) and (max-height:520px){#reportModal{position:fixed}}
+#reportCard:has(.report-form){overflow:hidden;gap:0;padding:0}
+#reportCard .report-form{flex:1 1 auto;min-height:0;overflow:auto;display:grid;gap:14px;padding:14px 18px}
+#reportCard:has(.report-form) .mtop{flex:none;padding:16px 18px 0}
+#reportCard .report-actions{flex:none;padding:8px 18px 12px;background:#fff;border-top:1px solid var(--line)}
 .nowrap{white-space:nowrap}
 .drvname{color:var(--pine);font-weight:600}
 /* v20 */
@@ -574,11 +584,6 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .prizebtn.mini .pz .ic{width:15px;height:15px}
 .prizebtn.mini span:nth-child(2){flex-direction:row;align-items:baseline;gap:6px;font-size:.9rem}
 /* v19 */
-.alttime{display:flex;flex-direction:column;gap:8px}
-.alttime .link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
-.alttime .link .ic{width:15px;height:15px}
-.alttime .field[hidden]{display:none}
-.alttime input{flex:1}
 .rcard2.spot{flex-wrap:wrap;border:2px solid var(--emerald);border-left-width:6px;background:linear-gradient(180deg,#eef7f1,#fff 60%);box-shadow:0 6px 18px rgba(25,118,83,.16)}
 .spotlabel{flex-basis:100%;display:inline-flex;align-items:center;gap:6px;color:#197653;font:800 .74rem var(--sans);text-transform:uppercase;letter-spacing:.05em}
 .spotlabel .ic{width:14px;height:14px}
@@ -686,7 +691,13 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .ichatf{background:var(--soft)}
 .ichatf .send{border:0;background:var(--pine);color:#fff;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;flex:none}
 .ichatf .send .ic{width:16px;height:16px}
-.gearbtn{margin-left:-2px}
+[data-accountslot]:empty,.phone.desktop [data-accountslot]{display:none}
+#accountModal{justify-content:flex-end;align-items:flex-start}
+#accountModal .scrim{background:transparent}
+#accountModal #accountCard{width:min(240px,calc(100% - 28px));margin:6px 14px 0 0;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px #1d242024}
+#accountCard .links{gap:0}
+#accountCard .links button::after{content:none}
+#accountPasswordForm{display:grid;gap:10px}
 .badgelist{display:flex;flex-direction:column;gap:8px}
 .badgerow{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;border:1px solid var(--line)}
 .badgerow.on{border-color:var(--pine);background:var(--soft)}
@@ -727,10 +738,6 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none !importa
 /* the panel hugs its content instead of leaving a tall empty card */
 .phone.desktop.trip .panel{align-self:flex-start;max-height:calc(100% - 32px)}
 .phone.desktop.trip #rideBody .mapwrap,.phone.desktop.trip #rideBody{flex:none}
-/* phone Leaderboard: no heading, so the bell floats in the switch row instead of an empty bar */
-.phone:not(.desktop) #points{position:relative}
-.phone:not(.desktop) #points > .top{position:absolute;top:2px;right:0;border:0;padding:12px 16px 0;z-index:3;background:none}
-.phone:not(.desktop) #points > .top h1{display:none}
 #homeBody .public-heading,
 #ptBody .public-heading {
   margin: 0;
@@ -752,14 +759,11 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none !importa
 .phone.desktop #homeBody .hero { padding: 24px; }
 .phone.desktop #homeBody .hero .btn { width: auto; }
 
-.phone:not(.desktop) #points .top h1,
-.phone:not(.desktop) #points .top:not(:has(.bell)),
 .phone:not(.desktop) #ptBody .public-ranking-heading,
 .phone:not(.desktop) .public-stage:not([data-animate]) .public-stage-header {
   display: none;
 }
 
-.phone:not(.desktop) #points .top,
 .phone:not(.desktop) .public-stage-header {
   justify-content: flex-end;
 }
@@ -1199,6 +1203,23 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
 .hub-people time { display: inline-flex; align-items: center; gap: 4px; }
 .hub-people time .ic { width: 13px; height: 13px; }
 
+.people-dates{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:0 0 10px}
+.people-dates label{display:grid;gap:4px;flex:1 1 120px;min-width:0;color:var(--pine);font-size:.78rem;font-weight:700}
+.people-dates select,.people-dates input{min-width:0;width:100%;min-height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:6px 8px;font:inherit}
+.people-dates .btn{width:auto;min-height:38px}
+
+.drive-trip{display:grid;gap:10px}
+.drive-trip h2{margin:0;font-size:1.15rem}
+.drive-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
+.drive-stages li{padding:6px 3px;border-radius:6px;background:var(--soft);text-align:center;font-size:.73rem}
+.drive-stages li[aria-current]{background:var(--pine);color:#fff;font-weight:700}
+.drive-stages li[data-done]{color:var(--emerald)}
+.drive-code{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px}
+.drive-code label{display:grid;gap:4px;font-size:.8rem;font-weight:700}
+.drive-code input{min-width:0;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.drive-code p{grid-column:1/-1;margin:0}
+.drive-demo-rider{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+
 .meav .ic{width:55%;height:55%;color:#fff}
 .meav{display:grid;place-items:center}
 .avpick{display:flex;flex-wrap:wrap;gap:8px}
@@ -1492,6 +1513,259 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
 .ac-msg label { font-size: .8rem; color: var(--muted); }
 .ac-msg input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
 
+#site-compare-open {
+  min-height: 36px;
+  border-color: #427363;
+  color: #143b31;
+  background: #f0faf5;
+}
+
+#site-compare {
+  --sc-ink: #19342c;
+  --sc-muted: #4e6059;
+  --sc-green: #15513e;
+  --sc-line: #b9c9c1;
+  --sc-soft: #ebf4ef;
+  box-sizing: border-box;
+  width: min(74rem, calc(100% - 2rem));
+  max-width: none;
+  height: min(55rem, calc(100% - 2rem));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--sc-line);
+  border-radius: 1rem;
+  color: var(--sc-ink);
+  background: #f3f7f4;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+#site-compare[open] { display: flex; flex-direction: column; }
+#site-compare[data-layout="phone"] { width: min(33rem, calc(100% - 2rem)); }
+#site-compare::backdrop { background: rgb(11 29 24 / 70%); }
+#site-compare * { box-sizing: border-box; }
+#site-compare [hidden] { display: none !important; }
+#site-compare :focus-visible,
+#site-compare .sc-row:focus {
+  outline: 3px solid #a6500a;
+  outline-offset: 2px;
+}
+#site-compare h1:focus,
+#site-compare [role="status"]:focus { outline: none; }
+#site-compare h1,
+#site-compare h2,
+#site-compare h3,
+#site-compare p,
+#site-compare dl,
+#site-compare dd { margin: 0; }
+#site-compare h1 { color: #103c30; font-size: clamp(1.7rem, 4vw, 2.35rem); line-height: 1.12; }
+#site-compare h2 { color: #103c30; font-size: 1.25rem; }
+#site-compare h3 { font-size: 1rem; }
+#site-compare small,
+#site-compare .sc-muted { color: var(--sc-muted); }
+#site-compare .sc-top,
+#site-compare .sc-nav,
+#site-compare .sc-actions {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+#site-compare .sc-top {
+  justify-content: space-between;
+  padding: .7rem 1.1rem;
+  background: #fff;
+  border-bottom: 1px solid var(--sc-line);
+}
+#site-compare .sc-top strong { font-size: 1.03rem; }
+#site-compare .sc-top p { color: var(--sc-muted); font-size: .82rem; }
+#site-compare .sc-scroll { overflow: auto; overscroll-behavior: contain; }
+#site-compare .sc-nav {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  color: #fff;
+  background: #103c30;
+  padding: .65rem 1.1rem;
+}
+#site-compare .sc-nav nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+#site-compare .sc-nav button {
+  color: #fff;
+  background: transparent;
+  border-color: transparent;
+}
+#site-compare .sc-nav button:hover,
+#site-compare .sc-nav button[aria-current="page"] {
+  background: #e8f5ed;
+  color: #103c30;
+}
+#site-compare .sc-nav button:focus-visible { outline-color: #ffc785; }
+#site-compare #sc-view {
+  display: grid;
+  gap: .95rem;
+  padding: 1.1rem;
+}
+#site-compare #sc-view > button { justify-self: start; }
+#site-compare .sc-card {
+  display: grid;
+  gap: .75rem;
+  align-content: start;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--sc-line);
+  border-radius: .7rem;
+  background: white;
+}
+#site-compare .sc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+#site-compare .sc-trip { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+#site-compare .sc-drive,
+#site-compare .sc-my { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+#site-compare .sc-my > div { display: grid; gap: .9rem; }
+#site-compare .sc-pass { background: var(--sc-soft); }
+#site-compare .sc-profile { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+#site-compare .sc-actions { flex-wrap: wrap; }
+#site-compare button,
+#site-compare input,
+#site-compare select,
+#site-compare textarea {
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #849e91;
+  border-radius: .45rem;
+  color: var(--sc-ink);
+  background: #fff;
+  padding: .47rem .65rem;
+  font: inherit;
+  font-size: .9rem;
+}
+#site-compare button { font-weight: 650; cursor: pointer; }
+#site-compare button:hover,
+#site-compare button[aria-pressed="true"] { background: var(--sc-soft); border-color: var(--sc-green); }
+#site-compare button[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--sc-green); }
+#site-compare button.sc-primary { color: #fff; background: var(--sc-green); border-color: var(--sc-green); }
+#site-compare button.sc-primary:hover { background: #0c3d2d; }
+#site-compare button:disabled { background: #e1ece5; border-color: var(--sc-line); color: #2b5140; cursor: default; }
+#site-compare input,
+#site-compare select,
+#site-compare textarea { width: 100%; font-size: 1rem; }
+#site-compare label { display: grid; gap: .2rem; font-weight: 650; font-size: .88rem; }
+#site-compare fieldset { min-width: 0; margin: 0; border: 1px solid var(--sc-line); border-radius: .45rem; padding: .65rem; }
+#site-compare legend { font-weight: 650; }
+#site-compare .sc-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: .65rem;
+  align-items: end;
+}
+#site-compare #sc-next,
+#site-compare #sc-offer,
+#site-compare #sc-results,
+#site-compare #sc-class-presets { display: grid; gap: .65rem; }
+#site-compare #sc-offer fieldset > * + * { margin-top: .5rem; }
+#site-compare .sc-clock { font-size: 2.1rem; font-weight: 800; color: var(--sc-green); font-variant-numeric: tabular-nums; }
+#site-compare .sc-next-list { display: grid; list-style: none; gap: .3rem; margin: 0; padding: 0; }
+#site-compare .sc-next-list button { width: 100%; text-align: left; }
+#site-compare .sc-facts { display: flex; gap: .65rem 1rem; flex-wrap: wrap; }
+#site-compare .sc-facts dt { color: var(--sc-muted); font-size: .82rem; }
+#site-compare .sc-facts dd { font-weight: 700; }
+#site-compare .sc-map {
+  display: grid;
+  gap: .35rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: .55rem;
+  background: #e5f0f4;
+  border: 1px solid #a6c4cf;
+  border-radius: .5rem;
+}
+#site-compare button.sc-map-point {
+  grid-column: span 2;
+  padding-inline: .2rem;
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+#site-compare .sc-map-point[data-marked="true"] { color: #103c30; border-color: #15513e; background: #d6eddd; }
+#site-compare .sc-board-head { justify-content: space-between; }
+#site-compare .sc-day > summary,
+#site-compare .sc-row-details > summary { padding: .55rem .1rem; cursor: pointer; }
+#site-compare .sc-day > summary { border-bottom: 1px solid var(--sc-line); }
+#site-compare .sc-row,
+#site-compare .sc-booking {
+  display: flex;
+  gap: .5rem .8rem;
+  align-items: start;
+  flex-wrap: wrap;
+  padding: .7rem 0;
+  border-bottom: 1px solid var(--sc-line);
+}
+#site-compare .sc-row > :nth-child(2),
+#site-compare .sc-booking > :nth-child(2) { flex: 1 1 10rem; }
+#site-compare .sc-row time,
+#site-compare .sc-booking time { font-weight: 750; font-variant-numeric: tabular-nums; }
+#site-compare .sc-booking small { display: block; }
+#site-compare .sc-row p,
+#site-compare .sc-booking p { color: var(--sc-muted); font-size: .87rem; }
+#site-compare .sc-row-details[open] { flex-basis: 100%; }
+#site-compare .sc-row-details > button { margin-top: .6rem; }
+#site-compare .sc-badge {
+  align-self: center;
+  border: 1px solid #a0baaa;
+  border-radius: 1rem;
+  color: #154c39;
+  background: #e8f5ed;
+  padding: .2rem .56rem;
+  font-size: .79rem;
+  font-weight: 700;
+}
+#site-compare .sc-route {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+  padding: .8rem;
+  border: 1px solid #a6c4cf;
+  border-radius: .5rem;
+  background: #e5f0f4;
+  font-weight: 650;
+}
+#site-compare .sc-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+#site-compare .sc-seat { display: grid; gap: .4rem; }
+#site-compare #sc-location:empty,
+#site-compare #sc-post-status:empty { display: none; }
+#site-compare #sc-post-status,
+#site-compare #sc-request-status { font-weight: 650; }
+#site-compare .sc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#site-compare[data-layout="phone"] .sc-grid,
+#site-compare[data-layout="phone"] .sc-profile { grid-template-columns: minmax(0, 1fr); }
+#site-compare[data-layout="phone"] .sc-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#site-compare[data-layout="phone"] .sc-filter button { grid-column: 1 / -1; }
+
+@media (max-width: 52rem) {
+  #site-compare .sc-grid,
+  #site-compare .sc-profile { grid-template-columns: minmax(0, 1fr); }
+  #site-compare .sc-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #site-compare .sc-filter button { grid-column: 1 / -1; }
+}
+
+@media (max-width: 36rem) {
+  #site-compare,
+  #site-compare[data-layout="phone"] {
+    width: calc(100% - 1rem);
+    height: calc(100% - 1rem);
+    border-radius: .625rem;
+  }
+  #site-compare #sc-view,
+  #site-compare .sc-top,
+  #site-compare .sc-nav { padding: .7rem; }
+  #site-compare .sc-card { padding: .75rem; }
+  #site-compare .sc-badge { align-self: start; }
+}
+
 </style>
 </head>
 <body>
@@ -1523,11 +1797,11 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
       <div class="mapwrap">
         <div class="map full-map" data-mapkey="find1"></div>
         <div class="sheet">
-          <button class="grab" type="button" aria-label="Drag to show more map"><i></i></button>
+          <button class="grab" type="button" aria-label="Toggle map sheet" aria-expanded="true"><i></i></button>
           <label class="field"><span class="dot a"></span><input id="fromIn" placeholder="Starting from" autocomplete="off">
-            <button class="pinbtn" data-pick="from" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button></label>
+            <button class="pinbtn" data-pick="from" type="button" aria-label="Pin pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Pin</button></label>
           <label class="field"><span class="dot b"></span><input id="dest" placeholder="Where to?" autocomplete="off">
-            <button class="pinbtn" id="pickMap" data-pick="to" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button></label>
+            <button class="pinbtn" id="pickMap" data-pick="to" type="button" aria-label="Pin drop-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Pin</button></label>
           <div class="chips" id="destChips">
             <button class="chip">UH Mānoa</button><button class="chip">Kapolei</button><button class="chip">Kailua</button><button class="chip">Hawaiʻi Kai</button>
           </div>
@@ -1538,10 +1812,11 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
           </div>
           <div class="timerow">
             <div class="seg2" id="arriveSeg"><button aria-pressed="true">Arrive by</button><button aria-pressed="false">Leave at</button></div>
-            <label class="field"><input type="time" id="fTime" value="08:00"></label>
+            <label class="field"><input type="time" id="fTime" value="08:30"></label>
           </div>
           <button class="btn" id="showRides" disabled>Show rides</button>
           </div>
+          <button class="link browseall" id="browseAll" type="button">Or browse all rides</button>
         </div>
       </div>
     </section>
@@ -1555,7 +1830,6 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
         <div class="map" style="height:150px" data-mapkey="results"></div>
         <div id="results" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
-      <div class="foot" id="reqBar" hidden><div class="reqbar"><div><b>No good fit?</b><small>4 others asked for this route tomorrow</small></div><button class="btn sm ghost" data-req>Request a ride</button></div></div>
     </section>
 
     <!-- ===== RIDE (rendered by JS) ===== -->
@@ -1565,7 +1839,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
     </section>
 
     <section class="screen" id="hub" data-tab="hub" data-auth data-layout="page">
-      <div class="top"><h1>Home</h1><span data-bellslot></span><button class="bell gearbtn" data-go="settings" aria-label="Settings"></button></div>
+      <div class="top"><h1>Home</h1><span data-bellslot></span><span data-accountslot></span></div>
       <div class="body" id="hubBody"></div>
     </section>
 
@@ -1586,7 +1860,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
 
     <!-- ===== MY RIDES ===== -->
     <section class="screen" id="my-rides" data-flow="home" data-tab="my-rides" data-auth data-layout="page">
-      <div class="top"><button class="back" data-go="hub" aria-label="Back" hidden></button><h1 style="padding:6px 4px">My rides</h1></div>
+      <div class="top"><button class="back" data-go="hub" aria-label="Back" hidden></button><h1>My rides</h1><span data-accountslot></span></div>
       <div class="body" id="mrBody"></div>
     </section>
 
@@ -1621,7 +1895,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
 
     <!-- ===== POINTS (leaderboard) ===== -->
     <section class="screen" id="points" data-tab="points" data-layout="page">
-      <div class="top"><h1 style="padding:6px 4px">Points</h1><span data-bellslot></span></div>
+      <div class="top"><h1>Leaderboard</h1><span data-bellslot></span><span data-accountslot></span></div>
       <div class="body" id="ptBody"></div>
     </section>
 
@@ -1677,10 +1951,10 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
       <div class="body">
         <div class="label">Drive a past route again</div>
         <div class="chips" id="pastRides"><button class="chip" data-f="Kailua" data-t="UH Mānoa">Kailua → UH Mānoa</button><button class="chip" data-f="UH Mānoa" data-t="Kailua">UH Mānoa → Kailua</button></div>
-        <label class="field"><span class="dot a"></span><input id="oFrom" placeholder="Starting from"></label>
-        <label class="field"><span class="dot b"></span><input id="oTo" placeholder="Going to" value="UH Mānoa"></label>
+        <div class="field"><span class="dot a"></span><input id="oFrom" aria-label="Pickup" placeholder="Starting from"><button class="pinbtn" type="button" data-pick="from" aria-label="Pin pickup" aria-pressed="false"><i data-ic="pin"></i>Pin</button></div>
+        <div class="field"><span class="dot b"></span><input id="oTo" aria-label="Drop-off" placeholder="Going to" value="UH Mānoa"><button class="pinbtn" type="button" data-pick="to" aria-label="Pin drop-off" aria-pressed="false"><i data-ic="pin"></i>Pin</button></div>
+        <p class="hint" id="offerPinHint" role="status">Type a place or use Pin to choose it on the map.</p>
         <div class="map" style="flex:1;min-height:200px" data-mapkey="offer"></div>
-        <p class="hint">Drag the pins to set pickup and drop-off. Orange areas have riders asking for a ride.</p>
       </div>
       <div class="foot"><button class="btn" data-go="offer-2" id="o1next" disabled>Next</button></div>
     </section>
@@ -1705,7 +1979,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
 
     <!-- ===== OFFER 3 ===== -->
     <section class="screen" id="offer-3" data-flow="offer" data-auth>
-      <div class="top"><button class="back" data-go="offer-2" aria-label="Back"></button><h1>Check and post</h1><span class="where">3 of 3</span></div>
+      <div class="top"><button class="back" data-go="offer-2" aria-label="Back"></button><h1>Confirm your ride</h1><span class="where">3 of 3</span></div>
       <div class="steps"><span class="done"></span><span class="done"></span><span class="done"></span></div>
       <div class="body">
         <div class="summary" id="oSummary"></div>
@@ -1718,7 +1992,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
         <div class="label">Note for riders (optional)</div>
         <textarea placeholder="Car color, where exactly to wait, music rules…"></textarea>
       </div>
-      <div class="foot"><button class="btn orange" id="postRide">Post ride</button></div>
+      <div class="foot"><button class="btn orange" id="postRide">Confirm and post ride</button></div>
     </section>
 
     <!-- ===== OFFER done ===== -->
@@ -1730,7 +2004,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
         <p class="hint" id="donePts"></p>
         <p class="hint">You'll get a notification when someone asks for a seat.</p>
       </div></div>
-      <div class="foot" style="display:flex;flex-direction:column;gap:8px"><button class="btn" id="viewPosted">View ride</button><button class="btn ghost" data-go="offer-1" data-reset>Offer another</button></div>
+      <div class="foot" style="display:flex;flex-direction:column;gap:8px"><button class="btn" id="viewPosted">View posted ride</button><button class="btn ghost" data-go="offer-1" data-reset>Offer another</button></div>
     </section>
 
     <nav class="tabbar" id="tabbar" aria-label="Main menu"></nav>
@@ -1739,6 +2013,12 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
     <div class="modal" id="noteModal" hidden>
       <div class="scrim" data-close></div>
       <div class="mcard" role="dialog" aria-label="Notifications" id="noteCard"></div>
+    </div>
+
+    <!-- desktop account menu -->
+    <div class="modal" id="accountModal" hidden>
+      <div class="scrim" data-close></div>
+      <div class="mcard" id="accountCard" role="dialog" aria-label="Account"></div>
     </div>
 
     <!-- confirm (sign out, cancel ride) -->
@@ -1842,6 +2122,11 @@ const ROUTES = [
   { d: 'M660 520 Q640 380 560 200', s: [660, 520] },
   { d: 'M170 360 Q330 300 560 200', s: [170, 360] },
   { d: 'M440 640 Q500 440 560 200', s: [440, 640] },
+  { d: 'M330 560 Q470 420 560 200', s: [330, 560] },
+  { d: 'M150 520 Q360 330 560 200', s: [150, 520] },
+  { d: 'M250 470 Q300 380 400 330 T560 200', s: [250, 470] },
+  { d: 'M90 340 Q290 280 560 200', s: [90, 340] },
+  { d: 'M560 200 Q400 330 250 470', s: [560, 200] },
 ];
 const pinA = (x, y, label) => `<circle cx="${x}" cy="${y}" r="10" fill="#103c30" stroke="#fff" stroke-width="3"/>${label ? `<text x="${x > 450 ? x - 18 : x + 16}" text-anchor="${x > 450 ? 'end' : 'start'}" y="${y + 6}" font-family="system-ui" font-size="20" font-weight="700" fill="#103c30" paint-order="stroke" stroke="#e9e6dd" stroke-width="5">${label}</text>` : ''}`;
 const pinB = (x, y, label) => `<rect x="${x - 9}" y="${y - 9}" width="18" height="18" rx="3" fill="#ad5116" stroke="#fff" stroke-width="3"/>${label ? `<text x="${x > 450 ? x - 18 : x + 16}" text-anchor="${x > 450 ? 'end' : 'start'}" y="${y + 6}" font-family="system-ui" font-size="20" font-weight="700" fill="#ad5116" paint-order="stroke" stroke="#e9e6dd" stroke-width="5">${label}</text>` : ''}`;
@@ -1852,16 +2137,17 @@ const hot = (x, y, r, label) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(
 const HOTZONES = () => hot(240, 480, 120, '6 asking') + hot(660, 530, 80, '2 asking');
 const svg = (inner, y = 0) => `<svg viewBox="0 ${y} 800 800" preserveAspectRatio="xMidYMid slice">${HOTDEF}${roads}${inner}</svg>`;
 
-let destPinned = false, selRide = 0;
+let destPinned = false, selRide = 0, shownRides = [0, 1, 2, 3];
 function mapSVG(key) {
   switch (key) {
     case 'find1': return svg(`<circle cx="${fromXY[0]}" cy="${fromXY[1]}" r="22" fill="#197653" opacity=".15"/><circle cx="${fromXY[0]}" cy="${fromXY[1]}" r="9" fill="#197653" stroke="#fff" stroke-width="3"/>` +
       (fromPinned ? `<text x="${fromXY[0] + 16}" y="${fromXY[1] + 6}" font-family="system-ui" font-size="20" font-weight="700" fill="#197653" paint-order="stroke" stroke="#e9e6dd" stroke-width="5">Start</text>` : '') +
       (destPinned ? `<g style="animation:rise .4s var(--ease)">${pinB(destXY[0], destXY[1], 'Drop-off')}</g>` : ''));
-    case 'results': return svg((reqIdea === '3' ? HOTZONES() : '') + (myReq ? ring(250, 470) : '') + ROUTES.map((r, i) => i === selRide ? '' :
-        `<path d="${r.d}" stroke="#b9bfb7" stroke-width="5" fill="none"/><circle cx="${r.s[0]}" cy="${r.s[1]}" r="7" fill="#b9bfb7" stroke="#fff" stroke-width="2"/>`).join('') +
-      `<path d="${ROUTES[selRide].d}" stroke="#103c30" stroke-width="7" fill="none" stroke-linecap="round"/>${pinA(...ROUTES[selRide].s, RIDES[selRide].t)}${pinB(560, 200)}`);
-    case 'offer': case 'before': return svg((key === 'offer' ? HOTZONES() : '') + `<path d="${R}" stroke="#103c30" stroke-width="6" fill="none" stroke-linecap="round"/>${pinA(250, 470, 'Pickup')}${pinB(560, 200, 'UH Mānoa')}`, key === 'before' ? 140 : 0);
+    case 'results': return svg((S.myReq ? ring(250, 470) : '') + shownRides.map(i => i === selRide || !ROUTES[i] ? '' :
+        `<path d="${ROUTES[i].d}" stroke="#b9bfb7" stroke-width="5" fill="none"/><circle cx="${ROUTES[i].s[0]}" cy="${ROUTES[i].s[1]}" r="7" fill="#b9bfb7" stroke="#fff" stroke-width="2"/>`).join('') +
+      (shownRides.includes(selRide) ? `<path d="${ROUTES[selRide].d}" stroke="#103c30" stroke-width="7" fill="none" stroke-linecap="round"/>${pinA(...ROUTES[selRide].s, RIDES[selRide].t)}` : '') + pinB(560, 200));
+    case 'offer': return offerRouteSVG(offerPins, HOTZONES());
+    case 'before': return svg(`<path d="${R}" stroke="#103c30" stroke-width="6" fill="none" stroke-linecap="round"/>${pinA(250, 470, 'Pickup')}${pinB(560, 200, esc(RIDES[rideIdx].to))}`, 140);
     case 'requested': return svg(`<path d="${R}" stroke="#103c30" stroke-width="6" fill="none" opacity=".4"/>${ring(250, 470)}${pinA(250, 470, 'Pickup')}${pinB(560, 200)}`, 140);
     case 'joined': return svg(`<path d="${R}" stroke="#103c30" stroke-width="5" fill="none" opacity=".25"/>${pinA(250, 470, 'Meet here · 7:35')}${pinB(560, 200)}`, 140);
     case 'pickup': return svg(`<path d="${P}" stroke="#197653" stroke-width="5" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/><path d="${R}" stroke="#103c30" stroke-width="5" fill="none" opacity=".25"/>${pinA(250, 470, 'You')}${pinB(560, 200)}${car(P, 'dur="9s" keyPoints="0;0.8" keyTimes="0;1" calcMode="linear"')}`, 140);
@@ -1883,7 +2169,7 @@ function pill(el, cb) { $$('button', el).forEach(b => b.onclick = () => { setPil
 function setPill(el, v) { $$('button', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
 
 /* ================= DEMO STATE (saved in this browser only) ================= */
-const KEY = 'carpool-proto-v13';
+const KEY = 'carpool-proto-v13', ACCTS = 'carpool-proto-accounts';
 const SEED_REPORTS = () => [
   { id: 31, reason: 'Late arrival', about: 'Driver D', by: 'Rider Q', ride: '#198', when: 'Dec 6', details: 'Got to the pickup about 20 minutes after the time on the ride.', status: 'open' },
   { id: 30, reason: 'No-show', about: 'Rider Y', by: 'Driver B', ride: '#190', when: 'Dec 3', details: '', status: 'open' },
@@ -1925,9 +2211,12 @@ const BADGES = {
   driver: { label: 'Driver badge', icon: 'car', color: '#197653', why: 'You finished a drive.', how: 'Drive someone to or from campus.' },
   points: { label: 'Points badge', icon: 'star', color: '#ad5116', why: 'You earned carpool points.', how: 'Earn points on any ride.' },
 };
+function hasFinishedRiderTrip(ride) {
+  return !!ride && (ride.gain != null || ride.rated > 0);
+}
 function checkBadges(silent) {
   S.badges = S.badges || [];
-  const earned = { rider: S.past.length > 0 || !!(S.ride && S.ride.rated), driver: S.drives.some(d => d.status === 'done'), points: S.points > 0 };
+  const earned = { rider: S.past.length > 0 || hasFinishedRiderTrip(S.ride), driver: S.drives.some(d => d.status === 'done'), points: S.points > 0 };
   Object.keys(BADGES).forEach(k => {
     if (earned[k] && !S.badges.includes(k)) { S.badges.push(k); save(); if (!silent) notify(`You earned the ${BADGES[k].label}. ${BADGES[k].why}`, 'hub'); }
   });
@@ -1944,6 +2233,7 @@ function show(id, dir = 'fwd') {
   if (id === 'drive' && current !== 'drive') $('#drive .back').dataset.go = current === 'hub' ? 'hub' : 'my-rides';
   if ((id === 'safety' || id === 'admin') && current !== id && $('#' + current)) $('#' + id + ' .back').dataset.go = current;
   if (id === 'my-rides') { $('#my-rides .back').hidden = !navBack; navBack = ''; }
+  if (current === 'offer-1' && id !== 'offer-1') setOfferPinTarget(null);
   current = id;
   $$('.screen').forEach(s => { const on = s.id === id; s.classList.toggle('on', on); s.classList.remove('fwd', 'bk'); if (on) { void s.offsetWidth; s.classList.add(dir); } });
   const el = $('#' + id), flow = el.dataset.flow;
@@ -1971,6 +2261,7 @@ const TABS = () => S.signedIn
 const tabOf = () => { const t = $('#' + current).dataset.tab; if (t) return t; if (['find-2', 'ride', 'ride-chat'].includes(current)) return 'find'; if (current.startsWith('offer') || current === 'drive') return current === 'drive' ? 'my-rides' : 'offer'; if (['profile', 'ratings', 'safety', 'admin', 'settings', 'mypoints'].includes(current) && S.signedIn) return 'hub'; return ''; };
 const unread = () => S.notes.filter(n => !n.read).length;
 const bellHTML = () => `<button class="bell" data-bell aria-label="Notifications">${ic('bell')}${unread() ? `<i>${unread()}</i>` : ''}</button>`;
+const accountButtonHTML = () => `<button class="meav" data-account aria-label="Account menu" aria-haspopup="dialog" aria-controls="accountModal">${avatarInner(S.user)}</button>`;
 function renderChrome() {
   const tab = tabOf(), root = !!$('#' + current).dataset.tab;
   $('#tabbar').hidden = !root;
@@ -1980,30 +2271,101 @@ function renderChrome() {
     ${links.map(([k, go, , label]) => `<button class="navl" data-go="${go}" ${k === tab ? 'aria-current="page"' : ''}>${label === 'Find' ? 'Find a ride' : label === 'Offer' ? 'Offer a ride' : label}</button>`).join('')}
     ${S.admin && S.signedIn ? `<button class="navl" data-go="admin" ${current === 'admin' ? 'aria-current="page"' : ''}>Admin</button>` : ''}
     <span class="grow"></span>
-    ${S.signedIn ? `${bellHTML()}<button class="meav" data-go="profile" aria-label="Profile">${initials(S.user)}</button>`
+    ${S.signedIn ? `${bellHTML()}${accountButtonHTML()}`
       : `<button class="btn sm ghost" data-go="signin">Sign in</button><button class="btn sm" data-go="signup">Make account</button>`}`;
   $$('[data-bellslot]').forEach(s => s.innerHTML = S.signedIn ? bellHTML() : '');
-  $$('.gearbtn').forEach(b => b.innerHTML = ic('sliders'));
+  $$('[data-accountslot]').forEach(slot => slot.innerHTML = S.signedIn ? accountButtonHTML() : '');
 }
 $('#jump').onchange = e => { const v = e.target.value; if (['home', 'signin', 'signup'].includes(v) && S.signedIn) { S.signedIn = false; save(); } if (v === 'ride' && !S.ride) setStage('before', false); if (v === 'drive' && !S.drives.length) seedDrive(); if (v === 'admin' && !S.admin) setRole('admin'); show(v); };
 pill($('#viewPill'), v => { $('#device').classList.toggle('desktop', v === 'desktop'); renderChrome(); fitPhone(); });
 function setRole(v) { S.admin = v === 'admin'; save(); setPill($('#rolePill'), v); renderChrome(); if (RENDER[current]) RENDER[current](); }
 pill($('#rolePill'), v => setRole(v));
 setPill($('#rolePill'), S.admin ? 'admin' : 'student');
-$('#resetDemo').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} demoGen++; clearTimeout(timer); clearTimeout(acceptTimer); S = DEF(); stage = 'before'; rated = 0; sub = ''; for (const k in altTimes) delete altTimes[k]; document.body.classList.remove('noanim'); checkBadges(true); setPill($('#rolePill'), 'student'); show('hub', 'bk'); toast('Demo reset'); };
+$('#resetDemo').onclick = () => { try { localStorage.removeItem(KEY); localStorage.removeItem(ACCTS); } catch (e) {} demoGen++; clearTimeout(timer); clearTimeout(acceptTimer); S = DEF(); stage = 'before'; rated = 0; sub = ''; clearChats(); resetPeopleFilters(); resetBusyButtons(); document.body.classList.remove('noanim'); checkBadges(true); setPill($('#rolePill'), 'student'); show('hub', 'bk'); toast('Demo reset'); };
+/* chats live outside saved state: clear them when the demo resets or the account changes */
+const CHAT_SEED = $('#chatLog').innerHTML;
+function clearChats() {
+  for (const k in CHATS) delete CHATS[k];
+  $('#chatLog').innerHTML = CHAT_SEED;
+  if (typeof accountChats !== 'undefined') { accountChats.clear(); accountChats.set('ride:' + RIDES[0].no, CHAT_SEED); accountChatKey = 'ride:' + RIDES[0].no; }
+}
+/* buttons left spinning by a cancelled post or sign-in */
+function resetBusyButtons() {
+  ['#postRide', '#siGo', '#suGo'].forEach(sel => { const b = $(sel); if (b && b.dataset.label && b.querySelector('.spin')) { b.textContent = b.dataset.label; b.disabled = false; } });
+}
 if (window.innerWidth >= 900) { setPill($('#viewPill'), 'desktop'); $('#device').classList.add('desktop'); }
 /* on a real phone, size the frame to what's actually visible (excludes the browser's bottom toolbar) */
 function fitPhone() {
   const dev = $('#device');
   if (window.innerWidth > 520 || dev.classList.contains('desktop')) { dev.style.height = ''; return; }
   const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  dev.style.height = Math.max(480, vh - $('.controls').offsetHeight) + 'px';
+  dev.style.height = Math.max(0, vh - $('#device').offsetTop) + 'px';
 }
 fitPhone();
 (window.visualViewport || window).addEventListener('resize', fitPhone);
+/* the top bar grows when the Stage control shows on ride screens; refit so the frame never runs past the screen */
+if (window.ResizeObserver) new ResizeObserver(fitPhone).observe($('.controls'));
 window.addEventListener('orientationchange', fitPhone);
 
 /* notifications */
+/* each step of a pop-up replaces its markup; move focus to the new step's heading so it never drops to the page */
+const stepFocus = new MutationObserver(() => {
+  const m = openModal(); if (!m || m.contains(document.activeElement)) return;
+  requestAnimationFrame(() => {
+    if (m.hidden || m.contains(document.activeElement)) return;
+    const h = $('.mcard h3, .mcard h2', m);
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } else (focusables(m)[0] || $('.mcard', m))?.focus({ preventScroll: true });
+  });
+});
+setTimeout(() => $$('.modal').forEach(m => stepFocus.observe(m, { childList: true, subtree: true })));
+function openAccountMenu() {
+  const modal = $('#accountModal');
+  if (!modal.hidden) { modal.hidden = true; return; }
+  const card = $('#accountCard');
+  card.innerHTML = `<div class="mtop"><h3>Account</h3><button class="close" data-close aria-label="Close">✕</button></div>
+    <div class="links">
+      <button data-go="profile">${ic('user')}Edit profile</button>
+      <button data-go="settings">${ic('gear')}Settings</button>
+      <button id="accountPassword">${ic('lock')}Change password</button>
+      <button id="accountSignOut" class="out">${ic('out')}Sign out</button>
+    </div>`;
+  const openAccountAction = action => {
+    const opener = modalTrigger.get(modal);
+    modal.hidden = true;
+    opener?.focus({ preventScroll: true });
+    action();
+  };
+  $('#accountPassword', card).onclick = () => openAccountAction(openChangePassword);
+  $('#accountSignOut', card).onclick = () => openAccountAction(signOut);
+  modal.hidden = false;
+}
+
+function openChangePassword() {
+  const card = $('#askCard');
+  card.innerHTML = `<div class="mtop"><h3>Change password</h3><button class="close" data-close aria-label="Close">✕</button></div>
+    <p class="hint">Use sample passwords in this demo.</p>
+    <form id="accountPasswordForm">
+      <label class="inp">Current password<input type="password" name="current" autocomplete="off" required></label>
+      <label class="inp">New password<input type="password" name="next" autocomplete="off" required minlength="6" maxlength="40"></label>
+      <label class="inp">Confirm new password<input type="password" name="confirm" autocomplete="off" required></label>
+      <p class="hint" role="status"></p>
+      <button class="btn" type="submit">Change password</button>
+    </form>`;
+  const form = $('#accountPasswordForm', card);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (form.elements.next.value !== form.elements.confirm.value) {
+      $('p', form).textContent = 'The new passwords do not match.';
+      form.elements.confirm.focus();
+      return;
+    }
+    form.reset();
+    $('#askModal').hidden = true;
+    toast('Password change simulated');
+  };
+  $('#askModal').hidden = false;
+}
+
 function openNotes() {
   const c = $('#noteCard');
   c.innerHTML = `<div class="mtop"><h3>Notifications</h3>${unread() ? '<button class="textbtn" id="readAll">Mark all read</button>' : ''}<button class="close" data-close aria-label="Close">✕</button></div>
@@ -2047,14 +2409,16 @@ function ask(title, body, okLabel, onOk, red = true) {
 }
 
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-account]')) { openAccountMenu(); return; }
   if (e.target.closest('[data-bell]')) { openNotes(); return; }
   const nt = e.target.closest('[data-note]');
   if (nt) { const n = S.notes.find(x => x.id === +nt.dataset.note); n.read = true; save(); $('#noteModal').hidden = true; openTarget(n.go); return; }
   const go = e.target.closest('[data-go]');
   if (go && !go.disabled) {
-    if (go.dataset.go === 'offer-3') fillSummary();
+    const to = go.dataset.go;
+    if (to === 'offer-3') fillSummary();
     navBack = go.dataset.back || '';
-    show(go.dataset.go, go.classList.contains('back') ? 'bk' : 'fwd');
+    show(to, go.classList.contains('back') ? 'bk' : 'fwd');
   }
   if (e.target.closest('[data-close]')) $$('.modal').forEach(m => m.hidden = true);
   if (e.target.closest('[data-newreport]')) { $('#askModal').hidden = true; openReport(true); return; }
@@ -2085,20 +2449,31 @@ let when = '';
 const dest = $('#dest');
 const fromIn = $('#fromIn');
 const ready = () => {
-  $('#showRides').disabled = !(dest.value.trim() && fromIn.value.trim() && when);
+  $('#showRides').disabled = !(dest.value.trim() && fromIn.value.trim() && when && $('#fTime').value);
   const step = $('#findWhen');
   if (step.hidden && dest.value.trim() && fromIn.value.trim()) { step.hidden = false; step.classList.add('reveal'); }
 };
 fromIn.oninput = () => ready();
+$('#fTime').addEventListener('input', () => ready());
 fromIn.value = (S.user.area || 'Kailua') + ' (your area)';
-/* tap the map to place a pin; the Map buttons choose which pin */
+/* tap the map to place a pin; the Pin buttons choose which pin */
 let pickMode = 'to', fromXY = [250, 470], destXY = [560, 200], fromPinned = false;
 const PLACES = [['Makiki', 'Mānoa', 'Kaimukī'], ['Kakaʻako', 'Mōʻiliʻili', 'Kapahulu'], ['Ala Moana', 'McCully', 'Waikīkī']];
 const placeAt = (x, y) => PLACES[Math.min(2, Math.max(0, Math.floor(y / 267)))][Math.min(2, Math.max(0, Math.floor(x / 267)))];
+function mapPoint(el, event) {
+  const map = $('svg', el);
+  const matrix = map?.getScreenCTM();
+  if (!matrix) return null;
+  const point = map.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  const local = point.matrixTransform(matrix.inverse());
+  return [Math.round(local.x), Math.round(local.y)];
+}
 function mapTap(el, e) {
-  const s = $('svg', el); if (!s) return;
-  const pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  const p = pt.matrixTransform(s.getScreenCTM().inverse()), xy = [Math.round(p.x), Math.round(p.y)], name = 'Pin near ' + placeAt(...xy);
+  const xy = mapPoint(el, e);
+  if (!xy) return;
+  const name = 'Pin near ' + placeAt(...xy);
   if (pickMode === 'from') { fromXY = xy; fromPinned = true; fromIn.value = name; pickMode = 'to'; }
   else { destXY = xy; dest.value = name; destPinned = true; $$('#destChips .chip').forEach(x => x.setAttribute('aria-pressed', false)); }
   ready(); paintAll(); $('#toast').classList.remove('on');
@@ -2114,19 +2489,48 @@ $$('#find-1 [data-pick]').forEach(b => b.onclick = () => {
   toast(pickMode === 'from' ? 'Tap the map where you’re starting' : 'Tap the map where you’re going');
 });
 $('#find-1 [data-mapkey="find1"]').addEventListener('click', e => mapTap(e.currentTarget, e));
-$('#deskmap').addEventListener('click', e => { if (current === 'find-1') mapTap(e.currentTarget, e); });
+$('#deskmap').addEventListener('click', e => {
+  if (current === 'find-1') mapTap(e.currentTarget, e);
+  if (current === 'offer-1') placeOfferPin(e.currentTarget, e);
+});
 
 const RIDES = [
-  { t: '7:40', p: 'AM', from: 'Kailua', who: 'A', note: '4.8 ★', seats: 2, arr: '8:14 AM', dist: 0.4, rating: 4.8, known: true, photo: true, no: 214, meet: 'Kailua Town Center, by the bus stop', car: 'Grey sedan', mi: 14 },
-  { t: '7:15', p: 'AM', from: 'Kāneʻohe', who: 'B', note: '4.9 ★', seats: 1, arr: '7:55 AM', dist: 2.1, rating: 4.9, known: false, photo: true, no: 209, meet: 'Windward Mall bus stop', car: 'White hatchback', mi: 12 },
-  { t: '7:20', p: 'AM', from: 'Kailua', who: 'C', note: 'New driver', seats: 3, arr: '7:58 AM', dist: 1.3, rating: 0, known: false, photo: false, no: 211, meet: 'Kailua Rd and Hāmākua Dr', car: 'Blue SUV', mi: 14 },
-  { t: '7:05', p: 'AM', from: 'Waimānalo', who: 'D', note: '4.6 ★', seats: 2, arr: '7:50 AM', dist: 3.8, rating: 4.6, known: false, photo: false, no: 205, meet: 'Waimānalo Town Center', car: 'Red sedan', mi: 17 },
+  { t: '7:40', p: 'AM', from: 'Kailua', to: 'UH Mānoa', who: 'A', note: '4.8 ★', seats: 2, arr: '8:14 AM', dist: 0.4, rating: 4.8, known: true, photo: true, no: 214, meet: 'Kailua Town Center, by the bus stop', car: 'Grey sedan', mi: 14 },
+  { t: '7:15', p: 'AM', from: 'Kāneʻohe', to: 'UH Mānoa', who: 'B', note: '4.9 ★', seats: 1, arr: '7:55 AM', dist: 2.1, rating: 4.9, known: false, photo: true, no: 209, meet: 'Windward Mall bus stop', car: 'White hatchback', mi: 12 },
+  { t: '7:20', p: 'AM', from: 'Kailua', to: 'UH Mānoa', who: 'C', note: 'New driver', seats: 3, arr: '7:58 AM', dist: 1.3, rating: 0, known: false, photo: false, no: 211, meet: 'Kailua Rd and Hāmākua Dr', car: 'Blue SUV', mi: 14 },
+  { t: '7:05', p: 'AM', from: 'Waimānalo', to: 'UH Mānoa', who: 'D', note: '4.6 ★', seats: 2, arr: '7:50 AM', dist: 3.8, rating: 4.6, known: false, photo: false, no: 205, meet: 'Waimānalo Town Center', car: 'Red sedan', mi: 17 },
+  { t: '7:50', p: 'AM', from: 'Waikīkī', to: 'UH Mānoa', who: 'E', note: '4.7 ★', seats: 2, arr: '8:10 AM', dist: 0.5, rating: 4.7, known: false, photo: true, no: 216, meet: 'Kūhiō Ave and Kaiʻulani Ave', car: 'Silver minivan', mi: 4 },
+  { t: '7:30', p: 'AM', from: 'Kailua', to: 'Ala Moana', who: 'F', note: '4.9 ★', seats: 3, arr: '8:05 AM', dist: 0.9, rating: 4.9, known: false, photo: true, no: 218, meet: 'Kailua Town Center, by the bus stop', car: 'Green hatchback', mi: 13 },
+  { t: '1:10', p: 'PM', from: 'Kailua', to: 'UH Mānoa', who: 'G', note: '4.8 ★', seats: 2, arr: '1:45 PM', dist: 0.7, rating: 4.8, photo: true, no: 221, meet: 'Kailua District Park', car: 'Silver sedan', mi: 14 },
+  { t: '7:10', p: 'AM', from: 'Kapolei', to: 'UH Mānoa', who: 'H', note: '4.6 ★', seats: 3, arr: '8:10 AM', dist: 1.4, rating: 4.6, photo: true, no: 222, meet: 'Kapolei Transit Center', car: 'Blue hatchback', mi: 24 },
+  { t: '4:30', p: 'PM', from: 'UH Mānoa', to: 'Kailua', who: 'I', note: 'New driver', seats: 1, arr: '5:04 PM', dist: 0.3, rating: 0, no: 223, meet: 'Campus Center', car: 'White sedan', mi: 14 },
 ];
+/* match a typed place, chip, or map pin to an area, so results follow the route you searched */
+const normPlace = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ʻ'‘’`]/g, '').toLowerCase().replace(/\(your area\)/, '').replace(/^pin near /, '').trim();
+const PLACE_AREA = { kailua: 'windward', kaneohe: 'windward', waimanalo: 'windward', waikiki: 'town', 'ala moana': 'alamoana', mccully: 'town', moiliili: 'town', kapahulu: 'town', kakaako: 'town', makiki: 'town', kaimuki: 'town', manoa: 'uh', 'uh manoa': 'uh', uh: 'uh', 'university of hawaii': 'uh', campus: 'uh', kapolei: 'west', 'hawaii kai': 'east' };
+const PLACE_KEYS = Object.keys(PLACE_AREA).sort((a, b) => b.length - a.length);
+const localityOf = s => {
+  const n = normPlace(s);
+  const key = PLACE_KEYS.find(k => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(n));
+  return PLACE_AREA[key] === 'uh' ? 'uh' : key;
+};
+const areaOf = s => PLACE_AREA[localityOf(s)];
+const routeFits = r => {
+  const from = localityOf(fromIn.value), to = localityOf(dest.value);
+  const nearby = fromIn.value.endsWith(' (your area)');
+  return !!from && !!to && to === localityOf(r.to) &&
+    (nearby ? areaOf(fromIn.value) === areaOf(r.from) : from === localityOf(r.from));
+};
 const DRIVERS = {
   A: { rate: '4.8', rides: 12, since: 'Aug 2026', car: 'Grey sedan', ontime: '95%' },
   B: { rate: '4.9', rides: 31, since: 'Jan 2026', car: 'White hatchback', ontime: '98%' },
   C: { rate: '–', rides: 0, since: 'Dec 2026', car: 'Blue SUV', ontime: '–' },
   D: { rate: '4.6', rides: 8, since: 'Sep 2026', car: 'Red sedan', ontime: '88%' },
+  E: { rate: '4.7', rides: 19, since: 'Mar 2026', car: 'Silver minivan', ontime: '94%' },
+  F: { rate: '4.9', rides: 27, since: 'Feb 2026', car: 'Green hatchback', ontime: '97%' },
+  G: { rate: '4.8', rides: 17, since: 'Mar 2026', car: 'Silver sedan', ontime: '95%' },
+  H: { rate: '4.6', rides: 10, since: 'Apr 2026', car: 'Blue hatchback', ontime: '90%' },
+  I: { rate: '–', rides: 0, since: 'Dec 2026', car: 'White sedan', ontime: '–' },
 };
 /* how you know someone: icon + words, used on Home and in profiles */
 const ROLES = {
@@ -2140,7 +2544,7 @@ let personCtx = {};
 function openDriver(k) { openPerson('Driver ' + k); }
 function openPerson(name, ctx = {}) {
   personCtx = { name, ...ctx };
-  const k = /^Driver ([A-D])$/.exec(name)?.[1], d = k && DRIVERS[k];
+  const k = /^Driver ([A-I])$/.exec(name)?.[1], d = k && DRIVERS[k];
   const r = RIDERS[name] || ['Dec 2026', 1, 'New', '100%'];
   $('#mAv').textContent = name.split(/\s+/).slice(0, 2).map(w => w[0]).join('');
   $('#mName').textContent = name;
@@ -2152,7 +2556,15 @@ function openPerson(name, ctx = {}) {
   $('#mReport').hidden = !S.signedIn;
   const m = $('#driverModal'); m.hidden = false; $$('.scrim,.mcard', m).forEach(x => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; });
 }
+let browseAll = false;
+$('#browseAll').onclick = () => {
+  browseAll = true;
+  $('#resTitle').textContent = 'All rides';
+  $('#resSub').textContent = 'Tomorrow · any place, any time';
+  renderResults(); show('find-2');
+};
 $('#showRides').onclick = () => {
+  browseAll = false;
   $('#resTitle').textContent = `${fromIn.value.replace(/ \(your area\)$/, '')} → ${dest.value}`;
   $('#resSub').textContent = `${when} · ${$('#arriveSeg [aria-pressed=true]').textContent === 'Arrive by' ? 'by' : 'after'} ${fmt($('#fTime').value)}`;
   renderResults();
@@ -2218,14 +2630,12 @@ function openMenu(k, btn) {
 function closeDD() { if (!openDD) return; openDD = ''; $('#ddmenu').hidden = true; renderFilterBar(); }
 function clearFilters() { F.time.clear(); F.custom = null; F.driver.clear(); F.seats = 0; F.dist = 0; renderResults(); }
 
-let reqIdea = '3', myReq = false;
 const PTS = n => `<span class="ptpill">${ic('coin')}+${n} pts</span>`;
-const whenText = () => $('#resSub').textContent || 'Tomorrow · by 8:00 AM';
-function requestBlock(where) {
-  if (myReq) return where === 'top' ? `<div class="myreq"><div class="rhead">${ic('mega')}<div><span class="status live">Request out</span><b>${whenText()}</b><small>Seen by 2 drivers ${PTS(5)} when filled</small></div></div><button class="link" id="cancelMyReq">Cancel request</button></div>` : '';
-  if (where === 'top' && reqIdea === '3') return `<div class="hotcard"><div class="rhead">${ic('flame')}<div><b>6 riders asking nearby</b><small>7–8 AM</small></div>${PTS(5)}</div><button class="btn sm orange" data-req>Add my request</button></div>`;
-  if (where === 'end' && (reqIdea === '1' || reqIdea === 'empty')) return `<div class="reqcard"><div class="rhead">${ic('mega')}<div><b>${reqIdea === 'empty' ? 'No rides match' : 'Nothing fits?'}</b><small>Request one instead</small></div>${PTS(5)}</div><button class="btn sm" data-req>Request a ride</button></div>`;
-  return '';
+const whenText = () => $('#resSub').textContent || 'Tomorrow · by 8:30 AM';
+function requestBlock() {
+  const q = S.myReq;
+  if (q) return `<div class="myreq"><div class="rhead">${ic('mega')}<div><span class="status live">Request out</span><b>${esc(q.route)}</b><small>${esc(q.when)} · ${q.seats} seat${q.seats > 1 ? 's' : ''} · ${esc(q.flex)}</small><small>Seen by 2 drivers ${PTS(5)} when filled</small></div></div><button class="link" id="cancelMyReq">Cancel request</button></div>`;
+  return '<div class="reqcard"><button class="btn sm ghost" data-req>Request a ride</button></div>';
 }
 function renderResults() {
   renderFilterBar();
@@ -2233,21 +2643,20 @@ function renderResults() {
   const [wh, wm] = ($('#fTime').value || '08:00').split(':').map(Number), want = wh * 60 + wm;
   const arriveBy = $('#arriveSeg [aria-pressed=true]').textContent === 'Arrive by';
   const arrMin = r => { const [t, p] = r.arr.split(' '); return toMin({ t, p }); };
-  const fitsTrip = r => arriveBy ? arrMin(r) <= want + 20 && arrMin(r) >= want - 120 : toMin(r) >= want - 30 && toMin(r) <= want + 120;
-  const order = RIDES.map((r, i) => ({ r, i })).filter(({ r }) => fitsTrip(r) &&
+  const fitsTrip = r => arriveBy ? arrMin(r) <= want && arrMin(r) >= want - 120 : toMin(r) >= want - 30 && toMin(r) <= want + 120;
+  const order = RIDES.map((r, i) => ({ r, i })).filter(({ r }) => (browseAll || (routeFits(r) && fitsTrip(r))) &&
     (!F.time.size || F.time.has(bucket(toMin(r)))) && (!F.custom || (toMin(r) >= F.custom[0] && toMin(r) <= F.custom[1])) && r.seats >= F.seats && (!F.dist || r.dist <= F.dist) &&
     (!F.driver.has('top') || r.rating >= 4.5) && (!F.driver.has('known') || r.known) && (!F.driver.has('photo') || r.photo)).sort(sorters[F.sort]);
   if (order.length) selRide = order[0].i;
+  shownRides = order.map(o => o.i);
   const meta = `<div class="resmeta"><span>${order.length} ride${order.length === 1 ? '' : 's'}</span>${anyFilter() ? '<button class="link" id="clearAll">Clear filters</button>' : ''}</div>`;
-  const savedIdea = reqIdea; if (!order.length) reqIdea = 'empty';
-  const endBlock = requestBlock('end'); reqIdea = savedIdea;
-  $('#reqBar').hidden = reqIdea !== '2' || myReq;
-  $('#results').innerHTML = requestBlock('top') + meta + order.map(({ r, i }) => `
+  const empty = order.length ? '' : '<p class="hint">No rides match</p>';
+  $('#results').innerHTML = meta + empty + order.map(({ r, i }) => `
     <button class="ride${i === selRide ? ' sel' : ''}" data-ride="${i}" aria-label="Ride from ${r.from} at ${r.t} ${r.p} with Driver ${r.who}"><span class="time">${r.t}<small>→ ${r.arr.replace(' AM', '')}</small></span>
-    <span class="meta"><b>From ${r.from}</b><small><span class="dist">${ic('near')}${r.dist} mi</span> · <span class="drvname">Driver ${r.who}</span> · <span class="nowrap">${r.note}</span></small></span>
-    <span class="seats ${r.seats === 1 ? 'low' : ''}">${ic('user')}${r.seats}</span></button>`).join('') + endBlock;
+    <span class="meta"><b>From ${esc(r.from)}${areaOf(r.to) === 'uh' && !browseAll ? '' : ` → ${esc(r.to)}`}</b><small><span class="dist">${ic('near')}${r.dist} mi</span> · <span class="drvname">Driver ${r.who}</span> · <span class="nowrap">${r.note}</span></small></span>
+    <span class="seats ${r.seats === 1 ? 'low' : ''}">${ic('user')}${r.seats}</span></button>`).join('') + (browseAll ? '<p class="hint">Showing every posted ride. Search a route to request one that isn\'t listed.</p>' : requestBlock());
   if ($('#clearAll')) $('#clearAll').onclick = clearFilters;
-  if ($('#cancelMyReq')) $('#cancelMyReq').onclick = () => { myReq = false; renderResults(); };
+  if ($('#cancelMyReq')) $('#cancelMyReq').onclick = () => { S.myReq = null; save(); renderResults(); toast('Request cancelled'); };
   $$('#results .ride').forEach(el => el.addEventListener('mouseenter', () => {
     selRide = +el.dataset.ride;
     $$('#results .ride').forEach(x => x.classList.toggle('sel', x === el));
@@ -2262,10 +2671,11 @@ function openReq() {
   const c = $('#reqCardM');
   c.innerHTML = `<div class="mtop"><h3>Request a ride</h3><button class="close" data-close aria-label="Close">✕</button></div>
     <div class="reqrows">
-      <div class="row"><span>${ic('pin')}Pickup</span><b>Near you · Kailua <button class="textbtn" style="margin-left:6px">Change</button></b></div>
-      <div class="row"><span>${ic('flag')}Drop-off</span><b>${$('#resTitle').textContent}</b></div>
-      <div class="row"><span>${ic('calendar')}When</span><b>${whenText()}</b></div>
+      <div class="row"><span>${ic('pin')}Pickup</span><b>Near you · ${esc(fromIn.value.replace(/ \(your area\)$/, ''))}</b></div>
+      <div class="row"><span>${ic('flag')}Drop-off</span><b>${esc(dest.value)}</b></div>
+      <div class="row"><span>${ic('calendar')}When</span><b>${esc(whenText())}</b></div>
     </div>
+    <button class="textbtn" type="button" id="rqChange" style="align-self:flex-start">${ic('sliders')}Change pickup, drop-off or time</button>
     <div class="label">Flexible by</div>
     <div class="chips" id="rqFlex"><button class="chip">Exact</button><button class="chip" aria-pressed="true">± 15 min</button><button class="chip">± 30 min</button></div>
     <div class="label">Seats</div>
@@ -2273,17 +2683,68 @@ function openReq() {
     <div class="ptline">${ic('coin')}<span>+5 points when a driver fills it</span><span class="proposed">proposed</span></div>
     <button class="btn orange" id="rqPost">Post request</button>`;
   single($('#rqFlex')); single($('#rqSeats'));
+  $('#rqChange').onclick = () => { $('#reqModal').hidden = true; show('find-1', 'bk'); $('#fromIn').focus(); };
   $('#rqPost').onclick = () => {
     const b = $('#rqPost'); b.innerHTML = '<span class="spin"></span>Posting'; b.disabled = true;
+    // save what was asked for now, so later searches don't change it
+    const rec = { route: $('#resTitle').textContent, when: whenText(), flex: $('#rqFlex [aria-pressed=true]').textContent, seats: +$('#rqSeats [aria-pressed=true]').textContent, status: 'open' };
+    const gen = demoGen;
     setTimeout(() => {
+      if (gen !== demoGen) return;
+      S.myReq = rec; save();
       c.innerHTML = `<div class="accepted"><svg class="okmark" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><path d="M26 41l9 9 19-20"/></svg>
         <h2>Request posted</h2><p>We'll notify you when a driver picks it up.</p></div>
         <button class="btn ghost" data-close id="rqDone">Done</button>`;
-      $('#rqDone').addEventListener('click', () => { myReq = true; renderResults(); });
+      $('#rqDone').addEventListener('click', () => renderResults());
     }, 700);
   };
   const m = $('#reqModal'); m.hidden = false;
   $$('.scrim,.mcard', m).forEach(x => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; });
+}
+
+function showTripLink(from, to, status) {
+  const source = location.protocol === 'file:' || /^https?:$/.test(location.protocol)
+    ? location.href : 'file:///F:/Documents/carpool-prototypes/flows.html';
+  const url = new URL(source);
+  url.hash = new URLSearchParams({ trip: 'demo', from, to, status }).toString();
+  const card = $('#askCard');
+  card.innerHTML = `<div class="mtop"><h3>Share trip link</h3><button class="close" data-close aria-label="Close">✕</button></div>
+    <p class="hint">This link shows a simulated trip snapshot. To open it, the recipient needs access to this prototype file.</p>
+    <label class="field"><input id="tripLinkValue" aria-label="Trip link" readonly></label>
+    <button class="btn" id="copyTripLink" type="button">Copy link</button>
+    <p class="hint" id="tripLinkStatus" role="status"></p>`;
+  const input = $('#tripLinkValue', card);
+  input.value = url.href;
+  $('#copyTripLink', card).onclick = async () => {
+    const feedback = $('#tripLinkStatus', card);
+    try {
+      await navigator.clipboard.writeText(input.value);
+      feedback.textContent = 'Link copied.';
+    } catch {
+      input.focus(); input.select();
+      feedback.textContent = 'Link selected. Copy it to share.';
+    }
+  };
+  $('#askModal').hidden = false;
+}
+
+function openSharedTrip() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get('trip') !== 'demo') return false;
+  const from = params.get('from')?.slice(0, 120);
+  const to = params.get('to')?.slice(0, 120);
+  const status = params.get('status');
+  if (!from || !to || !['At pickup', 'On the way', 'Arrived'].includes(status)) return false;
+  $('.wrap').hidden = true;
+  const view = document.createElement('main');
+  view.id = 'sharedTrip';
+  view.innerHTML = `<h1>Shared trip</h1><p class="status">${status}</p>
+    <h2>${esc(from)} → ${esc(to)}</h2>
+    <p class="hint">Simulated trip snapshot. The location shown here stays as it was when the link was shared.</p>
+    <div class="map" id="sharedTripMap" role="img" aria-label="Schematic of the shared trip"></div>`;
+  document.body.append(view);
+  paint($('#sharedTripMap'), status === 'At pickup' ? 'joined' : status === 'Arrived' ? 'after' : 'incar');
+  return true;
 }
 
 /* ================= RIDE PAGE ================= */
@@ -2294,8 +2755,6 @@ const DN = () => 'Driver ' + RD().who;
 const mine = () => S.ride && S.ride.idx === rideIdx;
 const shift = (t, p, d) => { const [h, m] = t.split(':').map(Number); let x = (h % 12 + (p === 'PM' ? 12 : 0)) * 60 + m + d; const H = Math.floor(x / 60), M = x % 60; return `${H % 12 || 12}:${String(M).padStart(2, '0')}`; };
 const meetAt = () => mine() && S.ride.alt ? S.ride.alt : shift(RD().t, RD().p, -5) + ' ' + RD().p;
-const altTimes = {};   // ride index -> pickup time you asked for
-const altOf = () => altTimes[rideIdx] || '';
 const digits = (c, compact) => `<div class="code${compact ? ' compact' : ''}"><div><small>Pickup code</small><b>Show ${DN()}</b></div><div class="digits">${[...c].map(d => `<span>${d}</span>`).join('')}</div></div>`;
 const rideMapKey = () => sub === 'requested' ? 'requested' : stage === 'before' ? 'before' : stage;
 const ROW_IC = { 'Car': 'car', 'Pickup': 'pin', 'Drop-off': 'flag', 'Driver note': 'note', 'Driver': 'user', 'Riders': 'users', 'Pickup code': 'code' };
@@ -2309,6 +2768,11 @@ function viewRide(i) {
   stage = mine() && S.ride.stage !== 'requested' ? S.ride.stage : 'before'; rated = mine() ? S.ride.rated || 0 : 0;
   setPill($('#stagePill'), stage);
   show('ride');
+}
+function riderShareButton() {
+  const sharing = Boolean(S.ride?.sharingLocation);
+  return `<button class="btn ghost" id="riderShare" aria-pressed="${sharing}">${sharing ? 'Stop sharing my location' : 'Share my location'}</button>
+    <button class="btn ghost trip-link" id="riderTripLink" type="button"${sharing ? '' : ' hidden'}>Share trip link</button>`;
 }
 function rideContent() {
   const d = RD(), N = DN(), T = `${d.t} ${d.p}`;
@@ -2331,55 +2795,66 @@ function rideContent() {
       <div class="sub">${ic('calendar')}Tomorrow</div>
       <button class="person" data-driver="${d.who}"><div class="avatar">${d.who}</div><div><b>${N}</b><br><small>${d.rating ? d.rating + ' ★ · ' + DRIVERS[d.who].rides + ' rides' : 'New driver'}</small></div></button>
       ${busy ? `<p class="hint">You already have a seat with ${'Driver ' + RIDES[S.ride.idx].who} tomorrow. Requesting this one cancels that seat.</p>` : ''}
-      ${S.signedIn ? `<div class="alttime">
-        <button class="link" id="altToggle" type="button">${ic('clock')}${altOf() ? 'Pickup at ' + altOf() + ' · change' : 'Ask for a different pickup time'}</button>
-        <label class="field" id="altField" hidden>${ic('clock')}<input type="time" id="altIn" value="${(() => { const [h, m] = shift(d.t, d.p, -5).split(':'); return String(+h % 12 + (d.p === 'PM' ? 12 : 0)).padStart(2, '0') + ':' + m; })()}" aria-label="Pickup time you'd like"><button class="btn sm" id="altSet" type="button">Use</button></label>
-      </div>` : ''}
-      <button class="btn orange" id="act">${S.signedIn ? (altOf() ? `Request a seat · ${altOf()}` : 'Request a seat') : 'Sign in to request a seat'}</button>
-      ${detailsHTML(['Seats|' + d.seats, 'Arrival|' + d.arr, 'Car|' + d.car, 'Pickup|' + d.meet.split(',')[0], 'Drop-off|Lower campus lot', 'Driver note|No food in the car'])}`;
+      <div class="sub">${ic('pin')}Pickup in ${esc(d.from)}</div>
+      <div class="sub">${ic('clock')}Arrives ${esc(d.arr)} · ${d.seats} seat${d.seats === 1 ? '' : 's'} open</div>
+      <button class="btn orange" id="act">${S.signedIn ? 'Request a seat' : 'Sign in to request a seat'}</button>
+      ${detailsHTML(['Car|' + d.car, 'Drop-off area|' + d.to, 'Driver note|No food in the car'])}`;
     }
     case 'joined': return `
       <span class="status">✓ You're in</span>
       <div class="big">Meet at ${meetAt()}</div>
       <div class="sub">${ic('pin')}Tomorrow · ${d.meet}</div>
-      <button class="btn" id="act">${ic('chat')}Message ${N}</button>
+      <button class="btn" id="showPickup">Show pickup code</button>
+      <button class="btn ghost" id="act">${ic('chat')}Message ${N}</button>
       ${detailsHTML(['Driver|' + N + (d.rating ? ' · ' + d.rating + ' ★' : ''), 'Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot', 'Pickup code|' + CODE + ' (shown at pickup)'], '<button class="link danger" id="cancelSeat">Cancel my seat</button>')}`;
     case 'pickup': return `
       <span class="status live">Pickup</span>
       <div class="big">${N} arrives in 4 min</div>
       <div class="sub">${ic('pin')}${d.meet}</div>
       ${digits(CODE)}
-      <button class="btn" id="act">${ic('chat')}Message ${N}</button>
+      <p class="hint">Show this pickup code to your driver.</p>
+      <button class="btn" id="boardRide">I’m in the car</button>
+      ${riderShareButton()}
+      <button class="btn ghost" id="act">${ic('chat')}Message ${N}</button>
       ${detailsHTML(['Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'])}`;
     case 'incar': return `
-      <span class="status live">Riding to UH Mānoa</span>
+      <span class="status live">Riding to ${esc(d.to)}</span>
       <div class="big">You arrive at ${d.arr}</div>
       <div class="sub">${ic('clock')}18 min left</div>
       <div class="bar"><i></i></div>
       <div class="timeline"><span>Picked up ${shift(d.t, d.p, -2)}</span><span>Drop-off ${d.arr.replace(' AM', '')}</span></div>
-      <button class="btn ghost" id="act">Share my trip</button>
+      <button class="btn" id="finishRiderTrip">Finish trip</button>
+      ${riderShareButton()}
       ${detailsHTML(['Driver|' + N, 'Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'])}`;
-    case 'after': return rated ? `
+    case 'after': {
+      if (!riderTripFinished()) return `
+        <span class="status muted">Arrived ${d.arr}</span>
+        <div class="big">You’re at ${esc(d.to)}</div>
+        <button class="btn" id="finishRiderTrip">Finish trip</button>`;
+      return rated ? `
       <span class="status muted">Arrived ${d.arr}</span>
       <div class="big">Thanks for rating</div>
       <div class="ratedline"><span class="starsline">${'★'.repeat(rated)}<i>${'★'.repeat(5 - rated)}</i></span><span>Anonymous</span><button class="textbtn" id="editRate">Edit</button></div>
-      ${S.lastRun ? `<button class="ptcard" id="viewPts">${ic('coin')}<div><b>+${gainOfRows(S.lastRun.rows)} points</b><small>See breakdown</small></div><span class="chev">›</span></button>` : ''}
+      ${riderPointsButton()}
       <button class="btn" id="toMyRides">Back to My rides</button>` : `
       <span class="status muted">Arrived ${d.arr}</span>
       <div class="big">How was ${N}?</div>
+      ${riderPointsButton()}
       <div class="stars" id="stars">${'<button aria-label="star">★</button>'.repeat(5)}</div>
       <div id="commentBox" hidden style="display:flex;flex-direction:column;gap:10px">
         <textarea placeholder="Add a comment (optional)"></textarea>
         <p class="hint">Ratings and comments are anonymous. ${N} sees only the average.</p>
       </div>
-      <button class="btn" id="act" disabled>Submit</button>`;
+      <button class="btn" id="act" disabled>Submit</button>
+      <button class="link" id="toMyRides">Back to My rides</button>`;
+    }
   }
 }
 function renderRide() {
   const box = $('#rideBody'), d = RD();
-  $('#rideTitle').textContent = `${d.from} → UH Mānoa`;
+  $('#rideTitle').textContent = `${d.from} → ${d.to}`;
   $('#rideNo').textContent = 'Ride #' + d.no;
-  box.innerHTML = `<div class="mapwrap"><div class="map full-map" id="rideMap"></div><div class="sheet rise"><button class="grab" type="button" aria-label="Drag to show more map"><i></i></button>${rideContent()}</div></div>`;
+  box.innerHTML = `<div class="mapwrap"><div class="map full-map" id="rideMap"></div><div class="sheet rise"><button class="grab" type="button" aria-label="Toggle map sheet" aria-expanded="true"><i></i></button>${rideContent()}</div></div>`;
   paint($('#rideMap'), rideMapKey());
   paint($('#deskmap'), rideMapKey());
   $('#device').classList.toggle('trip', stage !== 'before' && current.startsWith('ride'));
@@ -2389,8 +2864,49 @@ function renderRide() {
   $('#asCtl').hidden = stage !== 'after';
   wireRide();
 }
+function riderTripFinished() {
+  return mine() && hasFinishedRiderTrip(S.ride);
+}
+
+function riderPointsButton() {
+  const run = S.ride.pointRun || S.lastRun;
+  if (!run) return '';
+  const gain = S.ride.gain ?? gainOfRows(run.rows);
+  return `<button class="ptcard" id="viewPts">${ic('coin')}<div><b>+${gain} points</b><small>See breakdown</small></div><span class="chev">›</span></button>`;
+}
+
+function finishRiderTrip(button) {
+  if (!mine()) return;
+  if (riderTripFinished()) {
+    setStage('after');
+    return;
+  }
+  const rows = riderRows(), gain = gainOfRows(rows);
+  S.points += gain;
+  const run = { rows, rank: areaRankText() };
+  S.ride.gain = gain;
+  S.ride.pointRun = run;
+  S.lastRun = run;
+  setStage('after', false);
+  button.disabled = true;
+  runPoints(button, run);
+}
+
 function wireRide() {
   const act = $('#act');
+  const share = $('#riderShare');
+  if (share) share.onclick = () => {
+    if (!mine()) return;
+    const on = !S.ride.sharingLocation;
+    S.ride.sharingLocation = on;
+    save();
+    share.setAttribute('aria-pressed', String(on));
+    share.textContent = on ? 'Stop sharing my location' : 'Share my location';
+    $('#riderTripLink').hidden = !on;
+    toast(on ? 'Sharing simulated location with this ride' : 'Location sharing stopped');
+  };
+  const link = $('#riderTripLink');
+  if (link) link.onclick = () => showTripLink(RD().from, RD().to, stage === 'pickup' ? 'At pickup' : 'On the way');
   if (sub === 'accepted') {
     $('#accRide').onclick = () => { sub = ''; renderRide(); };
     $('#accHome').onclick = () => { sub = ''; show('hub', 'bk'); };
@@ -2404,14 +2920,13 @@ function wireRide() {
   if ($('#cancelSeat')) $('#cancelSeat').onclick = () => ask('Cancel your seat?', `${DN()} gets a notification and the seat opens for someone else.`, 'Cancel my seat', () => {
     S.ride = null; save(); setStage('before', false); renderRide(); toast('Seat cancelled');
   });
+  const pickup = $('#showPickup'), board = $('#boardRide'), finish = $('#finishRiderTrip');
+  if (pickup) pickup.onclick = () => setStage('pickup');
+  if (board) board.onclick = () => setStage('incar');
+  if (finish) finish.onclick = () => finishRiderTrip(finish);
   if (!act) return;
-  if (stage === 'before') act.onclick = requestSeat;
-  if ($('#altToggle')) {
-    $('#altToggle').onclick = () => { $('#altField').hidden = !$('#altField').hidden; };
-    $('#altSet').onclick = () => { altTimes[rideIdx] = fmt($('#altIn').value); renderRide(); toast(`${DN()} will see you asked for ${altOf()}`); };
-  }
+  if (stage === 'before') act.onclick = () => requestSeat();
   if (stage === 'joined' || stage === 'pickup') act.onclick = () => toggleChat(act, act, 'ride:' + RD().no, DN());
-  if (stage === 'incar') act.onclick = () => toast('Trip link copied (prototype)');
   if (stage === 'after') {
     let picked = 0;
     $$('#stars button').forEach((b, i) => b.onclick = () => {
@@ -2421,14 +2936,12 @@ function wireRide() {
       act.disabled = false;
     });
     act.onclick = () => {
-      const first = !(S.ride && S.ride.rated);    // editing a rating doesn't pay out twice
+      if (!riderTripFinished()) return;
       rated = picked;
-      S.ride = { idx: rideIdx, stage: 'after', rated, gain: S.ride && S.ride.gain };
-      if (first) {
-        const rows = riderRows();
-        S.points += gainOfRows(rows); S.lastRun = { rows, rank: areaRankText() }; S.ride.gain = gainOfRows(rows);
-        save(); runPoints(act, { rows, rank: S.lastRun.rank });
-      } else { save(); renderRide(); toast('Rating updated'); }
+      S.ride.rated = rated;
+      save();
+      renderRide();
+      toast('Rating saved');
     };
   }
 }
@@ -2437,7 +2950,11 @@ let rated = 0;
 const gainOfRows = rows => rows.reduce((t, r) => t + r[3], 0);
 document.addEventListener('click', e => {
   if (e.target.closest('#editRate')) { rated = 0; renderRide(); }
-  const vp = e.target.closest('#viewPts'); if (vp && S.lastRun) runPoints(vp, { instant: true, rows: S.lastRun.rows, rank: S.lastRun.rank });
+  const vp = e.target.closest('#viewPts');
+  if (vp) {
+    const run = S.ride?.pointRun || S.lastRun;
+    if (run) runPoints(vp, { ...run, instant: true });
+  }
   if (e.target.closest('#toMyRides')) { show('my-rides', 'bk'); }
   if (e.target.closest('[data-myreport]')) return;
   const op = e.target.closest('[data-open]');
@@ -2450,8 +2967,13 @@ function openTarget(go) {
   if (!go) return;
   if (go === 'ride') { if (S.ride) { rideFrom = 'my-rides'; viewRide(S.ride.idx); } else show('my-rides'); return; }
   if (go.startsWith('drive:')) { curDrive = +go.split(':')[1]; show(S.drives.some(d => d.id === curDrive) ? 'drive' : 'my-rides'); return; }
-  if (go.startsWith('report:')) { show('settings'); openMyReport(+go.split(':')[1]); return; }
-  if (go === 'profile#reports' || go === 'settings#reports') { show('settings'); setTimeout(() => { const el = $('#pfReports'); if (el) el.scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'start' }); }, 80); return; }
+  if (go.startsWith('report:') || go === 'profile#reports' || go === 'settings#reports') {
+    show('settings');
+    const body = $('#stBody'), reports = $('#pfReports');
+    body.scrollTop += reports.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    if (go.startsWith('report:')) openMyReport(+go.split(':')[1]);
+    return;
+  }
   show(go);
 }
 /* points rundown: circle fill from the button, count up, then pan to the breakdown */
@@ -2461,11 +2983,9 @@ pill($('#asPill'), v => pointsAs = v);
 const bar = n => Math.min(1, n / 20);
 function riderRows() {
   if (pointsAs === 'driver') return driverRows({ riders: ['Rider X', 'Rider Y'], fromReq: 1, mi: RD().mi });
-  const d = RD(), N = DN(), rows = [['route', 'Ride completed', `${d.from} → UH Mānoa`, 10, bar(10), true]];
+  const d = RD(), N = DN(), rows = [['route', 'Ride completed', `${d.from} → ${d.to}`, 10, bar(10), true]];
   if (!d.known) rows.push(['users', 'New person', 'First ride with ' + N, 5, bar(5), true]);
   rows.push(['near', 'Distance', `${d.mi} mi · 1 pt per 5 mi`, Math.floor(d.mi / 5), bar(Math.floor(d.mi / 5)), true]);
-  if (myReq) rows.push(['mega', 'Request filled', N + ' picked up your request', 5, bar(5), true]);
-  rows.push(['star', 'Rated your driver', 'Thanks for the feedback', 2, bar(2), true]);
   return rows;
 }
 function driverRows(dv) {
@@ -2608,30 +3128,50 @@ function acceptPending() {
   if (current !== 'ride' || rideIdx !== i) { if (RENDER[current]) RENDER[current](); return; }
   sub = 'accepted'; stage = 'joined'; rated = 0; setPill($('#stagePill'), 'joined'); rideFrom = 'hub'; $('#ride .back').dataset.go = 'hub'; renderRide();
 }
-function requestSeat() {
+function requestSeat(sure) {
+  if ($('#act').disabled) return;
   if (!S.signedIn) { afterLogin = 'ride'; show('signin'); return; }
   const act = $('#act'), i = rideIdx;
-  if (S.ride && S.ride.stage === 'after' && S.ride.rated) archiveRide();
+  if (!sure && S.ride && S.ride.idx !== i && S.ride.stage !== 'after') {
+    const o = RIDES[S.ride.idx], booked = S.ride.stage !== 'requested';
+    ask(booked ? 'Give up your booked seat?' : 'Cancel your other request?',
+      `You ${booked ? 'have a seat' : 'asked for a seat'} with Driver ${o.who} (${esc(o.from)}, ${o.t} ${o.p}). You can only hold one ride at a time.`,
+      booked ? 'Give up seat and request' : 'Cancel it and request', () => {
+        if (!booked && S.ride?.stage === 'joined') { requestSeat(); return; }
+        clearTimeout(acceptTimer); S.ride = null; save(); requestSeat(true);
+      });
+    return;
+  }
+  if (S.ride?.stage === 'after' && hasFinishedRiderTrip(S.ride)) archiveRide();
+  clearTimeout(timer);
   act.classList.add('waiting'); act.innerHTML = '<span class="spin"></span>Sending request'; act.disabled = true;
   const gen = demoGen;
+  S.ride = { idx: i, stage: 'requested', rated: 0, acceptAt: Date.now() + 3300 };
+  save();
+  schedulePending();
   timer = setTimeout(() => {
-    if (gen !== demoGen) return;
-    S.ride = { idx: i, stage: 'requested', rated: 0, alt: altTimes[i] || undefined, acceptAt: Date.now() + 2600 }; delete altTimes[i]; save();
-    if (current === 'ride' && rideIdx === i) { sub = 'requested'; renderRide(); }
-    schedulePending();
+    if (gen === demoGen && current === 'ride' && rideIdx === i && S.ride?.stage === 'requested') {
+      sub = 'requested';
+      renderRide();
+    }
   }, 700);
 }
-/* a finished, rated ride moves into Past */
+/* Keep finished rides even when the rider skips rating. */
 function archiveRide() {
   const d = RIDES[S.ride.idx];
-  S.past.unshift({ route: `${d.from} → UH Mānoa`, when: 'Dec 10', time: d.t, who: 'Driver ' + d.who, stars: S.ride.rated, gain: S.lastRun ? gainOfRows(S.lastRun.rows) : 0 });
+  S.past.unshift({ date: demoDay, route: `${d.from} → ${d.to}`, when: 'Today', time: d.t, who: 'Driver ' + d.who, stars: S.ride.rated, gain: S.ride.gain ?? 0 });
   S.ride = null; save();
 }
 /* the Stage control moves your ride along (stands in for time passing) */
 function setStage(v, render = true) {
   clearTimeout(timer); stage = v; sub = ''; setPill($('#stagePill'), v);
   if (v === 'before') { if (mine() && S.ride.stage !== 'after') S.ride = null; }
-  else { if (!mine()) rated = 0; S.ride = { idx: rideIdx, stage: v, rated: v === 'after' ? rated : 0 }; if (v !== 'after') rated = 0; }
+  else {
+    const previous = mine() ? S.ride : null;
+    rated = v === 'after' ? previous?.rated || 0 : 0;
+    S.ride = { ...previous, idx: rideIdx, stage: v, rated: previous?.rated || 0,
+      sharingLocation: ['pickup', 'incar'].includes(v) && !!previous?.sharingLocation };
+  }
   save(); if (render) renderRide();
 }
 pill($('#stagePill'), v => { setStage(v, false); show('ride'); });
@@ -2657,7 +3197,8 @@ function toggleChat(btn, anchor, key, who) {
     e.preventDefault(); const v = inp.value.trim(); if (!v) return;
     $('.hint', log)?.remove();
     log.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(v)}</div>`); inp.value = ''; keep();
-    setTimeout(() => { log.insertAdjacentHTML('beforeend', '<div class="msg">Got it, see you then.</div>'); keep(); }, 1400);
+    const gen = demoGen;
+    setTimeout(() => { if (gen === demoGen) { log.insertAdjacentHTML('beforeend', '<div class="msg">Got it, see you then.</div>'); keep(); } }, 1400);
   };
   box.scrollIntoView({ behavior: animOn() ? 'smooth' : 'auto', block: 'nearest' });
 }
@@ -2672,8 +3213,14 @@ function sheetPeek(sheet) { const g = $('.grab', sheet); return g.offsetTop + g.
 function setSheet(sheet, collapsed) {
   sheet.style.transform = '';
   sheet.classList.toggle('collapsed', collapsed);
+  $('.grab', sheet).setAttribute('aria-expanded', String(!collapsed));
   sheet.style.setProperty('--peek', sheetPeek(sheet) + 'px');
 }
+document.addEventListener('click', e => {
+  const g = e.target.closest('.grab'); if (!g || e.detail !== 0 || $('#device').classList.contains('desktop')) return;
+  const sheet = g.closest('.sheet'), c = !sheet.classList.contains('collapsed');
+  setSheet(sheet, c);
+});
 document.addEventListener('pointerdown', e => {
   const g = e.target.closest('.grab'); if (!g || $('#device').classList.contains('desktop')) return;
   const sheet = g.closest('.sheet'), h = sheet.offsetHeight, maxY = Math.max(0, h - sheetPeek(sheet));
@@ -2771,7 +3318,7 @@ function rideCards() {
     const { idx, stage: st, rated: rt } = S.ride, d = RIDES[idx], done = st === 'after';
     const status = { requested: 'Asked', joined: 'Joined', pickup: 'Pickup', incar: 'In car', after: rt ? 'Completed' : 'Rate' };
     (done ? past : up).push(rideCard({ time: `${d.t} ${d.p}`, day: done ? 'Today' : 'Tomorrow', mins: minsBetween(`${d.t} ${d.p}`, d.arr),
-      from: d.from, to: 'UH Mānoa', pin: done ? d.meet.split(',')[0] : `Meet ${meetAtFor(d)} · ${d.meet.split(',')[0]}`, who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no, pts: done && rt ? S.ride.gain || 0 : 0, spot: ['joined', 'pickup', 'incar'].includes(st) }));
+      from: d.from, to: d.to, pin: done ? d.meet.split(',')[0] : `Meet ${meetAtFor(d)} · ${d.meet.split(',')[0]}`, who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no, pts: done ? S.ride.gain || 0 : 0, spot: ['joined', 'pickup', 'incar'].includes(st) }));
   }
   for (const dv of S.drives) {
     const done = dv.status === 'done';
@@ -2829,12 +3376,13 @@ function reportStep(n) {
   if (n === 1) c.innerHTML = `${head('What happened?')}${isLive() ? SOS : ''}
     <div class="reasons rise">${REASONS.map(r => `<button class="reason" data-r="${r}">${r}</button>`).join('')}</div>`;
   if (n === 2) c.innerHTML = `${head(report.reason, true)}
+    <div class="report-form">
     <div class="label">Who is this about?</div>
     <div class="chips" id="rWho">${report.fixed ? `<button class="chip" aria-pressed="true">${esc(report.who)}</button>` : `<button class="chip" aria-pressed="true">${DN()}</button><button class="chip">Rider X</button><button class="chip">Rider Y</button>`}</div>
     <div class="label">Details (optional)</div>
     <textarea placeholder="Times, places, what was said. Anything that helps."></textarea>
     <p class="hint">Only the admin team sees this. The person you report isn't told who sent it.</p>
-    <button class="btn red" id="rSend">Send report</button>`;
+    </div><div class="report-actions"><button class="btn red" id="rSend">Send report</button></div>`;
   const canCancel = !report.fixed && mine() && (stage === 'joined' || stage === 'pickup');
   if (n === 3) c.innerHTML = `<div class="accepted"><svg class="okmark" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><path d="M26 41l9 9 19-20"/></svg>
     <h2>Report sent</h2><p>An admin will review it. You can see, edit or withdraw it from the notification or Settings.</p></div>
@@ -2844,6 +3392,11 @@ function reportStep(n) {
   c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
   $$('.reason', c).forEach(b => b.onclick = () => { report.reason = b.dataset.r; reportStep(2); });
   if ($('#rBack')) $('#rBack').onclick = () => reportStep(1);
+  if (n === 2 || n === 3) {
+    const heading = $('h3, h2', c);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
   if ($('#rCancelRide')) $('#rCancelRide').onclick = () => {
     $('#reportModal').hidden = true; S.ride = null; save(); setStage('before', false); renderRide(); toast('Seat cancelled');
   };
@@ -2854,15 +3407,70 @@ function reportStep(n) {
     S.reports.unshift({ id: rid, reason: report.reason, about: report.who, by: `${S.user.first} ${S.user.last}`, ride: report.ride ? '#' + report.ride : 'not linked to a ride', when: 'Today', details, status: 'open', fresh: true, mine: true, thread: [] }); save();
     notify(`Report sent: ${report.reason}. Tap to see or edit it.`, 'report:' + rid, true);
     refreshReports();
-    setTimeout(() => reportStep(3), 700);
+    const gen = demoGen;
+    setTimeout(() => { if (gen === demoGen && b.isConnected && !$('#reportModal').hidden) reportStep(3); }, 700);
   };
 }
 
 /* ================= OFFER ================= */
 const oFrom = $('#oFrom'), oTo = $('#oTo');
+const offerMap = $('#offer-1 [data-mapkey="offer"]');
+const offerPinButtons = $$('#offer-1 [data-pick]');
+const offerFields = { from: oFrom, to: oTo };
+const offerPins = { from: null, to: [560, 200] };
+let offerPinTarget = null;
 const o1 = () => $('#o1next').disabled = !(oFrom.value.trim() && oTo.value.trim());
-oFrom.oninput = oTo.oninput = o1;
-single($('#pastRides'), (t, c) => { oFrom.value = c.dataset.f; oTo.value = c.dataset.t; o1(); });
+
+function offerRouteSVG({ from, to }, background = '') {
+  const path = from && to ? `<path d="M ${from.join(' ')} L ${to.join(' ')}" stroke="#103c30" stroke-width="6" stroke-linecap="round"/>` : '';
+  return svg(background + path + (from ? pinA(...from, 'Pickup') : '') + (to ? pinB(...to, 'Drop-off') : ''));
+}
+
+function setOfferPinTarget(target, message) {
+  offerPinTarget = target;
+  offerPinButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.pick === target));
+  offerMap.toggleAttribute('data-pinning', Boolean(target));
+  $('#deskmap').toggleAttribute('data-offer-pinning', Boolean(target));
+  $('#offerPinHint').textContent = message || 'Type a place or use Pin to choose it on the map.';
+}
+
+function placeOfferPin(element, event) {
+  if (!offerPinTarget) return;
+  const point = mapPoint(element, event);
+  if (!point) return;
+  const target = offerPinTarget;
+  const name = placeAt(...point);
+  offerPins[target] = point;
+  offerFields[target].value = 'Pin near ' + name;
+  $$('#pastRides .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
+  setOfferPinTarget(null, `${target === 'from' ? 'Pickup' : 'Drop-off'} pinned near ${name}.`);
+  o1();
+  paintAll();
+}
+
+offerPinButtons.forEach(button => button.onclick = () => {
+  const target = button.dataset.pick;
+  setOfferPinTarget(target === offerPinTarget ? null : target,
+    target === offerPinTarget ? '' : `Tap the map to pin your ${target === 'from' ? 'pickup' : 'drop-off'}.`);
+});
+offerMap.addEventListener('click', event => placeOfferPin(event.currentTarget, event));
+Object.entries(offerFields).forEach(([target, field]) => field.oninput = () => {
+  offerPins[target] = null;
+  $$('#pastRides .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
+  setOfferPinTarget(null);
+  o1();
+  paintAll();
+});
+single($('#pastRides'), (text, chip) => {
+  oFrom.value = chip.dataset.f;
+  oTo.value = chip.dataset.t;
+  const towardCampus = chip.dataset.t === 'UH Mānoa';
+  offerPins.from = towardCampus ? [250, 470] : [560, 200];
+  offerPins.to = towardCampus ? [560, 200] : [250, 470];
+  setOfferPinTarget(null);
+  o1();
+  paintAll();
+});
 let day = 'Tomorrow', seats = 3;
 const oDayFmt = v => new Date(v + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const o2 = () => { $('#o2next').disabled = !(day && $('#oTime').value); };
@@ -2883,7 +3491,7 @@ $('#sMinus').onclick = () => {
   if (typeof askersLimit === 'function') askersLimit();
 };
 $('#sPlus').onclick = () => { seats = Math.min(6, seats + 1); $('#sCount').textContent = seats; if (typeof askersLimit === 'function') askersLimit(); };
-function fmt(v) { const [h, m] = v.split(':'); const H = +h; return `${(H % 12) || 12}:${m} ${H < 12 ? 'AM' : 'PM'}`; }
+function fmt(v) { if (!v || !v.includes(':')) return ''; const [h, m] = v.split(':'); const H = +h; return `${(H % 12) || 12}:${m} ${H < 12 ? 'AM' : 'PM'}`; }
 function ptsBreakdown() {
   const added = $$('#askers button[aria-pressed=true]').length;
   const riders = Math.max(seats, added);
@@ -2908,31 +3516,58 @@ $$('#askers button').forEach(b => b.onclick = () => {
   if (on && $$('#askers button[aria-pressed=true]').length >= seats) { toast(`Only ${seats} seat${seats > 1 ? 's' : ''} to fill`); return; }
   b.setAttribute('aria-pressed', on); b.textContent = on ? 'Added ✓' : 'Add'; renderPts(); askersLimit();
 });
-function fillSummary() {
-  renderPts();
-  $('#oSummary').innerHTML = `
-    <div class="row"><span>Route</span><b>${esc(oFrom.value)} → ${esc(oTo.value)}</b></div>
-    <div class="row"><span>When</span><b>${day}, ${fmt($('#oTime').value)}</b></div>
-    <div class="row"><span>Seats</span><b>${seats}</b></div>
-    ${repeatDays().length ? `<div class="row"><span>Repeats</span><b>Every ${repeatDays().join(', ')}</b></div>` : ''}`;
+/* review screen: Edit jumps to that step; its Next button then comes straight back here */
+const NEXT_LABEL = { o1next: 'Next', o2next: 'Next' };
+function offerEditMode(on) {
+  $('#o1next').dataset.go = on ? 'offer-3' : 'offer-2'; $('#o1next').textContent = on ? 'Back to review' : NEXT_LABEL.o1next;
+  $('#o2next').dataset.go = 'offer-3'; $('#o2next').textContent = on ? 'Back to review' : NEXT_LABEL.o2next;
 }
+function fillSummary() {
+  renderPts(); offerEditMode(false);
+  const edit = (step, what) => `<button class="editbtn" type="button" data-offeredit="${step}" aria-label="Edit ${what}">Edit</button>`;
+  $('#oSummary').innerHTML = `
+    <div class="row"><span>Route</span><b>${esc(oFrom.value)} → ${esc(oTo.value)}</b>${edit('offer-1', 'route')}</div>
+    <div class="row"><span>When</span><b>${day}, ${fmt($('#oTime').value)}</b>${edit('offer-2', 'day and time')}</div>
+    <div class="row"><span>Seats</span><b>${seats}</b>${edit('offer-2', 'seats')}</div>
+    ${repeatDays().length ? `<div class="row"><span>Repeats</span><b>Every ${repeatDays().join(', ')}</b>${edit('offer-2', 'repeat days')}</div>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-offeredit]'); if (!b) return;
+  offerEditMode(true); show(b.dataset.offeredit, 'bk');
+});
 $('#postRide').onclick = () => {
-  const b = $('#postRide'); b.innerHTML = '<span class="spin"></span>Posting'; b.disabled = true;
+  const b = $('#postRide'), gen = demoGen;
+  b.dataset.label = b.textContent;
+  b.innerHTML = '<span class="spin"></span>Posting';
+  b.disabled = true;
+  const invited = $$('#askers button[aria-pressed=true]').map(x => x.closest('.asker').querySelector('b').textContent);
+  const points = ptsBreakdown().total;
+  const draft = { from: oFrom.value.trim(), to: oTo.value.trim(), day, time: fmt($('#oTime').value), seats,
+    pins: { ...offerPins }, note: $('#offer-3 textarea').value.trim(), repeat: repeatDays() };
   setTimeout(() => {
-    $('#doneTitle').textContent = `${oFrom.value} → ${oTo.value}`;
-    $('#doneSub').textContent = `${day}, ${fmt($('#oTime').value)} · ${seats} seats open${repeatDays().length ? ' · repeats every ' + repeatDays().join(', ') : ''}`;
-    const added = $$('#askers button[aria-pressed=true]').length;
-    $('#donePts').innerHTML = `<b style="color:var(--accent)">Up to ${ptsBreakdown().total} points</b> once riders confirm.` + (added ? ` ${added} requested rider${added > 1 ? 's were' : ' was'} invited.` : '');
-    const invited = $$('#askers button[aria-pressed=true]').map(x => x.closest('.asker').querySelector('b').textContent);
-    const dv = { id: S.nextId++, no: S.nextId++, from: oFrom.value, to: oTo.value, day, time: fmt($('#oTime').value), seats, mi: 14,
-      invited, riders: [], requests: [], fromReq: 0, status: 'open', note: $('#offer-3 textarea').value.trim(), repeat: repeatDays() };
+    if (gen !== demoGen) return;
+    const dv = { ...draft, id: S.nextId++, no: S.nextId++, mi: 14,
+      invited, riders: [], requests: [], fromReq: 0, status: 'open' };
+    $('#doneTitle').textContent = `${dv.from} → ${dv.to}`;
+    $('#doneSub').textContent = `${dv.day}, ${dv.time} · ${dv.seats} seats open${dv.repeat.length ? ' · repeats every ' + dv.repeat.join(', ') : ''}`;
+    const added = invited.length;
+    $('#donePts').innerHTML = `<b style="color:var(--accent)">Up to ${points} points</b> once riders confirm.` + (added ? ` ${added} requested rider${added > 1 ? 's were' : ' was'} invited.` : '');
     S.drives.unshift(dv); curDrive = dv.id; save();
     driveTimeline(dv.id);
     show('offer-done');
-    b.innerHTML = 'Post ride'; b.disabled = false;
+    b.textContent = b.dataset.label;
+    b.disabled = false;
   }, 800);
 };
-$('[data-reset]').addEventListener('click', () => { oFrom.value = ''; $$('#pastRides .chip').forEach(x => x.setAttribute('aria-pressed', false)); o1(); });
+$('[data-reset]').addEventListener('click', () => {
+  oFrom.value = '';
+  oTo.value = 'UH Mānoa';
+  offerPins.from = null;
+  offerPins.to = [560, 200];
+  $$('#pastRides .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
+  setOfferPinTarget(null);
+  o1();
+});
 
 /* ================= DRIVER: posted rides (state + simulated riders) ================= */
 let curDrive = 0;
@@ -2946,7 +3581,7 @@ function seedDrive() {
 /* after posting: invited request riders say yes, then a new rider asks for a seat */
 function driveTimeline(id) {
   const gen = demoGen;
-  const later = (ms, fn) => setTimeout(() => { if (gen !== demoGen) return; const dv = S.drives.find(d => d.id === id); if (dv && dv.status === 'open') { fn(dv); save(); if (current === 'drive' && RENDER.drive) RENDER.drive(); if (current === 'my-rides') RENDER['my-rides'](); } }, ms);
+  const later = (ms, fn) => setTimeout(() => { if (gen !== demoGen) return; const dv = S.drives.find(d => d.id === id); if (dv && dv.status === 'open' && !dv.trip?.started) { fn(dv); save(); if (current === 'drive' && RENDER.drive) RENDER.drive(); if (current === 'my-rides') RENDER['my-rides'](); } }, ms);
   later(3500, dv => dv.invited.splice(0).slice(0, Math.max(0, dv.seats - dv.riders.length)).forEach(n => { dv.riders.push(n); dv.fromReq++; notify(`${n} said yes to your ${dv.day.toLowerCase()} ${dv.time} ride.`, 'drive:' + dv.id); }));
   later(7000, dv => { if (dv.riders.length + dv.requests.length < dv.seats) { dv.requests.push({ name: 'Rider M', note: 'Pickup at Kailua Town Center' }); notify(`Rider M asked for a seat on your ${dv.day.toLowerCase()} ${dv.time} ride.`, 'drive:' + dv.id); } });
 }
@@ -2999,8 +3634,8 @@ function authForm(form, emailL, goBtn, fields, onOk) {
     e.preventDefault();
     const em = $('input', $(emailL)).value;
     if (!uhOK(em)) { $(emailL).classList.add('bad'); $('.err', $(emailL)).hidden = false; return; }
-    const b = $(goBtn), label = b.textContent; b.innerHTML = '<span class="spin"></span>' + label; b.disabled = true;
-    setTimeout(() => { b.textContent = label; onOk(em.trim()); $(form).reset(); check(); }, 600);
+    const b = $(goBtn), label = b.textContent, gen = demoGen; b.dataset.label = label; b.innerHTML = '<span class="spin"></span>' + label; b.disabled = true;
+    setTimeout(() => { if (gen !== demoGen) return; b.textContent = label; onOk(em.trim()); $(form).reset(); check(); }, 600);
   };
 }
 function signedInNow() {
@@ -3008,19 +3643,26 @@ function signedInNow() {
   const to = afterLogin || 'hub'; afterLogin = '';
   to === 'ride' ? viewRide(rideIdx) : show(to);
 }
+/* each UH email keeps its own demo account; a new email starts empty, not as the sample student */
+function loadAccounts() { try { return JSON.parse(localStorage.getItem(ACCTS)) || {}; } catch (e) { return {}; } }
+function switchAccount(em, fresh) {
+  const key = em.toLowerCase(); if (key === S.user.email.toLowerCase() && !fresh) return;
+  demoGen++; clearTimeout(timer); clearTimeout(acceptTimer); clearChats(); resetPeopleFilters();
+  const all = loadAccounts(); all[S.user.email.toLowerCase()] = S;
+  const keep = { admin: S.admin, settings: S.settings, reports: S.reports.filter(r => !r.mine), nextId: S.nextId };
+  const saved = !fresh && all[key];
+  S = saved ? { ...DEF(), ...saved, ...keep, reports: [...keep.reports, ...(saved.reports || []).filter(r => r.mine)] }
+    : { ...DEF(), ...keep, user: { first: '', last: '', email: em, area: 'Kailua', car: '', seats: 3 }, points: 0, past: [], drives: [], ride: null, myReq: null, lastRun: null, badges: [], notes: [], sampleHistory: false };
+  try { localStorage.setItem(ACCTS, JSON.stringify(all)); } catch (e) {}
+  stage = 'before'; rated = 0; sub = ''; if (S.ride) schedulePending();
+}
 authForm('#signupForm', '#suEmailL', '#suGo', ['#suEmail', '#suFirst', '#suLast', '#suPass'], em => {
-  if (em.toLowerCase() !== S.user.email.toLowerCase()) {
-    // a different person: their own empty history, not the sample student's
-    demoGen++; clearTimeout(timer); clearTimeout(acceptTimer);
-    const keep = { admin: S.admin, settings: S.settings, reports: S.reports.filter(r => !r.mine), nextId: S.nextId };
-    S = { ...DEF(), ...keep, user: { first: '', last: '', email: em, area: 'Kailua', car: '', seats: 3 }, points: 0, past: [], drives: [], ride: null, lastRun: null, badges: [], notes: [], sampleHistory: false };
-    stage = 'before'; rated = 0; sub = '';
-  }
+  if (em.toLowerCase() !== S.user.email.toLowerCase()) switchAccount(em, true);
   S.user.email = em; S.user.first = $('#suFirst').value.trim() || S.user.first; S.user.last = $('#suLast').value.trim() || S.user.last;
   S.notes.unshift({ id: S.nextId++, t: 'Your UH email is verified. You can ride and drive.', go: 'profile', read: false, at: 'Just now' });
   signedInNow(); toast(`Welcome, ${S.user.first}`);
 });
-authForm('#signinForm', '#siEmailL', '#siGo', ['#siEmail', '#siPass'], em => { S.user.email = em; signedInNow(); });
+authForm('#signinForm', '#siEmailL', '#siGo', ['#siEmail', '#siPass'], em => { switchAccount(em); if (!S.user.first) toast('New account: add your name in Profile'); signedInNow(); });
 RENDER.signin = () => { $('#siWhy').textContent = afterLogin ? 'Sign in with your UH email to keep going. You\'ll come right back.' : 'Sign in with your UH email.'; };
 function signOut() {
   ask('Sign out?', 'You can sign back in any time with your UH email.', 'Sign out', () => { S.signedIn = false; afterLogin = ''; save(); show('home', 'bk'); toast('Signed out'); }, false);
@@ -3069,7 +3711,7 @@ function signOut() {
 
   function driverAvatar(letter) {
     const content = letter ? 'D' + letter
-      : typeof avatarInner === 'function' ? avatarInner(S.user) : esc(initials(S.user));
+      : S.user.anonymousLeaderboard ? ic('user') : avatarInner(S.user);
     return `<span class="avatar public-avatar" aria-hidden="true">${content}</span>`;
   }
 
@@ -3091,7 +3733,8 @@ function signOut() {
       drivers.push(['', S.points]);
     }
     drivers.sort((a, b) => b[1] - a[1]);
-    const name = letter => letter ? 'Driver ' + letter : esc([S.user.first, S.user.last].filter(Boolean).join(' ') || 'You');
+    const name = letter => letter ? 'Driver ' + letter
+      : S.user.anonymousLeaderboard ? 'Anonymous' : esc(accountName(S.user) || 'You');
     const you = '<span class="public-you">You</span>';
     const animate = (typeof animOn !== 'function' || animOn())
       && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3274,27 +3917,49 @@ function hubNextCard({ time, day, ride, drive }) {
   </article>`;
 }
 
+const demoDay = '2026-12-11';
+const samplePeople = [
+  ['Rider Q', 'rode', '2026-12-03'], ['Driver D', 'drove', '2026-11-28'],
+  ['Rider K', 'passenger', '2026-11-21'], ['Driver C', 'drove', '2026-11-14'],
+  ['Rider J', 'rode', '2026-11-07'], ['Rider W', 'passenger', '2026-10-30'],
+  ['Driver B', 'drove', '2026-05-04'], ['Rider H', 'rode', '2026-04-17'],
+  ['Rider T', 'passenger', '2026-02-06'],
+].map(([name, role, date]) => ({ name, role, date }));
+const personDate = (date, when) => {
+  if (date) return date;
+  if (when === 'Today' || !when) return demoDay;
+  const parsed = new Date(when + ' 2026 12:00 UTC');
+  return Number.isNaN(+parsed) ? demoDay : parsed.toISOString().slice(0, 10);
+};
+const personDateLabel = date => new Date(date + 'T12:00:00Z').toLocaleDateString('en-US',
+  { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const personSemester = date => (date.slice(5, 7) >= '08' ? 'Fall ' : 'Spring ') + date.slice(0, 4);
+
 function hubHistory(drives) {
   const completed = S.ride?.stage === 'after' ? RIDES[S.ride.idx] : null;
-  const history = [
-    ...(completed ? [{ when: 'Today', route: `${completed.from} → UH Mānoa`, who: 'Driver ' + completed.who, target: 'data-open' }] : []),
-    ...drives.map(drive => ({
-      when: drive.completedOn || 'Dec 10', route: `${drive.from} → ${drive.to}`, target: `data-drive="${drive.id}"`,
-    })),
-    ...S.past,
-  ];
-  // newest first: today's ride, then your drives, then older rides
   const met = [
-    ...(completed ? [{ name: 'Driver ' + completed.who, role: 'drove', when: 'Today', ride: completed.no },
-      { name: 'Rider X', role: 'rode', when: 'Today', ride: completed.no }, { name: 'Rider Y', role: 'rode', when: 'Today', ride: completed.no }] : []),
-    ...drives.flatMap(drive => drive.riders.map(name => ({ name, role: 'passenger', when: drive.completedOn || 'Today', ride: drive.no }))),
-    ...S.past.map(ride => ({ name: ride.who, role: 'drove', when: ride.when })),
-    // older sample history so filtering has something to do (sample student only)
-    ...(S.sampleHistory === false ? [] : [{ name: 'Rider Q', role: 'rode', when: 'Dec 3' }, { name: 'Driver D', role: 'drove', when: 'Nov 28' },
-    { name: 'Rider K', role: 'passenger', when: 'Nov 21' }, { name: 'Driver C', role: 'drove', when: 'Nov 14' },
-    { name: 'Rider J', role: 'rode', when: 'Nov 7' }, { name: 'Rider W', role: 'passenger', when: 'Oct 30' }]),
-  ];
-  const people = met.filter((person, index) => met.findIndex(other => other.name === person.name) === index);
+    ...(completed ? [['Driver ' + completed.who, 'drove'], ['Rider X', 'rode'], ['Rider Y', 'rode']]
+      .map(([name, role]) => ({ name, role, date: demoDay, ride: completed.no })) : []),
+    ...drives.flatMap(drive => drive.riders.map(name => ({
+      name, role: 'passenger', date: personDate(drive.completedDate, drive.completedOn), ride: drive.no,
+    }))),
+    ...S.past.map(ride => ({ name: ride.who, role: 'drove', date: personDate(ride.date, ride.when) })),
+    ...(S.sampleHistory === false ? [] : samplePeople),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const semesters = [...new Set(met.map(person => personSemester(person.date)))];
+  const inPeriod = person => {
+    if (hubPeriod === 'all') return true;
+    if (hubPeriod === 'custom') return (!hubDates.from || person.date >= hubDates.from) && (!hubDates.to || person.date <= hubDates.to);
+    return personSemester(person.date) === hubPeriod;
+  };
+  const unique = list => [...new Map(list.slice().reverse().map(person => [person.name, person])).values()];
+  const period = met.filter(inPeriod);
+  const roles = [['all', 'users', 'All'], ...Object.entries(ROLES).map(([key, role]) => [key, role.icon, role.text])];
+  const peopleFor = role => unique(period.filter(person => role === 'all' || person.role === role));
+  const people = peopleFor(hubPeopleFilter).sort((a, b) => hubPeopleSort === 'oldest'
+    ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+  const option = (value, label, active) => `<option value="${esc(value)}"${active === value ? ' selected' : ''}>${esc(label)}</option>`;
+  const rows = hubPeopleAll ? people : people.slice(0, 5);
   return `<section class="hub-history">
     <h2 class="label">Past rides</h2>
     ${rideCards().past.length ? `<div class="hub-scroll hub-cards">${rideCards().past.join('')}</div>`
@@ -3302,15 +3967,25 @@ function hubHistory(drives) {
   </section>
   <section class="hub-history">
     <h2 class="label">People you've ridden with</h2>
-    <div class="peoplebar" role="group" aria-label="Filter people">${[['all', 'users', 'All'], ...Object.entries(ROLES).map(([k, r]) => [k, r.icon, r.text])].map(([k, icn, t]) =>
-      `<button class="chip" data-pfilter="${k}" aria-pressed="${hubPeopleFilter === k}">${ic(icn)}${t} <small>${k === 'all' ? people.length : people.filter(p => p.role === k).length}</small></button>`).join('')}</div>
-    ${people.length ? `<div class="hub-people">${(() => { const list = people.filter(p => hubPeopleFilter === 'all' || p.role === hubPeopleFilter); hubPeopleCount = list.length; return hubPeopleAll ? list : list.slice(0, 5); })().map(({ name, role, when, ride }) => {
+    <div class="people-dates">
+      <label>Period <select id="peoplePeriod">${option('all', 'All time', hubPeriod)}${semesters.map(semester => option(semester, semester, hubPeriod)).join('')}${option('custom', 'Custom period', hubPeriod)}</select></label>
+      <label>Sort <select id="peopleSort">${option('newest', 'Newest first', hubPeopleSort)}${option('oldest', 'Oldest first', hubPeopleSort)}</select></label>
+    </div>
+    ${hubPeriod === 'custom' ? `<form class="people-dates" id="peopleRange">
+      <label>From <input type="date" name="from" value="${hubDates.from}"></label>
+      <label>Through <input type="date" name="to" value="${hubDates.to}"></label>
+      <button class="btn sm" type="submit">Apply dates</button>
+    </form>` : ''}
+    <div class="peoplebar" role="group" aria-label="Filter people">${roles.map(([key, icon, label]) =>
+      `<button class="chip" data-pfilter="${key}" aria-pressed="${hubPeopleFilter === key}">${ic(icon)}${label} <small>${peopleFor(key).length}</small></button>`).join('')}</div>
+    ${rows.length ? `<div class="hub-people">${rows.map(({ name, role, date, ride }) => {
+      const when = personDateLabel(date);
       const monogram = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('');
       return `<button class="hub-person" data-person="${esc(name)}" data-role="${role}" data-when="${esc(when)}" ${ride ? `data-rideno="${ride}"` : ''}>
         <span class="avatar ${ROLES[role].cls}" aria-hidden="true">${esc(monogram)}<i>${ic(ROLES[role].icon)}</i></span>
-        <span><b>${esc(name)}</b>${roleChip(role)}</span><time>${ic('calendar')}${esc(when)}</time><span class="chev">›</span></button>`;
-    }).join('') || '<p class="empty" style="padding:12px">Nobody here yet.</p>'}</div>
-    ${hubPeopleCount > 5 ? `<button class="link hub-more" id="hubMore">${hubPeopleAll ? 'Show less' : `Show all ${hubPeopleCount}`}</button>` : ''}` : '<p class="empty">Nobody yet. People you ride with show up here.</p>'}
+        <span><b>${esc(name)}</b>${roleChip(role)}</span><time datetime="${date}">${ic('calendar')}${esc(when)}</time><span class="chev">›</span></button>`;
+    }).join('')}</div>` : '<p class="empty">Nobody matches these filters.</p>'}
+    ${people.length > 5 ? `<button class="link hub-more" id="hubMore">${hubPeopleAll ? 'Show less' : `Show all ${people.length}`}</button>` : ''}
   </section>`;
 }
 
@@ -3334,7 +4009,12 @@ RENDER['ride-chat'] = () => {
   hubChat = null;
 };
 
-let hubBadgesShown = 0, hubPeopleFilter = 'all', hubPeopleAll = false, hubPeopleCount = 0;
+let hubBadgesShown = 0, hubPeopleFilter = 'all', hubPeopleAll = false;
+let hubPeriod = 'all', hubPeopleSort = 'newest', hubDates = { from: '', to: '' };
+function resetPeopleFilters() {
+  hubPeriod = 'all'; hubPeopleSort = 'newest'; hubPeopleFilter = 'all';
+  hubPeopleAll = false; hubDates = { from: '', to: '' };
+}
 /* phone: tilt the pass with your finger, or by tilting the phone */
 let passGyro = 'off';
 function passTilt(x, y) {
@@ -3410,6 +4090,26 @@ RENDER.hub = () => {
   $$('#hubBody [data-hub-toast]').forEach(button => button.onclick = () => toast(button.dataset.hubToast));
   $('#hubInvite').onclick = () => toast('Invite link copied (prototype)');
   const keepPlace = fn => { const body = $('#hubBody'), top = body.scrollTop; fn(); RENDER.hub(); body.scrollTop = top; };
+  const changePeople = (id, update) => {
+    keepPlace(() => { update(); hubPeopleAll = false; });
+    $('#' + id)?.focus({ preventScroll: true });
+  };
+  $('#peoplePeriod').onchange = event => changePeople('peoplePeriod', () => { hubPeriod = event.target.value; });
+  $('#peopleSort').onchange = event => changePeople('peopleSort', () => { hubPeopleSort = event.target.value; });
+  const range = $('#peopleRange');
+  if (range) {
+    const { from, to } = range.elements;
+    from.oninput = to.oninput = () => to.setCustomValidity('');
+    range.onsubmit = event => {
+      event.preventDefault();
+      if (from.value && to.value && from.value > to.value) {
+        to.setCustomValidity('Choose an end date on or after the start date.');
+        to.reportValidity();
+        return;
+      }
+      changePeople('peoplePeriod', () => { hubDates = { from: from.value, to: to.value }; });
+    };
+  }
   $$('#hubBody [data-pfilter]').forEach(b => b.onclick = () => keepPlace(() => { hubPeopleFilter = b.dataset.pfilter; hubPeopleAll = false; }));
   if ($('#hubMore')) $('#hubMore').onclick = () => keepPlace(() => { hubPeopleAll = !hubPeopleAll; });
 
@@ -3481,6 +4181,11 @@ RENDER.settings = () => {
         <input type="checkbox" role="switch" id="pfAnim" aria-labelledby="pfAnimLabel" aria-describedby="pfAnimHint" ${accountMotion() ? 'checked' : ''}>
         <span class="pf-switch" aria-hidden="true"></span>
       </label>
+      <label class="pf-motion">
+        <span><b id="pfAnonLabel">Anonymous on the leaderboard</b><small id="pfAnonHint">Show “Anonymous” in the driver rankings. People you rode with still see your name in their ride history.</small></span>
+        <input type="checkbox" role="switch" id="pfAnon" aria-labelledby="pfAnonLabel" aria-describedby="pfAnonHint" ${S.user.anonymousLeaderboard ? 'checked' : ''}>
+        <span class="pf-switch" aria-hidden="true"></span>
+      </label>
       <button data-go="safety">${ic('shield')}Safety and privacy</button>
       <button id="pfPassword">${ic('lock')}Change password</button>
       ${S.admin ? `<button data-go="admin">${ic('gear')}Admin console</button>` : ''}
@@ -3494,7 +4199,11 @@ RENDER.settings = () => {
       </button>`).join('') || '<p class="empty">No reports</p>'}
     </section>`;
   $('#pfAnim').onchange = event => setAnim(event.target.checked);
-  $('#pfPassword').onclick = () => toast('Change password (prototype)');
+  $('#pfAnon').onchange = event => {
+    S.user.anonymousLeaderboard = event.target.checked;
+    save();
+  };
+  $('#pfPassword').onclick = openChangePassword;
   $('.out', body).onclick = signOut;
 };
 
@@ -3569,120 +4278,6 @@ RENDER.profile = () => {
   refresh();
 };
 
-let accountAdminTab = 'reports';
-let accountReportFilter = 'open';
-
-function updateAccountReport(report, status) {
-  report.status = status;
-  save();
-  RENDER.admin();
-  toast(status === 'resolved' ? 'Resolved' : 'Dismissed');
-  const message = $('#toast');
-  const undo = document.createElement('button');
-  undo.type = 'button';
-  undo.className = 'account-undo';
-  undo.textContent = 'Undo';
-  message.append(' · ', undo);
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => message.classList.remove('on'), 6000);
-  undo.onclick = () => {
-    if (!S.admin || !message.classList.contains('on') || report.status !== status) return;
-    report.status = 'open';
-    save();
-    if (current === 'admin') RENDER.admin();
-    toast('Report reopened');
-  };
-}
-
-function renderAccountReports(body) {
-  const reports = S.reports.filter(report => accountReportFilter === 'all' || report.status === 'open');
-  body.insertAdjacentHTML('beforeend', `
-    <div class="chips" role="group" aria-label="Filter reports">
-      <button class="chip" data-report-filter="open" aria-pressed="${accountReportFilter === 'open'}">Open</button>
-      <button class="chip" data-report-filter="all" aria-pressed="${accountReportFilter === 'all'}">All</button>
-    </div>
-    ${reports.map((report, index) => `
-      <article class="rcard${report.fresh ? ' fresh' : ''}${report.status === 'open' ? '' : ' done'}">
-        <div class="rtop"><b>${esc(report.reason)}</b>
-          ${report.fresh ? '<span class="pillst open">New</span>' : ''}
-          <span class="pillst ${report.status === 'resolved' ? 'ok' : esc(report.status)}">${esc(report.status)}</span>
-        </div>
-        <div>About ${esc(report.about)} · reported by ${esc(report.by)}</div>
-        <small>Ride ${esc(report.ride)} · ${esc(report.when)}</small>
-        ${report.details ? `<p>${esc(report.details)}</p>` : '<small>No details provided</small>'}
-        ${report.status === 'open' ? `<div class="acts">
-          <button class="btn sm" data-report-index="${index}" data-report-status="resolved">Resolve</button>
-          <button class="btn sm ghost" data-report-index="${index}" data-report-status="dismissed">Dismiss</button>
-        </div>` : ''}
-      </article>`).join('') || '<p class="empty">No reports in this view.</p>'}`);
-  $$('[data-report-filter]', body).forEach(button => button.onclick = () => {
-    accountReportFilter = button.dataset.reportFilter;
-    RENDER.admin();
-  });
-  $$('[data-report-index]', body).forEach(button => button.onclick = () => {
-    updateAccountReport(reports[Number(button.dataset.reportIndex)], button.dataset.reportStatus);
-  });
-  const fresh = S.reports.filter(report => report.fresh);
-  if (fresh.length) {
-    fresh.forEach(report => delete report.fresh);
-    save();
-  }
-}
-
-function renderAccountUsers(body) {
-  const names = ['Driver A', 'Driver B', 'Driver C', 'Driver D', 'Rider P', 'Rider Q', 'Rider X', 'Rider Y'];
-  const points = [175, 150, 135, 85, 55, 35, 25, 10];
-  const users = names.map((name, index) => ({
-    name, email: name.toLowerCase().replace(' ', '.') + '@hawaii.edu', points: points[index], role: 'Student',
-  })).filter(user => user.email !== S.user.email.toLowerCase());
-  users.push({ name: accountName(S.user), email: S.user.email, points: S.points, role: S.admin ? 'Admin' : 'Student' });
-  body.insertAdjacentHTML('beforeend', `
-    <label class="search">${ic('search')}<input type="search" aria-label="Search users" placeholder="Search name or email"></label>
-    <div id="accountUserList"></div>`);
-  const search = $('.search input', body);
-  const list = $('#accountUserList');
-  const renderList = () => {
-    const query = search.value.trim().toLowerCase();
-    list.innerHTML = users.filter(user => `${user.name} ${user.email}`.toLowerCase().includes(query)).map(user => {
-      const reports = S.reports.filter(report => report.about.toLowerCase() === user.name.toLowerCase()).length;
-      return `<details class="account-user">
-        <summary class="urow">
-          <span class="avatar" aria-hidden="true">${esc(user.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase())}</span>
-          <span><b>${esc(user.name)}</b><small>${esc(user.email)}</small><small>${user.role} · ${user.points} points · ${reports} report${reports === 1 ? '' : 's'}</small></span>
-        </summary>
-        <div class="account-user-actions">
-          <button class="btn sm ghost">Make admin</button>
-          <button class="btn sm ghost">Suspend</button>
-        </div>
-      </details>`;
-    }).join('') || '<p class="empty">No users match your search.</p>';
-    $$('.account-user-actions button', list).forEach(button => button.onclick = () => toast(button.textContent + ' (prototype)'));
-  };
-  search.oninput = renderList;
-  renderList();
-}
-
-RENDER.admin = () => {
-  if (!S.admin) {
-    $('#adBody').replaceChildren();
-    show('profile', 'bk');
-    return;
-  }
-  const body = $('#adBody');
-  const count = S.reports.filter(report => report.status === 'open').length;
-  body.innerHTML = `<div class="seg" role="group" aria-label="Admin console sections">
-    <button data-admin-tab="reports" aria-pressed="${accountAdminTab === 'reports'}">Reports (${count})</button>
-    <button data-admin-tab="users" aria-pressed="${accountAdminTab === 'users'}">Users</button>
-  </div>`;
-  $$('[data-admin-tab]', body).forEach(button => button.onclick = () => {
-    accountAdminTab = button.dataset.adminTab;
-    RENDER.admin();
-    $(`[data-admin-tab="${accountAdminTab}"]`, body).focus();
-  });
-  if (accountAdminTab === 'reports') renderAccountReports(body);
-  else renderAccountUsers(body);
-};
-
 function accountRiderRow(name, detail, actions = '', confirmed = false) {
   const monogram = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
   return `<div class="req2${confirmed ? ' rider' : ''}">
@@ -3690,6 +4285,110 @@ function accountRiderRow(name, detail, actions = '', confirmed = false) {
     <div><b>${esc(name)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div>
     ${actions}
   </div>`;
+}
+
+function drivePickupCode(drive, index) {
+  return String(1000 + (drive.no * 17 + index * 137) % 9000);
+}
+
+function renderDriverTrip(body, drive) {
+  const trip = drive.trip || { checked: [], riderSharing: [], riderFinished: [], driverSharing: false };
+  const radius = drive.to.includes(' · ') ? 0.3 : 3;
+  const arrived = trip.started && trip.miles <= radius;
+  const active = arrived ? 2 : trip.started ? 1 : 0;
+  const section = document.createElement('section');
+  section.className = 'account-drive-group drive-trip';
+  section.innerHTML = `
+    <h2>Your trip</h2>
+    <ol class="drive-stages" aria-label="Trip progress">${['Meet up', 'On the way', 'Arrived', 'Done'].map((label, index) =>
+      `<li${index === active ? ' aria-current="step"' : ''}${index < active ? ' data-done' : ''}>${label}</li>`).join('')}</ol>
+    ${trip.started ? `<p class="hint" role="status">${trip.driverFinished ? 'Waiting for your riders to finish.' :
+      arrived ? 'You are within the drop-off zone.' : `${trip.miles.toFixed(1)} mi to ${esc(drive.to)}.`}</p>`
+      : `<p class="hint">Ask each rider for their four-digit pickup code. ${trip.checked.length} of ${drive.riders.length} checked in.</p>
+      ${drive.riders.map((name, index) => trip.checked.includes(name)
+        ? `<p class="hint">${ic('check')}${esc(name)} checked in</p>`
+        : `<form class="drive-code" data-check-rider="${index}">
+          <label>${esc(name)}’s pickup code<input name="code" inputmode="numeric" autocomplete="off" required pattern="[0-9]{4}" maxlength="4" placeholder="4 digits"></label>
+          <button type="submit" class="btn sm">Check in</button><p class="hint" role="status"></p>
+        </form>`).join('')}
+      <button class="btn" id="accountStartTrip" ${trip.checked.length ? '' : 'disabled'}>Start trip</button>`}
+    <button class="btn ghost" id="driveShare" aria-pressed="${trip.driverSharing}">${trip.driverSharing ? 'Stop sharing my location' : 'Share my location'}</button>
+    ${trip.driverSharing ? '<button class="btn ghost" id="driveTripLink" type="button">Share trip link</button>' : ''}
+    ${trip.started && !trip.driverFinished ? `<button class="btn" id="accountConfirmRiders" ${arrived ? '' : 'disabled'}>Finish trip</button>` : ''}
+    ${drive.riders.length ? `<details class="fold" id="rideSimulation"><summary>Simulate rider and location</summary><div class="in">
+      <p class="hint">Sample devices. Location on this trip is simulated.</p>
+      ${drive.riders.map((name, index) => `<div class="drive-demo-rider"><b>${esc(name)}</b>
+        <span>Pickup code <strong data-rider-code="${index}">${drivePickupCode(drive, index)}</strong></span>
+        <button class="btn ghost sm" data-rider-share="${index}" aria-pressed="${trip.riderSharing.includes(name)}">${trip.riderSharing.includes(name) ? 'Stop sharing' : 'Share rider location'}</button>
+        ${arrived && trip.checked.includes(name) && !trip.riderFinished.includes(name) ?
+          `<button class="btn ghost sm" data-rider-finish="${index}">Finish as ${esc(name)}</button>` : ''}
+      </div>`).join('')}
+      ${trip.started && !arrived ? '<button class="btn ghost sm" id="demoArrive">Simulate arrival</button>' : ''}
+    </div></details>` : ''}`;
+  body.append(section);
+
+  const update = (change, focus) => {
+    drive.trip = trip;
+    change();
+    save();
+    const demoOpen = $('#rideSimulation', section)?.open;
+    RENDER.drive();
+    if (demoOpen && $('#rideSimulation')) $('#rideSimulation').open = true;
+    $(focus)?.focus({ preventScroll: true });
+  };
+  const finishIfReady = () => {
+    if (!trip.driverFinished || trip.checked.some(name => !trip.riderFinished.includes(name))) return;
+    drive.riders = drive.riders.filter(name => trip.checked.includes(name));
+    drive.fromReq = drive.riders.filter(name => !(drive.nonRequestRiders || []).includes(name)).length;
+    const rows = driverRows(drive);
+    drive.gain = gainOfRows(rows);
+    drive.status = 'done';
+    drive.completedDate = demoDay;
+    trip.driverSharing = false;
+    trip.riderSharing = [];
+    S.points += drive.gain;
+    const rank = areaRankText();
+    S.lastRun = { rows, rank };
+    save();
+    runPoints(document.activeElement, { rows, rank });
+  };
+  $$('[data-check-rider]', section).forEach(form => form.onsubmit = event => {
+    event.preventDefault();
+    const index = Number(form.dataset.checkRider);
+    if (form.elements.code.value !== drivePickupCode(drive, index)) {
+      $('p', form).textContent = 'That code does not match this rider.';
+      form.elements.code.focus();
+      return;
+    }
+    update(() => trip.checked.push(drive.riders[index]), '#accountStartTrip');
+  });
+  const share = $('#driveShare', section);
+  share.onclick = () => update(() => { trip.driverSharing = !trip.driverSharing; }, '#driveShare');
+  const link = $('#driveTripLink', section);
+  if (link) link.onclick = () => showTripLink(drive.from, drive.to, arrived ? 'Arrived' : trip.started ? 'On the way' : 'At pickup');
+  $$('[data-rider-share]', section).forEach(button => button.onclick = () => {
+    const name = drive.riders[Number(button.dataset.riderShare)];
+    update(() => {
+      trip.riderSharing = trip.riderSharing.includes(name)
+        ? trip.riderSharing.filter(rider => rider !== name) : [...trip.riderSharing, name];
+    }, `[data-rider-share="${button.dataset.riderShare}"]`);
+  });
+  $$('[data-rider-finish]', section).forEach(button => button.onclick = () => update(() => {
+    trip.riderFinished.push(drive.riders[Number(button.dataset.riderFinish)]);
+    finishIfReady();
+  }, '#accountConfirmRiders'));
+  const start = $('#accountStartTrip', section);
+  if (start) start.onclick = () => update(() => { trip.started = true; trip.miles = radius + 4; }, '#driveShare');
+  const arrive = $('#demoArrive', section);
+  if (arrive) arrive.onclick = () => update(() => { trip.miles = 0.1; }, '#accountConfirmRiders');
+  const finish = $('#accountConfirmRiders', section);
+  if (finish) finish.onclick = () => update(() => {
+    trip.driverFinished = true;
+    for (const name of trip.checked) {
+      if (trip.riderSharing.includes(name) && !trip.riderFinished.includes(name)) trip.riderFinished.push(name);
+    }
+    finishIfReady();
+  }, '#driveShare');
 }
 
 RENDER.drive = () => {
@@ -3715,6 +4414,7 @@ RENDER.drive = () => {
     body.insertAdjacentHTML('beforeend', `
       <div class="map keep drive-map" id="driveMap" role="img" aria-label="Map of the route you drove"></div>
       <button class="ptcard" id="accountReplayPoints">${ic('coin')}<div><b>+${drive.gain} points</b><small>See breakdown</small></div><span class="chev">›</span></button>
+      <p class="hint">Trip finished · drop-off verified in the simulation</p>
       <section class="account-drive-group" id="completedRiders"><h2 class="label">Your riders</h2></section>
       ${detailsHTML([`Pickup|${esc(drive.from)}`, `Drop-off|${esc(drive.to)}`, `Riders|${drive.riders.length}`, `Car|${esc(S.user.car || 'Your car')}`]).replace('<div class="row"><span>', '<div class="row"><span>')}`);
     paint($('#driveMap'), 'drivedone');
@@ -3724,7 +4424,12 @@ RENDER.drive = () => {
     return;
   }
 
-  const available = Math.max(0, drive.seats - riderCount - drive.invited.length);
+  if (drive.pins?.from || drive.pins?.to) {
+    body.insertAdjacentHTML('beforeend', `<div class="map keep drive-map" id="postedDriveMap" role="img" aria-label="Map of your posted route">${offerRouteSVG(drive.pins)}</div>`);
+  }
+
+  renderDriverTrip(body, drive);
+  const available = drive.trip?.started ? 0 : Math.max(0, drive.seats - riderCount - drive.invited.length);
   const projected = driverRows({
     ...drive,
     riders: Array(drive.seats).fill('Rider'),
@@ -3738,7 +4443,7 @@ RENDER.drive = () => {
           <button class="yes" data-accept-request="${index}" ${available ? '' : 'disabled'}>Accept</button>
           <button class="no" data-decline-request="${index}">Decline</button>
         </span>`)).join('') || '<p class="hint">No seat requests.</p>'}
-      ${drive.requests.length && !available ? '<p class="hint">All seats are filled or reserved for invited riders.</p>' : ''}
+      ${drive.requests.length && !available ? `<p class="hint">${drive.trip?.started ? 'This trip has started.' : 'All seats are filled or reserved for invited riders.'}</p>` : ''}
       ${drive.invited.map(name => accountRiderRow(name, 'Invited')).join('')}
     </section>
     <section class="account-drive-group">
@@ -3752,7 +4457,6 @@ RENDER.drive = () => {
         `<div class="row"><span>${label}${proposed ? '<span class="proposed">proposed</span>' : ''}</span><b>${points}</b></div>`).join('')}
       </div>
     </details>
-    <button class="btn" id="accountConfirmRiders" ${riderCount ? '' : 'disabled'}>Ride done? Confirm riders</button>
     <button class="btn ghost" id="accountMessageRiders" ${riderCount ? '' : 'disabled'}>${ic('chat')}Message riders</button>
     <button class="link danger" id="accountCancelRide">Cancel this ride</button>`);
 
@@ -3760,6 +4464,7 @@ RENDER.drive = () => {
     const [request] = drive.requests.splice(Number(button.dataset.acceptRequest), 1);
     drive.riders.push(request.name);
     if (request.fromReq !== false) drive.fromReq++;
+    else (drive.nonRequestRiders ||= []).push(request.name);
     save();
     notify(`You accepted ${request.name}'s seat request.`, 'drive:' + drive.id);
     RENDER.drive();
@@ -3771,20 +4476,6 @@ RENDER.drive = () => {
     RENDER.drive();
   });
   $('#accountMessageRiders').onclick = event => toggleChat(event.currentTarget, event.currentTarget, 'drive:' + drive.id, 'riders');
-  $('#accountConfirmRiders').onclick = event => {
-    if (drive.status !== 'open') return;
-    event.currentTarget.disabled = true;
-    const rows = driverRows(drive);
-    const gain = gainOfRows(rows);
-    S.points += gain;
-    const rank = areaRankText();
-    S.lastRun = { rows, rank };
-    drive.status = 'done';
-    drive.gain = gain;
-    save();
-    runPoints(event.currentTarget, { rows, rank });
-    RENDER.drive();
-  };
   $('#accountCancelRide').onclick = () => ask('Cancel this ride?', 'This removes the ride from My rides.', 'Cancel ride', () => {
     S.drives = S.drives.filter(item => item.id !== drive.id);
     save();
@@ -3816,13 +4507,6 @@ RENDER.drive = () => {
     $$('button', g).forEach((x, j) => x.classList.toggle('on', j <= i));
     toast(`Rated ${g.dataset.rider}`);
   }));
-};
-
-/* the desktop menu avatar uses the chosen picture */
-const baseChrome = renderChrome;
-renderChrome = function () {
-  baseChrome();
-  const me = $('.meav'); if (me && S.user.avatar) { me.innerHTML = avatarInner(S.user); me.style.background = avatarBg(S.user); }
 };
 
 (() => {
@@ -4282,8 +4966,585 @@ renderChrome = function () {
   RENDER.admin = render;
 })();
 
-schedulePending();
-show(S.signedIn ? 'hub' : 'home');
+(() => {
+  'use strict';
+
+  const controls = document.querySelector('.controls');
+  if (!controls || document.getElementById('site-compare-open')) return;
+
+  const campus = 'UH Mānoa';
+  const areas = ['Kapolei', 'Kāneʻohe', 'Kailua', 'Ala Moana', campus, 'Waimānalo', 'Waikīkī'];
+  const campusSpots = ['UH · Campus Center', 'UH · Lower Campus parking'];
+  // The first six rides mirror the outer prototype's fictional rides for direct task comparison.
+  const sample = [
+    [205, '7:05 AM', '7:50 AM', 'Waimānalo', campus, 'D', 2, 'Waimānalo Town Center', 'Red sedan', '4.6'],
+    [209, '7:15 AM', '7:55 AM', 'Kāneʻohe', campus, 'B', 1, 'Windward Mall bus stop', 'White hatchback', '4.9'],
+    [211, '7:20 AM', '7:58 AM', 'Kailua', campus, 'C', 3, 'Kailua Rd and Hāmākua Dr', 'Blue SUV', ''],
+    [218, '7:30 AM', '8:05 AM', 'Kailua', 'Ala Moana', 'F', 3, 'Kailua Town Center, by the bus stop', 'Green hatchback', '4.9'],
+    [214, '7:40 AM', '8:14 AM', 'Kailua', campus, 'A', 2, 'Kailua Town Center, by the bus stop', 'Grey sedan', '4.8', 'Meet me by the bus stop.'],
+    [216, '7:50 AM', '8:10 AM', 'Waikīkī', campus, 'E', 2, 'Kūhiō Ave and Kaiʻulani Ave', 'Silver minivan', '4.7'],
+    [221, '4:30 PM', '5:04 PM', campus, 'Kailua', 'G', 3, 'Campus Center', 'Silver sedan', '4.8'],
+  ].map(([id, time, arrive, from, to, driver, seats, pickup, car, rating, note = '']) => ({
+    id, time, arrive, from, to, driver: 'Driver ' + driver, seats, pickup, car, rating, note,
+    day: id === 221 ? 'Next Friday' : 'Tomorrow',
+  }));
+  const emptyFilters = { from: '', to: '', day: '', seats: '', dir: '' };
+  let filters = { ...emptyFilters };
+  let pins = { pickup: '', dropoff: '', mode: 'pickup' };
+  let offerMode = 'pickup';
+  let classDays = 0;
+  let classTime = '';
+  let selected = null;
+  const requests = new Set();
+  const posts = [];
+  const directions = [['', 'Any direction'], ['to', 'To campus'], ['from', 'From campus']];
+  const safe = value => String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
+  const normalized = value => value.normalize('NFD').replace(/[\u0300-\u036fʻ’']/g, '').toLowerCase();
+  const count = (n, item) => n + ' ' + item + (n === 1 ? '' : 's');
+  const route = ride => safe(ride.from) + ' → ' + safe(ride.to);
+  const seatCount = rides => rides.reduce((sum, ride) => sum + ride.seats, 0);
+  const facts = entries => '<dl class="sc-facts">' + entries.map(([name, value]) =>
+    `<div><dt>${name}</dt><dd>${safe(value)}</dd></div>`).join('') + '</dl>';
+  const button = (label, action, value = '', attributes = '') =>
+    `<button type="button" data-sc-action="${action}" data-sc-value="${safe(value)}" ${attributes}>${safe(label)}</button>`;
+  const pressed = active => `aria-pressed="${active}"`;
+  const options = (values, placeholder) =>
+    `<option value="">${placeholder}</option>` + values.map(value => `<option>${safe(value)}</option>`).join('');
+  const areaOptions = placeholder => `<option value="">${placeholder}</option>
+    <optgroup label="Neighborhoods">${areas.map(value => `<option>${safe(value)}</option>`).join('')}</optgroup>
+    <optgroup label="Campus spots (exact)">${campusSpots.map(value => `<option>${safe(value)}</option>`).join('')}</optgroup>`;
+  const isCampus = value => value === campus || campusSpots.includes(value);
+  const sameArea = (first, second) => first === second || (isCampus(first) && isCampus(second));
+
+  const launch = document.createElement('button');
+  launch.id = 'site-compare-open';
+  launch.className = 'ctlbtn';
+  launch.type = 'button';
+  launch.textContent = 'Compare with current site';
+  launch.setAttribute('aria-haspopup', 'dialog');
+  launch.setAttribute('aria-controls', 'site-compare');
+  controls.append(launch);
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'site-compare';
+  dialog.setAttribute('aria-labelledby', 'sc-title');
+  dialog.setAttribute('aria-describedby', 'sc-disclaimer');
+  dialog.innerHTML = `
+    <header class="sc-top">
+      <div><strong id="sc-title">Current site reference</strong>
+      <p id="sc-disclaimer">Practice as a signed-in sample student. Rides and changes are simulated.</p></div>
+      <form method="dialog"><button type="submit" autofocus>Close<span class="sc-sr"> comparison</span></button></form>
+    </header>
+    <div class="sc-scroll">
+      <div class="sc-nav">
+        <strong>Manoa Carpool</strong>
+        <nav aria-label="Current site navigation">
+          ${button('Find a Ride', 'view', 'find')}
+          ${button('Offer a Ride', 'view', 'offer')}
+          ${button('My Rides', 'view', 'my')}
+        </nav>
+      </div>
+      <div id="sc-view" role="region" aria-label="Reference page"></div>
+    </div>`;
+  document.body.append(dialog);
+  const get = selector => dialog.querySelector(selector);
+  const view = get('#sc-view');
+  let current;
+
+  function show(page, focus = true) {
+    current = page;
+    dialog.querySelectorAll('.sc-nav button').forEach(item => {
+      if (item.dataset.scValue === (page === 'detail' ? 'find' : page)) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+    if (page === 'find') renderFind();
+    if (page === 'detail') renderDetail();
+    if (page === 'offer') renderOffer();
+    if (page === 'my') renderMy();
+    get('.sc-scroll').scrollTop = 0;
+    if (focus) get('#sc-page-title').focus({ preventScroll: true });
+  }
+
+  function schematic(action, picked) {
+    return `<div class="sc-map" role="group" aria-label="Offline schematic map of sample Oʻahu areas">
+      ${areas.map(area => {
+        const marks = [sameArea(area, picked.pickup) ? 'A' : '', sameArea(area, picked.dropoff) ? 'B' : ''].filter(Boolean).join(' / ');
+        const marker = marks ? marks + ' · ' : '';
+        return button(marker + area, action, area,
+          `class="sc-map-point" aria-label="${safe(marker + area)}" data-marked="${Boolean(marks)}"`);
+      }).join('')}
+    </div>`;
+  }
+
+  function renderFind() {
+    const areaList = areas.concat(campusSpots);
+    view.innerHTML = `<h1 id="sc-page-title" tabindex="-1">Find a Ride</h1>
+      <section class="sc-grid" aria-label="Ride board summary">
+        <article class="sc-card"><h2>Next departure</h2><div id="sc-next"></div></article>
+        <section class="sc-card" aria-label="Ride map">
+          <p id="sc-pin-help"></p>
+          <div class="sc-actions" role="group" aria-label="Drop pins on the map">
+            ${button('Set pickup', 'find-mode', 'pickup', 'id="sc-find-pickup"')}
+            ${button('Set drop-off', 'find-mode', 'dropoff', 'id="sc-find-dropoff"')}
+          </div>
+          <div class="sc-grid">
+            <label>Or choose a pickup area <select id="sc-pickup-area">${areaOptions('Pick a pickup area')}</select></label>
+            <label>Or choose a drop-off area <select id="sc-dropoff-area">${areaOptions('Pick a drop-off area')}</select></label>
+          </div>
+          <div class="sc-actions">${button('Use my location', 'location')}${button('Clear pins', 'clear-pins', '', 'id="sc-clear-pins" hidden')}</div>
+          <p id="sc-location" role="status"></p>
+          <div id="sc-find-map"></div>
+          <div id="sc-stats"></div>
+        </section>
+      </section>
+      <section class="sc-card" aria-label="Filters">
+        <div id="sc-area-chips" class="sc-actions" role="group" aria-label="Areas"></div>
+        <div class="sc-actions" role="group" aria-label="Direction">
+          ${directions.map(([value, label]) => button(label, 'direction', value)).join('')}
+        </div>
+        <form id="sc-search" class="sc-filter" aria-label="Filter rides">
+          <label>Starting location<input name="from" list="sc-areas" placeholder="e.g. Kapolei"></label>
+          <label>Destination<input name="to" list="sc-areas" placeholder="e.g. UH Mānoa"></label>
+          <datalist id="sc-areas">${areaList.map(area => `<option value="${safe(area)}"></option>`).join('')}</datalist>
+          <label>Date<select name="day">${options([...new Set(sample.map(ride => ride.day))], 'Any date')}</select></label>
+          <label>Open seats<select name="seats"><option value="">Any number</option>
+            ${Array.from({ length: 7 }, (_, i) => `<option value="${i + 1}">${i + 1}+</option>`).join('')}</select></label>
+          <button class="sc-primary" type="submit">Search Rides</button>
+        </form>
+      </section>
+      <section class="sc-card" aria-labelledby="sc-available">
+        <div class="sc-actions sc-board-head"><h2 id="sc-available">Available Rides</h2>
+          <p id="sc-count" role="status" aria-atomic="true"></p>
+          ${button('Clear filters', 'clear-filters', '', 'id="sc-clear-filters" hidden')}
+        </div>
+        <div id="sc-results"></div>
+      </section>`;
+    const resultsByArea = new Map();
+    for (const ride of sample) {
+      const area = isCampus(ride.from) ? ride.to : ride.from;
+      resultsByArea.set(area, (resultsByArea.get(area) || 0) + 1);
+    }
+    get('#sc-area-chips').innerHTML = button('All areas ' + sample.length, 'area') +
+      [...resultsByArea].sort(([a], [b]) => a.localeCompare(b)).map(([area, total]) =>
+        button(area + ' ' + total, 'area', area)).join('');
+    updateFindPins();
+    syncFilters();
+  }
+
+  function syncFilters() {
+    const form = get('#sc-search');
+    for (const name of ['from', 'to', 'day', 'seats']) form.elements[name].value = filters[name];
+    const area = activeArea();
+    dialog.querySelectorAll('[data-sc-action="area"], [data-sc-action="direction"]').forEach(item => {
+      const value = item.dataset.scAction === 'area' ? area : filters.dir;
+      item.setAttribute('aria-pressed', item.dataset.scValue === value);
+    });
+    updateResults();
+  }
+
+  function activeArea() {
+    return filters.from && !isCampus(filters.from) ? filters.from : isCampus(filters.to) ? '' : filters.to;
+  }
+
+  function updateFindPins() {
+    get('#sc-pin-help').textContent = pins.mode === 'pickup' ?
+      'Choose a sample pickup on the map.' : 'Choose a sample drop-off on the map.';
+    for (const type of ['pickup', 'dropoff']) {
+      const control = get('#sc-find-' + type);
+      const name = type === 'pickup' ? 'Pickup' : 'Drop-off';
+      control.textContent = pins[type] ? name + ' near ' + pins[type] : 'Set ' + name.toLowerCase();
+      control.setAttribute('aria-pressed', pins.mode === type);
+      get('#sc-' + type + '-area').value = pins[type];
+    }
+    get('#sc-clear-pins').hidden = !pins.pickup && !pins.dropoff;
+    get('#sc-find-map').innerHTML = schematic('find-pin', pins);
+  }
+
+  function visibleRides() {
+    return sample.filter(ride =>
+      normalized(ride.from).includes(normalized(filters.from)) &&
+      normalized(ride.to).includes(normalized(filters.to)) &&
+      (!filters.day || ride.day === filters.day) &&
+      (!filters.dir || isCampus(filters.dir === 'to' ? ride.to : ride.from)) &&
+      ride.seats >= Number(filters.seats));
+  }
+
+  function nextDeparture(rides) {
+    const [ride, ...later] = rides;
+    if (!ride) return '<p>No rides match these filters.</p>';
+    return `<p><time class="sc-clock">${ride.time}</time> <span class="sc-muted">${ride.day}</span></p>
+      <p><strong>${route(ride)}</strong><br>${safe(ride.pickup)} · arrives ${ride.arrive}</p>
+      <p><strong>${ride.driver}</strong> · ${ride.car}${ride.rating ? ' · ★ ' + ride.rating : ''}</p>
+      ${ride.note ? `<p>“${safe(ride.note)}”</p>` : ''}
+      <div class="sc-actions"><span class="sc-badge">${count(ride.seats, 'seat')} open</span>
+        ${button('Show on map', 'highlight', ride.id)}
+        ${button('Request seat', 'detail', ride.id, 'class="sc-primary"')}
+      </div>
+      ${later.length ? `<h3>Then</h3><ul class="sc-next-list">${later.slice(0, 3).map(item =>
+        `<li>${button(item.time + ' · ' + item.from + ' → ' + item.to, 'highlight', item.id)}</li>`).join('')}</ul>` : ''}`;
+  }
+
+  function rideRow(ride, pinned) {
+    return `<article class="sc-row" id="sc-row-${ride.id}" tabindex="-1">
+      <div><time>${ride.time}</time><br><small>Ride #${ride.id}</small></div>
+      <div><strong>${route(ride)}</strong><p>${pinned ? ride.day + ' · ' : ''}${safe(ride.pickup)} · arrives ${ride.arrive}</p>
+        <p>${ride.driver} · ${ride.rating ? '★ ' + ride.rating : 'New driver'} · ${ride.car}</p></div>
+      <span class="sc-badge">${count(ride.seats, 'seat')} open</span>
+
+      <details class="sc-row-details"><summary>Details</summary>
+        ${facts([['Pickup spot', ride.pickup], ['Arrives', ride.arrive], ['Car', ride.car], ...(ride.note ? [["Driver’s note", ride.note]] : [])])}
+        ${button('Full ride page →', 'detail', ride.id)}
+      </details>
+      ${button('Request Ride', 'detail', ride.id, 'class="sc-primary"')}
+    </article>`;
+  }
+
+  function updateResults() {
+    const rides = visibleRides();
+    const pinned = Boolean(pins.pickup || pins.dropoff);
+    get('#sc-count').textContent = count(rides.length, 'ride') + (pinned ? ' · matching sample areas first' : '');
+    get('#sc-clear-filters').hidden = !Object.values(filters).some(Boolean);
+    get('#sc-next').innerHTML = nextDeparture(rides);
+    get('#sc-stats').innerHTML = facts([['Rides', rides.length], ['Seats open', seatCount(rides)],
+      ['Drivers', new Set(rides.map(ride => ride.driver)).size],
+      ['Areas', new Set(sample.flatMap(ride => [ride.from, ride.to]).filter(area => !isCampus(area))).size]]);
+    const results = get('#sc-results');
+    if (!rides.length) {
+      results.innerHTML = '<h3>No rides match your filters</h3>' + button('Offer a Ride', 'view', 'offer');
+    } else if (pinned) {
+      const score = ride => Number(sameArea(ride.from, pins.pickup)) + Number(sameArea(ride.to, pins.dropoff));
+      results.innerHTML = rides.sort((a, b) => score(b) - score(a)).map(ride => rideRow(ride, true)).join('');
+    } else {
+      results.innerHTML = [...new Set(rides.map(ride => ride.day))].map(day => {
+        const group = rides.filter(ride => ride.day === day);
+        return `<details class="sc-day" open><summary><strong>${day}</strong> · ${count(group.length, 'ride')} · ${count(seatCount(group), 'seat')}</summary>
+          ${group.map(ride => rideRow(ride, false)).join('')}</details>`;
+      }).join('');
+    }
+  }
+
+  function findPin(type, value) {
+    if (!value) return;
+    pins[type] = value;
+    if (type === 'pickup') pins.mode = 'dropoff';
+    get('#sc-location').textContent = '';
+    updateFindPins();
+    updateResults();
+  }
+
+  function renderDetail() {
+    const ride = selected;
+    const pending = requests.has(ride.id);
+    view.innerHTML = `${button('← Back to rides', 'view', 'find')}
+      <div class="sc-actions"><h1 id="sc-page-title" tabindex="-1">Ride Details</h1>
+        <span>Ride #${ride.id}</span><span class="sc-badge">${count(ride.seats, 'seat')} available</span></div>
+      <section class="sc-card"><h2>Route Map</h2>
+        <p>Route from ${safe(ride.from)} to ${safe(ride.to)}</p>
+        <div class="sc-route" aria-label="Sample route stops"><span>A · ${safe(ride.pickup || ride.from)}</span>
+          <span aria-hidden="true">→</span><span>B · ${safe(ride.to)}</span></div>
+      </section>
+      <div class="sc-grid sc-trip">
+        <section class="sc-card"><h2>Trip Information</h2>
+          ${facts([['Departure', ride.time + ' · ' + ride.day], ['From', ride.from], ['To', ride.to], ['Seats Left', ride.seats + ' available']])}
+          <h3>Driver Notes</h3><p class="sc-note">${safe(ride.note || 'No notes from the driver.')}</p>
+        </section>
+        <section class="sc-card"><h2>${ride.own ? 'You’re driving' : 'Your Driver'}</h2>
+          <h3>${ride.driver}${ride.rating ? ' · ★ ' + ride.rating : ''}</h3>
+          <p>${ride.car} · ${ride.own ? 'Sample student' : 'Sample UH driver'}</p>
+          ${facts([['Car', ride.car], ['Passenger seats', ride.carSeats || 4], ['Home area', ride.own ? 'Kailua' : isCampus(ride.from) ? ride.to : ride.from]])}
+          <div class="sc-seat">
+            ${ride.own ? '' : button(pending ? 'Requested' : 'Request Seat', 'request', ride.id, 'class="sc-primary" id="sc-request" ' + (pending ? 'disabled' : ''))}
+            <p id="sc-request-status" role="status" tabindex="-1">${ride.own ?
+              'This is your ride. Manage rider requests on the Offer a Ride page.' :
+              pending ? 'Requested. Waiting for the driver.' : 'The driver will accept or decline your request.'}</p>
+          </div>
+        </section>
+      </div>
+      <section class="sc-card"><h2>Accepted Riders</h2><p>Seats left: ${ride.seats}</p><p>No accepted riders yet.</p></section>`;
+  }
+
+  const HOUR = 60 * 60 * 1000;
+  const hawaiiNow = () => Date.now() - 10 * HOUR;
+  const inputDate = timestamp => new Date(timestamp).toISOString().slice(0, 16);
+  const displayTime = date => date.toLocaleTimeString('en-US', { timeZone: 'Pacific/Honolulu', hour: 'numeric', minute: '2-digit' });
+  const starts = [['09:00', '9:00 class'], ['10:30', '10:30 class'], ['12:00', '12:00 class']];
+  const ends = [['13:30', 'After 1:30'], ['15:00', 'After 3:00'], ['16:30', 'After 4:30']];
+  const travelMinutes = { Kapolei: 55, 'Kāneʻohe': 30, Kailua: 35, Waimānalo: 35, 'Ala Moana': 15, Waikīkī: 15 };
+
+  function renderOffer() {
+    offerMode = 'pickup';
+    classDays = 0;
+    classTime = '';
+    view.innerHTML = `<h1 id="sc-page-title" tabindex="-1">Drive</h1>
+      <section class="sc-card sc-profile" aria-label="Driver profile">
+        <div><h2>Sample Student</h2><p>Grey hatchback · 3 seats · Kailua</p></div>
+        ${facts([['Points', 0], ['Posted', posts.length], ['Active', posts.length]])}
+      </section>
+      <div class="sc-grid sc-drive">
+        <section class="sc-card"><h2>Post a Ride</h2>
+          <form id="sc-offer">
+            <fieldset><legend>Pickup and drop-off map</legend>
+              <p>Choose a pin, then select a sample area on the map or below.</p>
+              <div class="sc-actions">
+                ${button('A · Pickup', 'offer-mode', 'pickup', 'id="sc-offer-pickup"')}
+                ${button('B · Drop-off', 'offer-mode', 'dropoff', 'id="sc-offer-dropoff"')}
+              </div>
+              <div id="sc-offer-map"></div>
+            </fieldset>
+            <label>From <select name="origin" required>${areaOptions('Choose starting area')}</select></label>
+            <label>Destination <select name="destination" required>${areaOptions('Choose destination')}</select></label>
+            <label for="sc-departure">Departure date and time</label>
+            <div class="sc-actions" role="group" aria-label="Leave soon">
+              ${[[5, 'Leave now (5 min)'], [15, 'In 15 min'], [30, 'In 30 min']].map(([minutes, label]) => button(label, 'soon', minutes)).join('')}
+            </div>
+            <div id="sc-class-presets" hidden></div>
+            <input id="sc-departure" type="datetime-local" name="departure" min="${inputDate(hawaiiNow() + 60000)}"
+              max="${inputDate(hawaiiNow() + 90 * 24 * HOUR)}" aria-describedby="sc-departure-hint" required>
+            <small id="sc-departure-hint">Hawaiʻi time.</small>
+            <label>Open Seats <input type="number" name="seats" min="1" max="7" step="1" value="3" required></label>
+            <label>Notes (optional) <textarea name="notes" rows="3" maxlength="200"></textarea></label>
+            <button class="sc-primary" type="submit">Post Ride</button>
+            <p id="sc-post-status" role="status" tabindex="-1"></p>
+          </form>
+        </section>
+        <section class="sc-card"><h2>Your Posted Rides</h2>
+          ${posts.length ? posts.map(ride => `<article class="sc-booking">
+            <div><time>${ride.time}</time><small>${ride.day}</small></div>
+            <div><strong>${route(ride)}</strong><p>Seats left: ${ride.seats} · 0 requests</p>
+              ${ride.note ? `<p class="sc-note">${safe(ride.note)}</p>` : ''}</div>
+            <span class="sc-badge">Open</span>${button('Ride #' + ride.id, 'detail', ride.id)}
+          </article>`).join('') : '<p>No rides posted yet.</p>'}
+        </section>
+      </div>`;
+    syncOfferMap();
+  }
+
+  function syncOfferMap() {
+    const form = get('#sc-offer');
+    get('#sc-offer-pickup').setAttribute('aria-pressed', offerMode === 'pickup');
+    get('#sc-offer-dropoff').setAttribute('aria-pressed', offerMode === 'dropoff');
+    get('#sc-offer-map').innerHTML = schematic('offer-pin', {
+      pickup: form.elements.origin.value, dropoff: form.elements.destination.value,
+    });
+    const destination = form.elements.destination;
+    destination.setCustomValidity(destination.value && destination.value === form.elements.origin.value ?
+      'Choose a destination different from the starting area.' : '');
+  }
+
+  function campusPresets() {
+    const form = get('#sc-offer');
+    const from = form.elements.origin.value;
+    const to = form.elements.destination.value;
+    if (!from || !to || isCampus(from) === isCampus(to)) return [];
+    return isCampus(to) ? starts : ends;
+  }
+
+  function syncPresets() {
+    const presets = campusPresets();
+    const container = get('#sc-class-presets');
+    container.hidden = !presets.length;
+    container.innerHTML = presets.length ? `<div class="sc-actions" role="group" aria-label="Class days">
+      <span>${presets === starts ? 'Get me there for a' : 'Leave campus'}</span>
+      ${button('MWF', 'days', 0, pressed(classDays === 0) + ' aria-label="Mon/Wed/Fri"')}
+      ${button('TTh', 'days', 1, pressed(classDays === 1) + ' aria-label="Tue/Thu"')}
+    </div><div class="sc-actions" role="group" aria-label="Class-time presets">
+      ${presets.map(([value, label]) => button(label, 'class', value, pressed(classTime === value))).join('')}
+    </div>` : '';
+  }
+
+  function applyClassPreset() {
+    const form = get('#sc-offer');
+    const from = form.elements.origin.value;
+    const days = classDays === 0 ? [1, 3, 5] : [2, 4];
+    const [hour, minute] = classTime.split(':').map(Number);
+    const date = new Date(hawaiiNow());
+    const offset = campusPresets() === starts ? -(15 + travelMinutes[from]) : 15;
+    date.setUTCHours(hour, minute + offset, 0, 0);
+    while (!days.includes(date.getUTCDay()) || date.getTime() <= hawaiiNow() + 60000) {
+      date.setUTCDate(date.getUTCDate() + 1);
+    }
+    get('#sc-departure').value = inputDate(date.getTime());
+    get('#sc-departure-hint').textContent = 'Estimated departure in Hawaiʻi time.';
+  }
+
+  function resetClassTime() {
+    classTime = '';
+    get('#sc-departure-hint').textContent = 'Hawaiʻi time.';
+    syncPresets();
+  }
+
+  function renderMy() {
+    const rides = [...sample.filter(ride => requests.has(ride.id)), ...posts];
+    view.innerHTML = `<h1 id="sc-page-title" tabindex="-1">My Rides</h1>
+      <div class="sc-grid sc-my">
+        <section class="sc-card sc-pass" aria-label="Rider Pass"><p>UH Mānoa · Rider Pass</p>
+          <h2>Sample Student</h2><p>Home area: Kailua</p><p>Grey hatchback · 3 seats</p>
+          ${facts([['Points', 0], ['Rides completed', 0], ['Rating', 'No ratings yet']])}
+        </section>
+        <div>
+          <section class="sc-card"><h2>Upcoming rides</h2>
+            ${rides.length ? rides.map(ride => `<article class="sc-booking">
+              <div><time>${ride.time}</time><small>${ride.day}</small></div>
+              <div><strong>${route(ride)}</strong><p>${ride.own ? 'Driving' : 'Riding'} · Ride #${ride.id}</p></div>
+              <span class="sc-badge">${ride.own ? 'Open' : 'Requested'}</span>
+              ${ride.own ? '' : button('Cancel request', 'cancel', ride.id, `aria-label="Cancel request for ${route(ride)}, ${ride.time}"`)}
+              ${button('Details', 'detail', ride.id, `aria-label="Details for ${route(ride)}, ${ride.time}"`)}
+            </article>`).join('') : `<p>No upcoming rides.</p><div class="sc-actions">
+              ${button('Find a ride', 'view', 'find')}${button('Offer a ride', 'view', 'offer')}</div>`}
+          </section>
+          <section class="sc-card"><h2>Past rides</h2><p>No past rides yet.</p>${button('Browse rides', 'view', 'find')}</section>
+        </div>
+      </div>`;
+  }
+
+  function restoreControl(action, value) {
+    dialog.querySelectorAll('[data-sc-action="' + action + '"]').forEach(item => {
+      if (item.dataset.scValue === value) item.focus({ preventScroll: true });
+    });
+  }
+
+  launch.addEventListener('click', () => {
+    dialog.dataset.layout = document.getElementById('device')?.classList.contains('desktop') ? 'desktop' : 'phone';
+    if (!current) show('find', false);
+    dialog.showModal();
+    get('#sc-page-title').focus({ preventScroll: true });
+  });
+  dialog.addEventListener('close', () => launch.focus());
+  // The outer prototype delegates clicks to its own controls at document level.
+  dialog.addEventListener('click', event => {
+    event.stopPropagation();
+    const control = event.target.closest('[data-sc-action]');
+    if (!control) return;
+    const { scAction: action, scValue: value } = control.dataset;
+    switch (action) {
+      case 'view': show(value); break;
+      case 'detail':
+        selected = [...sample, ...posts].find(ride => ride.id === Number(value));
+        if (selected) show('detail');
+        break;
+      case 'highlight': {
+        const row = get('#sc-row-' + value);
+        if (!row) break;
+        const group = row.closest('.sc-day');
+        if (group) group.open = true;
+        const ride = sample.find(item => item.id === Number(value));
+        get('#sc-find-map').innerHTML = schematic('find-pin', { pickup: ride.from, dropoff: ride.to });
+        row.focus();
+        break;
+      }
+      case 'area':
+        if (!value || value === activeArea()) Object.assign(filters, { from: '', to: '' });
+        else if (filters.dir === 'from') Object.assign(filters, { from: campus, to: value });
+        else Object.assign(filters, { from: value, to: filters.dir === 'to' ? campus : '' });
+        syncFilters();
+        break;
+      case 'direction': filters.dir = value; syncFilters(); break;
+      case 'clear-filters':
+        filters = { ...emptyFilters };
+        syncFilters();
+        get('#sc-search').elements.from.focus();
+        break;
+      case 'find-mode': pins.mode = value; updateFindPins(); break;
+      case 'find-pin': findPin(pins.mode, value); restoreControl(action, value); break;
+      case 'clear-pins':
+        pins = { pickup: '', dropoff: '', mode: 'pickup' };
+        get('#sc-location').textContent = '';
+        updateFindPins();
+        updateResults();
+        get('#sc-find-pickup').focus();
+        break;
+      case 'location': get('#sc-location').textContent = 'Choose a sample area to try pin matching offline.'; break;
+      case 'request':
+        requests.add(selected.id);
+        control.textContent = 'Requested';
+        control.disabled = true;
+        get('#sc-request-status').textContent = 'Seat requested! Waiting for the driver in this simulation.';
+        get('#sc-request-status').focus({ preventScroll: true });
+        break;
+      case 'cancel': requests.delete(Number(value)); show('my'); break;
+      case 'offer-mode': offerMode = value; syncOfferMap(); break;
+      case 'offer-pin': {
+        const form = get('#sc-offer');
+        form.elements[offerMode === 'pickup' ? 'origin' : 'destination'].value = value;
+        if (offerMode === 'pickup') offerMode = 'dropoff';
+        syncOfferMap();
+        resetClassTime();
+        restoreControl(action, value);
+        break;
+      }
+      case 'soon':
+        get('#sc-departure').value = inputDate(hawaiiNow() + Number(value) * 60000);
+        resetClassTime();
+        break;
+      case 'days':
+        classDays = Number(value);
+        if (classTime) applyClassPreset();
+        syncPresets();
+        restoreControl(action, value);
+        break;
+      case 'class':
+        classTime = value;
+        applyClassPreset();
+        syncPresets();
+        restoreControl(action, value);
+        break;
+    }
+  });
+
+  dialog.addEventListener('input', event => {
+    if (event.target.id === 'sc-departure' && classTime) resetClassTime();
+  });
+
+  dialog.addEventListener('change', event => {
+    const { id, name, value } = event.target;
+    if (id === 'sc-pickup-area') findPin('pickup', value);
+    if (id === 'sc-dropoff-area') findPin('dropoff', value);
+    if (name === 'origin' || name === 'destination') {
+      if (name === 'origin' && value) offerMode = 'dropoff';
+      syncOfferMap();
+      resetClassTime();
+    }
+  });
+
+  dialog.addEventListener('submit', event => {
+    const form = event.target;
+    if (form.id === 'sc-search') {
+      event.preventDefault();
+      for (const [name, value] of new FormData(form)) filters[name] = value.trim();
+      syncFilters();
+    }
+    if (form.id === 'sc-offer') {
+      event.preventDefault();
+      const data = new FormData(form);
+      const from = data.get('origin');
+      const to = data.get('destination');
+      const date = new Date(data.get('departure') + ':00-10:00');
+      if (date.getTime() <= Date.now()) {
+        const departure = get('#sc-departure');
+        departure.min = inputDate(hawaiiNow() + 60000);
+        departure.reportValidity();
+        return;
+      }
+      posts.unshift({
+        id: 900 + posts.length + 1, from, to, own: true, driver: 'Sample Student', car: 'Grey hatchback',
+        carSeats: 3, seats: Number(data.get('seats')), pickup: from, note: data.get('notes').trim(),
+        time: displayTime(date), day: date.toLocaleDateString('en-US', {
+          timeZone: 'Pacific/Honolulu', weekday: 'short', month: 'short', day: 'numeric',
+        }),
+      });
+      renderOffer();
+      get('#sc-post-status').textContent = 'Ride posted in this simulation. See Your Posted Rides.';
+      get('#sc-post-status').focus();
+    }
+  });
+})();
+
+if (!openSharedTrip()) {
+  schedulePending();
+  show(S.signedIn ? 'hub' : 'home');
+}
 </script>
 </body>
 </html>
