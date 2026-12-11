@@ -550,6 +550,12 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .phone.desktop #noteModal .mcard{width:380px;margin:8px 14px 0 0;border-radius:16px;box-shadow:0 16px 40px rgba(16,30,24,.18);border:1px solid var(--line)}
 /* animations off: no motion anywhere */
 /* v16: bigger map, inline chat, badges, ride cards */
+/* v22 */
+.pastmap{height:230px;border-radius:14px;position:relative;flex:none}
+#askCard .starsline{color:var(--accent);letter-spacing:1px}
+#askCard .starsline i{font-style:normal;color:#d8d3c6}
+#oDateF[hidden]{display:none}
+#askers button:disabled{opacity:.45;cursor:not-allowed}
 /* v21 */
 #reportCard #rSend{position:sticky;bottom:4px;z-index:2;box-shadow:0 -14px 14px #fff, 0 6px 0 4px #fff}
 .nowrap{white-space:nowrap}
@@ -1686,6 +1692,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
       <div class="body">
         <div class="label">Day</div>
         <div class="chips" id="oDay"><button class="chip">Today</button><button class="chip" aria-pressed="true">Tomorrow</button><button class="chip">Pick a day</button></div>
+        <label class="field" id="oDateF" hidden><input type="date" id="oDate" min="2026-12-11" aria-label="Day of the ride"></label>
         <div class="label">Leaving at</div>
         <label class="field"><input id="oTime" type="time" value="07:40"></label>
         <p class="hint" style="margin-top:-6px">Most requests on this route want to arrive 7:30–8:00 AM.</p>
@@ -1693,7 +1700,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
         <div class="stepper"><button id="sMinus" aria-label="Fewer seats">−</button><b id="sCount">3</b><button id="sPlus" aria-label="More seats">+</button></div>
         <details class="fold"><summary>Repeat this ride</summary><div class="in"><div class="chips multi"><button class="chip">Mon</button><button class="chip">Tue</button><button class="chip">Wed</button><button class="chip">Thu</button><button class="chip">Fri</button></div></div></details>
       </div>
-      <div class="foot"><button class="btn" data-go="offer-3">Next</button></div>
+      <div class="foot"><button class="btn" data-go="offer-3" id="o2next">Next</button></div>
     </section>
 
     <!-- ===== OFFER 3 ===== -->
@@ -1892,7 +1899,7 @@ const DEF = () => ({
   notes: [{ id: 1, t: 'Your UH email is verified. You can ride and drive.', go: 'profile', read: false, at: 'Dec 8' }],
   reports: SEED_REPORTS(),
   nextId: 300,
-  settings: { anim: true }, badges: [],
+  settings: { anim: true }, badges: [], sampleHistory: true,
 });
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || DEF(); } catch (e) { S = DEF(); }
@@ -2005,6 +2012,32 @@ function openNotes() {
   $('#noteModal').hidden = false;
   if ($('#readAll')) $('#readAll').onclick = () => { S.notes.forEach(n => n.read = true); save(); renderChrome(); openNotes(); };
 }
+/* pop-ups: move focus in when one opens, keep Tab inside, Escape closes, focus returns to what opened it */
+const FOCUSABLE = 'button:not([disabled]):not([hidden]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const openModal = () => $$('.modal').find(m => !m.hidden);
+const modalTrigger = new Map();
+const focusables = m => $$(FOCUSABLE, $('.mcard', m) || m).filter(el => el.offsetParent !== null || el === document.activeElement);
+new MutationObserver(list => list.forEach(({ target: m }) => {
+  if (!m.classList || !m.classList.contains('modal')) return;
+  if (!m.hidden && !modalTrigger.has(m)) {
+    modalTrigger.set(m, document.activeElement);
+    $$('.mcard', m).forEach(c => { c.setAttribute('aria-modal', 'true'); if (!c.getAttribute('role')) c.setAttribute('role', 'dialog'); });
+    requestAnimationFrame(() => { if (!m.hidden && !m.contains(document.activeElement)) (focusables(m)[0] || $('.mcard', m))?.focus({ preventScroll: true }); });
+  } else if (m.hidden && modalTrigger.has(m)) {
+    const back = modalTrigger.get(m); modalTrigger.delete(m);
+    if (back && back.isConnected && !openModal()) back.focus({ preventScroll: true });
+  }
+})).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+document.addEventListener('keydown', e => {
+  const m = openModal(); if (!m) return;
+  if (e.key === 'Escape') { e.preventDefault(); $$('.modal').forEach(x => x.hidden = true); return; }
+  if (e.key !== 'Tab') return;
+  const f = focusables(m); if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (!m.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 /* confirm dialog */
 function ask(title, body, okLabel, onOk, red = true) {
   $('#askCard').innerHTML = `<div class="mtop"><h3>${title}</h3><button class="close" data-close aria-label="Close">✕</button></div><p class="hint">${body}</p>
@@ -2668,6 +2701,22 @@ document.addEventListener('click', e => {
   $('#askModal').hidden = false;
 });
 
+/* a past ride you took: map, who drove, your rating, points */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pastride]'); if (!b) return;
+  const r = S.past[+b.dataset.pastride]; if (!r) return;
+  const [from, to] = r.route.split(' → ');
+  $('#askCard').innerHTML = `<div class="mtop"><h3>${esc(from)} → ${esc(to)}</h3><button class="close" data-close aria-label="Close">✕</button></div>
+    <div class="map keep pastmap" id="pastMap" role="img" aria-label="Map of the route"></div>
+    <div class="row"><span>${ic('calendar')}When</span><b>${esc(r.when)} · ${esc(r.time)}${r.time.includes(' ') ? '' : ' PM'}</b></div>
+    <div class="row"><span>${ic('user')}Driver</span><b><button class="textbtn" data-person="${esc(r.who)}" data-role="drove" data-when="${esc(r.when)}">${esc(r.who)}</button></b></div>
+    <div class="row"><span>${ic('star')}You rated</span><b class="starsline">${'★'.repeat(r.stars || 0)}<i>${'★'.repeat(5 - (r.stars || 0))}</i></b></div>
+    <div class="row"><span>${ic('coin')}Points</span><b>+${r.gain || 0}</b></div>
+    <button class="btn ghost" data-close>Done</button>`;
+  $('#askModal').hidden = false;
+  paint($('#pastMap'), 'drivedone');
+});
+
 /* your own report: status, admin messages, edit or withdraw */
 const STATUS_TXT = { open: 'Waiting for review', resolved: 'Resolved', dismissed: 'Dismissed', withdrawn: 'Withdrawn' };
 function openMyReport(id, fromRide) {
@@ -2731,7 +2780,7 @@ function rideCards() {
   }
   for (const r of S.past) {
     const [from, to] = r.route.split(' → '), drv = RIDES.find(x => 'Driver ' + x.who === r.who);
-    past.push(rideCard({ time: r.time + (r.time.includes(' ') ? '' : ' PM'), day: r.when, from, to, pin: from, who: r.who, rating: drv && drv.rating, status: 'Completed', ok: true, pts: r.gain }));
+    past.push(rideCard({ time: r.time + (r.time.includes(' ') ? '' : ' PM'), day: r.when, from, to, pin: from, who: r.who, rating: drv && drv.rating, status: 'Completed', ok: true, pts: r.gain, target: `data-pastride="${S.past.indexOf(r)}"` }));
   }
   return { up, past };
 }
@@ -2815,9 +2864,25 @@ const o1 = () => $('#o1next').disabled = !(oFrom.value.trim() && oTo.value.trim(
 oFrom.oninput = oTo.oninput = o1;
 single($('#pastRides'), (t, c) => { oFrom.value = c.dataset.f; oTo.value = c.dataset.t; o1(); });
 let day = 'Tomorrow', seats = 3;
-single($('#oDay'), t => day = t);
-$('#sMinus').onclick = () => { seats = Math.max(1, seats - 1); $('#sCount').textContent = seats; };
-$('#sPlus').onclick = () => { seats = Math.min(6, seats + 1); $('#sCount').textContent = seats; };
+const oDayFmt = v => new Date(v + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const o2 = () => { $('#o2next').disabled = !(day && $('#oTime').value); };
+single($('#oDay'), t => {
+  const pick = t === 'Pick a day';
+  $('#oDateF').hidden = !pick;
+  day = pick ? ($('#oDate').value ? oDayFmt($('#oDate').value) : '') : t;
+  if (pick && !$('#oDate').value) $('#oDate').focus();
+  o2();
+});
+$('#oDate').onchange = () => { day = $('#oDate').value ? oDayFmt($('#oDate').value) : ''; o2(); };
+$('#oTime').oninput = o2;
+const repeatDays = () => $$('#offer-2 .multi .chip[aria-pressed=true]').map(c => c.textContent);
+$('#sMinus').onclick = () => {
+  seats = Math.max(1, seats - 1); $('#sCount').textContent = seats;
+  const on = $$('#askers button[aria-pressed=true]');
+  on.slice(seats).forEach(b => { b.setAttribute('aria-pressed', false); b.textContent = 'Add'; });
+  if (typeof askersLimit === 'function') askersLimit();
+};
+$('#sPlus').onclick = () => { seats = Math.min(6, seats + 1); $('#sCount').textContent = seats; if (typeof askersLimit === 'function') askersLimit(); };
 function fmt(v) { const [h, m] = v.split(':'); const H = +h; return `${(H % 12) || 12}:${m} ${H < 12 ? 'AM' : 'PM'}`; }
 function ptsBreakdown() {
   const added = $$('#askers button[aria-pressed=true]').length;
@@ -2834,27 +2899,33 @@ function ptsBreakdown() {
       <span>Riders from the orange areas on the map are asking for a ride right now.</span></div></details>` };
 }
 function renderPts() { $('#oPts').innerHTML = ptsBreakdown().html; }
+function askersLimit() {
+  const added = $$('#askers button[aria-pressed=true]').length;
+  $$('#askers button').forEach(x => { if (x.getAttribute('aria-pressed') !== 'true') x.disabled = added >= seats; });
+}
 $$('#askers button').forEach(b => b.onclick = () => {
   const on = b.getAttribute('aria-pressed') !== 'true';
-  b.setAttribute('aria-pressed', on); b.textContent = on ? 'Added ✓' : 'Add'; renderPts();
+  if (on && $$('#askers button[aria-pressed=true]').length >= seats) { toast(`Only ${seats} seat${seats > 1 ? 's' : ''} to fill`); return; }
+  b.setAttribute('aria-pressed', on); b.textContent = on ? 'Added ✓' : 'Add'; renderPts(); askersLimit();
 });
 function fillSummary() {
   renderPts();
   $('#oSummary').innerHTML = `
     <div class="row"><span>Route</span><b>${esc(oFrom.value)} → ${esc(oTo.value)}</b></div>
     <div class="row"><span>When</span><b>${day}, ${fmt($('#oTime').value)}</b></div>
-    <div class="row"><span>Seats</span><b>${seats}</b></div>`;
+    <div class="row"><span>Seats</span><b>${seats}</b></div>
+    ${repeatDays().length ? `<div class="row"><span>Repeats</span><b>Every ${repeatDays().join(', ')}</b></div>` : ''}`;
 }
 $('#postRide').onclick = () => {
   const b = $('#postRide'); b.innerHTML = '<span class="spin"></span>Posting'; b.disabled = true;
   setTimeout(() => {
     $('#doneTitle').textContent = `${oFrom.value} → ${oTo.value}`;
-    $('#doneSub').textContent = `${day}, ${fmt($('#oTime').value)} · ${seats} seats open`;
+    $('#doneSub').textContent = `${day}, ${fmt($('#oTime').value)} · ${seats} seats open${repeatDays().length ? ' · repeats every ' + repeatDays().join(', ') : ''}`;
     const added = $$('#askers button[aria-pressed=true]').length;
     $('#donePts').innerHTML = `<b style="color:var(--accent)">Up to ${ptsBreakdown().total} points</b> once riders confirm.` + (added ? ` ${added} requested rider${added > 1 ? 's were' : ' was'} invited.` : '');
     const invited = $$('#askers button[aria-pressed=true]').map(x => x.closest('.asker').querySelector('b').textContent);
     const dv = { id: S.nextId++, no: S.nextId++, from: oFrom.value, to: oTo.value, day, time: fmt($('#oTime').value), seats, mi: 14,
-      invited, riders: [], requests: [], fromReq: 0, status: 'open', note: $('#offer-3 textarea').value.trim() };
+      invited, riders: [], requests: [], fromReq: 0, status: 'open', note: $('#offer-3 textarea').value.trim(), repeat: repeatDays() };
     S.drives.unshift(dv); curDrive = dv.id; save();
     driveTimeline(dv.id);
     show('offer-done');
@@ -2876,7 +2947,7 @@ function seedDrive() {
 function driveTimeline(id) {
   const gen = demoGen;
   const later = (ms, fn) => setTimeout(() => { if (gen !== demoGen) return; const dv = S.drives.find(d => d.id === id); if (dv && dv.status === 'open') { fn(dv); save(); if (current === 'drive' && RENDER.drive) RENDER.drive(); if (current === 'my-rides') RENDER['my-rides'](); } }, ms);
-  later(3500, dv => dv.invited.splice(0).forEach(n => { dv.riders.push(n); dv.fromReq++; notify(`${n} said yes to your ${dv.day.toLowerCase()} ${dv.time} ride.`, 'drive:' + dv.id); }));
+  later(3500, dv => dv.invited.splice(0).slice(0, Math.max(0, dv.seats - dv.riders.length)).forEach(n => { dv.riders.push(n); dv.fromReq++; notify(`${n} said yes to your ${dv.day.toLowerCase()} ${dv.time} ride.`, 'drive:' + dv.id); }));
   later(7000, dv => { if (dv.riders.length + dv.requests.length < dv.seats) { dv.requests.push({ name: 'Rider M', note: 'Pickup at Kailua Town Center' }); notify(`Rider M asked for a seat on your ${dv.day.toLowerCase()} ${dv.time} ride.`, 'drive:' + dv.id); } });
 }
 $('#viewPosted').onclick = () => show('drive');
@@ -2938,6 +3009,13 @@ function signedInNow() {
   to === 'ride' ? viewRide(rideIdx) : show(to);
 }
 authForm('#signupForm', '#suEmailL', '#suGo', ['#suEmail', '#suFirst', '#suLast', '#suPass'], em => {
+  if (em.toLowerCase() !== S.user.email.toLowerCase()) {
+    // a different person: their own empty history, not the sample student's
+    demoGen++; clearTimeout(timer); clearTimeout(acceptTimer);
+    const keep = { admin: S.admin, settings: S.settings, reports: S.reports.filter(r => !r.mine), nextId: S.nextId };
+    S = { ...DEF(), ...keep, user: { first: '', last: '', email: em, area: 'Kailua', car: '', seats: 3 }, points: 0, past: [], drives: [], ride: null, lastRun: null, badges: [], notes: [], sampleHistory: false };
+    stage = 'before'; rated = 0; sub = '';
+  }
   S.user.email = em; S.user.first = $('#suFirst').value.trim() || S.user.first; S.user.last = $('#suLast').value.trim() || S.user.last;
   S.notes.unshift({ id: S.nextId++, t: 'Your UH email is verified. You can ride and drive.', go: 'profile', read: false, at: 'Just now' });
   signedInNow(); toast(`Welcome, ${S.user.first}`);
@@ -3211,10 +3289,10 @@ function hubHistory(drives) {
       { name: 'Rider X', role: 'rode', when: 'Today', ride: completed.no }, { name: 'Rider Y', role: 'rode', when: 'Today', ride: completed.no }] : []),
     ...drives.flatMap(drive => drive.riders.map(name => ({ name, role: 'passenger', when: drive.completedOn || 'Today', ride: drive.no }))),
     ...S.past.map(ride => ({ name: ride.who, role: 'drove', when: ride.when })),
-    // older sample history so filtering has something to do
-    { name: 'Rider Q', role: 'rode', when: 'Dec 3' }, { name: 'Driver D', role: 'drove', when: 'Nov 28' },
+    // older sample history so filtering has something to do (sample student only)
+    ...(S.sampleHistory === false ? [] : [{ name: 'Rider Q', role: 'rode', when: 'Dec 3' }, { name: 'Driver D', role: 'drove', when: 'Nov 28' },
     { name: 'Rider K', role: 'passenger', when: 'Nov 21' }, { name: 'Driver C', role: 'drove', when: 'Nov 14' },
-    { name: 'Rider J', role: 'rode', when: 'Nov 7' }, { name: 'Rider W', role: 'passenger', when: 'Oct 30' },
+    { name: 'Rider J', role: 'rode', when: 'Nov 7' }, { name: 'Rider W', role: 'passenger', when: 'Oct 30' }]),
   ];
   const people = met.filter((person, index) => met.findIndex(other => other.name === person.name) === index);
   return `<section class="hub-history">
@@ -3631,6 +3709,7 @@ RENDER.drive = () => {
   body.innerHTML = `
     <span class="status">${done ? 'Completed' : 'Posted'}</span>
     <div class="big">${done ? esc(drive.completedOn || 'Today') : esc(drive.day)} · ${esc(drive.time)}</div>
+    ${drive.repeat?.length ? `<div class="sub">${ic('calendar')}Repeats every ${esc(drive.repeat.join(', '))}</div>` : ''}
 `;
   if (done) {
     body.insertAdjacentHTML('beforeend', `
@@ -4091,6 +4170,13 @@ renderChrome = function () {
       // the person who sent it hears back (prototype: only your own reports)
       if (report.status !== 'open') report.closedAt = 'Today';
       if (report.mine && report.status !== 'open') notify(`Your report "${report.reason}" was ${report.status}.`, 'report:' + report.id, true);
+      if (report.mine && report.status === 'open') {
+        // undo: take back the "resolved/dismissed" notice and say it's open again
+        delete report.closedAt;
+        S.notes = S.notes.filter(note => !(note.go === 'report:' + report.id && / was (resolved|dismissed)\.$/.test(note.t)));
+        notify(`Your report "${report.reason}" is open again.`, 'report:' + report.id, true);
+        renderChrome();
+      }
       reportFeedback = {
         id: activeId,
         undo: report.status === 'open' ? null : report.status.toUpperCase(),
