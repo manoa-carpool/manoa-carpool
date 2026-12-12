@@ -7,7 +7,7 @@ import { Controller, GiftFill } from 'react-bootstrap-icons';
 import Scene from './Scene';
 import TiltCard from './TiltCard';
 import { useLand, useReveal, useScene } from './useScene';
-import { ChatThread, type Message, TEXT_PACE } from './StoryScenes';
+import { ChatThread, type Message } from './StoryScenes';
 import styles from './landing.module.css';
 
 const podium = [
@@ -76,13 +76,13 @@ export const PrizesScene = () => {
   const { ref, progress, reduce } = useScene(4.5);
   const ask = useLand(progress, 0, 0.2, reduce);
   const askScale = useTransform(ask, [0, 1], [0.5, 1]);
-  const note = useReveal(progress, 0.85, 1, 16, reduce);
+  const note = useReveal(progress, 0.05, 0.22, 8, reduce);
 
   return (
     <Scene sceneRef={ref} progress={progress} reduce={reduce} label="Prizes" enter={{ z: 0.9 }}>
       <div className={styles.layer}>
         <motion.p className={styles.bigAsk} style={reduce ? undefined : { opacity: ask, scale: askScale }}>
-          Did we mention prizes?
+          Example semester prizes
         </motion.p>
         <div className={styles.prizeRow}>
           {prizes.map((prize, index) => (
@@ -90,7 +90,7 @@ export const PrizesScene = () => {
           ))}
         </div>
         <motion.p className={styles.disclaimer} style={note}>
-          Placeholder prizes. Real prizes change each semester.
+          These are examples. No prizes are confirmed here.
         </motion.p>
       </div>
     </Scene>
@@ -102,8 +102,8 @@ const PrizeCard = ({ prize, index, progress, reduce }: { prize: (typeof prizes)[
   const landed = useLand(progress, start, start + 0.2, reduce);
   const opacity = useTransform(progress, [start, start + 0.06], [0, 1]);
   const fan = [-7, 0, 7][index];
-  const y = useTransform(landed, [0, 1], [140, Math.abs(fan) * 3]);
-  const rotateY = useTransform(landed, [0, 1], [-100, 0]);
+  const y = useTransform(landed, [0, 1], [64, Math.abs(fan) * 3]);
+  const rotateY = useTransform(landed, [0, 1], [-35, 0]);
   const rotateZ = useTransform(landed, [0, 1], [fan * 3, fan]);
   const Icon = prize.icon;
   return (
@@ -158,7 +158,7 @@ export const ReviewsScene = () => {
  * The end: just the sign-up. After a beat, the last texts type in below it and push the footer down.
  */
 const LAST_TEXTS: readonly Message[] = [
-  { from: 'me', text: 'ima get this ps5 bro,', at: 2 },
+  { from: 'me', text: 'ima get first place bro,', at: 2 },
   { from: 'me', text: 'yo btw', at: 4 },
   { from: 'me', text: "can i invite my driver he's in our class", at: 5.4 },
   { from: 'them', text: '???', at: 8.2 },
@@ -170,13 +170,13 @@ const LAST_SECONDS = 15.9;
 export const CloseScene = () => {
   const { ref, progress, reduce } = useScene(2);
   const inner = useReveal(progress, 0.05, 0.5, 40, reduce);
-  const { ref: sideRef, progress: sideProgress } = useScene(LAST_SECONDS * TEXT_PACE, { amount: 0.1, startLine: 0.5 });
+  const { ref: sideRef, progress: sideProgress } = useScene(LAST_SECONDS * 0.8, { amount: 0.1, startLine: 0.5 });
 
   return (
     <Scene sceneRef={ref} progress={progress} reduce={reduce} label="Sign up" tone="dark" enter={{ z: 0.94 }}>
       <div ref={sideRef as RefObject<HTMLDivElement>} className={styles.closeStack}>
         <motion.div className={styles.closeInner} style={reduce ? undefined : inner}>
-          <h2 id="close-title">Someone in your 8 a.m. lives ten minutes from you.</h2>
+          <h2 id="close-title">See who’s driving to UH Mānoa for your 8 a.m.</h2>
           <Link href="/auth/signup" className={styles.primaryButton}>Sign up with your @hawaii.edu email</Link>
           <p>
             Already have an account? <Link href="/auth/signin">Sign in</Link>

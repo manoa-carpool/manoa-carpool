@@ -15,7 +15,7 @@ test.describe('signed-out landing story', () => {
     await landing.scrollToEnd();
     await expect(landing.closingSignUp()).toBeVisible();
     await expect(page.getByText('Sample review').first()).toBeAttached();
-    await expect(page.getByText('Placeholder prizes. Real prizes change each semester.')).toBeAttached();
+    await expect(page.getByText('These are examples. No prizes are confirmed here.')).toBeAttached();
 
     await landing.closingSignUp().click();
     await expect(page).toHaveURL(/\/auth\/signup$/);
@@ -51,6 +51,8 @@ test.describe('signed-out landing story', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('section[aria-label]:not([data-static]), [data-scroll], main animateMotion')).toHaveCount(0);
     await expect(page.getByText('you@hawaii.edu', { exact: true })).toBeVisible();
+    await expect(page.getByText('Picked up', { exact: true })).toBeVisible();
+    await expect(page.getByText('Kai is 2 min away')).toBeHidden();
     await expect(landing.closingSignUp()).toBeAttached();
     await expect(landing.closingSignUp()).toBeInViewport();
     await expect(page.locator('main[data-reduced]')).toHaveCSS('background-color', 'rgb(16, 60, 48)');
@@ -59,7 +61,7 @@ test.describe('signed-out landing story', () => {
     for (const heading of await demoHeadings.all()) {
       await expect(heading).toHaveCSS('opacity', '1');
     }
-    for (const text of ['Example standings', 'Placeholder prizes. Real prizes change each semester.', 'Sample reviews until real ones come in.']) {
+    for (const text of ['Example standings', 'These are examples. No prizes are confirmed here.', 'Sample reviews until real ones come in.']) {
       const label = page.getByText(text, { exact: true });
       await expect(label).toHaveCSS('opacity', '1');
       await expect(label).toHaveCSS('color', 'rgb(255, 254, 250)');
@@ -101,6 +103,7 @@ test.describe('signed-out landing story', () => {
     const firstMessage = chat.getByText('hey are you coming to class?', { exact: true });
     await expect.poll(() => firstMessage.evaluate((element) => Number(getComputedStyle(element).opacity)), { timeout: 10_000 })
       .toBeGreaterThan(0.5);
+    await expect.poll(hintOpacity).toBeLessThan(0.05);
     await map.evaluate((element) => window.scrollBy({ top: element.getBoundingClientRect().top + 700, behavior: 'instant' }));
     await expect(chat).toHaveAttribute('data-story-finished', '', { timeout: 15_000 });
     await expect.poll(hintOpacity).toBeGreaterThan(0.95);
@@ -140,6 +143,20 @@ test.describe('signed-out landing story', () => {
     expect(await email.evaluate((element) => element.getBoundingClientRect().bottom)).toBeGreaterThan(100);
   });
 
+  test('the pickup demo retires the ETA when the driver arrives', async ({ page }) => {
+    const landing = new LandingPage(page);
+    await landing.goto();
+    await page.waitForLoadState('networkidle');
+    const pickup = page.getByRole('region', { name: 'Pickup', exact: true });
+    await pickup.evaluate((element) => {
+      element.closest('[data-scroll]')!.scrollIntoView({ behavior: 'instant' });
+    });
+    const eta = pickup.getByText('Kai is 2 min away');
+    await expect(eta).toBeVisible();
+    await expect(pickup.getByText('Picked up')).toHaveCSS('opacity', '1', { timeout: 15_000 });
+    await expect(eta).toBeHidden();
+  });
+
   test('fits a phone screen without sideways scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const landing = new LandingPage(page);
@@ -148,6 +165,12 @@ test.describe('signed-out landing story', () => {
     await landing.hasNoSideScroll();
 
     await expect(landing.heroSignIn()).toBeInViewport();
+    await expect(landing.heroSignUp()).toBeInViewport();
+    await expect(page.getByRole('region', { name: 'Intro' })).toHaveCSS('color', 'rgb(255, 254, 250)');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await landing.hasNoSideScroll();
+    await expect(landing.heroSignIn()).toBeInViewport({ ratio: 1 });
+    await expect(landing.heroSignUp()).toBeInViewport({ ratio: 1 });
     await landing.heroSignIn().click();
     await expect(page).toHaveURL(/\/auth\/signin$/);
   });

@@ -112,6 +112,7 @@ export const FindScene = () => {
         <motion.h2 className={styles.cellTitle} style={words}>Post where you need to go. We’ll show students driving that way.</motion.h2>
         <motion.div style={reduce ? undefined : pose}>
           <TiltCard className={styles.appBox}>
+            <p className={styles.boxLabel}>Example search from Kailua</p>
             <div className={styles.field}>
               <span className={styles.destDot} aria-hidden="true" />
               <motion.span className={styles.fieldText}>{reduce ? 'Kailua' : where}</motion.span>
@@ -161,7 +162,7 @@ export const OfferScene = () => {
         <motion.h2 className={styles.cellTitle} style={words}>Driving to campus anyway? Riders on your way can ask for a seat.</motion.h2>
         <motion.div style={reduce ? undefined : pose}>
           <TiltCard className={styles.appBox}>
-            <p className={styles.boxLabel}>Drive a past route again</p>
+            <p className={styles.boxLabel}>Example drive from Kailua to UH Mānoa</p>
             <div className={styles.chipRow}>
               <Pick progress={progress} at={0.2} reduce={reduce}>Kailua → UH Mānoa</Pick>
             </div>
@@ -219,6 +220,7 @@ export const PickupScene = () => {
   };
   const carX = useTransform(trail, (share) => point(share).x);
   const carY = useTransform(trail, (share) => point(share).y);
+  const etaVisibility = useTransform(progress, (value) => (value < 0.86 ? 'visible' : 'hidden'));
   const picked = useLand(progress, 0.86, 0.94, reduce);
   const words = useReveal(progress, 0, 0.14, 28, reduce);
   const lie = useLand(progress, 0.02, 0.4, reduce);
@@ -253,7 +255,7 @@ export const PickupScene = () => {
         </motion.div>
         <motion.div className={styles.carCard} style={reduce ? undefined : { opacity: card, scale: cardScale, rotateZ: cardTurn }}>
           <b>Silver Tacoma</b>
-          <span>Kai is 2 min away</span>
+          {!reduce && <motion.span style={{ visibility: etaVisibility }}>Kai is 2 min away</motion.span>}
         </motion.div>
       </div>
     </Scene>
