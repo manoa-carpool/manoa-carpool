@@ -528,6 +528,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
           <RidePinMap
             pickup={pins.pickup ?? getArea(origin) ?? null}
             dropoff={pins.dropoff ?? getArea(destination) ?? null}
+            editable={step === 0}
             mode={pinMode}
             scrollWheelZoom={false}
             doubleClickZoom={false}

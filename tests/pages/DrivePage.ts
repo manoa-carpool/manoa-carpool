@@ -49,6 +49,15 @@ export class DrivePage extends BasePage {
     return this.page.getByRole('region', { name: 'Ride pin map' }).locator('.leaflet-container');
   }
 
+  async checkRouteLocked(): Promise<void> {
+    const map = this.map();
+    await expect(map).toBeVisible();
+    const pins = map.locator('[title="Your pickup"], [title="Your drop-off"]');
+    await expect(pins).toHaveCount(2);
+    await expect(map.locator('.leaflet-marker-draggable')).toHaveCount(0);
+    await map.click({ position: { x: 100, y: 120 } });
+  }
+
   async tapMapFromCenter(x: number, y: number): Promise<void> {
     const map = this.map();
     const size = await map.boundingBox();

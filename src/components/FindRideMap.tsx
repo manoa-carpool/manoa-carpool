@@ -17,6 +17,7 @@ type Props = {
   rides?: DemoRide[];
   pickup: Point | null;
   dropoff: Point | null;
+  editable?: boolean;
   mode: PinMode;
   selectedId?: number;
   scrollWheelZoom?: boolean;
@@ -79,7 +80,7 @@ function FitView({ start, focus }: { start: LatLngTuple[]; focus: LatLngTuple[] 
 /** Oʻahu pin picker with an optional overlay of open rides. */
 export default function FindRideMap({
   rides = NO_RIDES, pickup, dropoff, mode, selectedId, scrollWheelZoom = true,
-  doubleClickZoom = true, onPick, onSelectRide, onOutside,
+  editable = true, doubleClickZoom = true, onPick, onSelectRide, onOutside,
 }: Props) {
   const router = useRouter();
   const canHover = useCanHover();
@@ -125,7 +126,7 @@ export default function FindRideMap({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <ClickToPin mode={mode} onPick={onPick} onOutside={onOutside} />
+      {editable && <ClickToPin mode={mode} onPick={onPick} onOutside={onOutside} />}
       <FitView start={start} focus={focus} />
 
       {groups.map((group) => {
@@ -182,7 +183,7 @@ export default function FindRideMap({
         <Marker
           position={[pickup.lat, pickup.lng]}
           icon={pinIcon('A', 'pickup')}
-          draggable
+          draggable={editable}
           eventHandlers={{ dragend: dropPin('pickup', pickup) }}
           title="Your pickup"
         />
@@ -191,7 +192,7 @@ export default function FindRideMap({
         <Marker
           position={[dropoff.lat, dropoff.lng]}
           icon={pinIcon('B', 'dropoff')}
-          draggable
+          draggable={editable}
           eventHandlers={{ dragend: dropPin('dropoff', dropoff) }}
           title="Your drop-off"
         />
