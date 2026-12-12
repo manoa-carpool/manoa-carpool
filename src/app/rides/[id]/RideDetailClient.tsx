@@ -39,6 +39,8 @@ export type RideDetail = {
   status: string;
   departure: string;
   day: string;
+  /** the departure time has passed, so requestSeat refuses new requests */
+  departed: boolean;
   seats: number;
   notes: string;
   acceptedRiders: { id: number; name: string; avatar: string | null; homeArea: string }[];
@@ -83,7 +85,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
   const member = viewer.isDriver || status === 'ACCEPTED';
   const cancelled = ride.status === 'CANCELLED';
   const finished = ride.status === 'COMPLETED';
-  const canRequest = !!viewer.email && !viewer.isDriver && ride.seats > 0 && !cancelled && !finished
+  const canRequest = !!viewer.email && !viewer.isDriver && ride.seats > 0 && !cancelled && !finished && !ride.departed
     && (status === null || status === 'CANCELLED');
 
   /** The one thing this viewer should see first, by stage. */
@@ -194,7 +196,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         <div className={styles.action}>
           {viewer.email ? (
             <button type="button" className={styles.request} disabled={!canRequest || busy} onClick={askForSeat}>
-              {busy ? 'Requesting...' : 'Request Seat'}
+              {busy ? 'Requesting...' : ride.departed ? 'This ride already left' : 'Request Seat'}
             </button>
           ) : (
             <Link className={styles.request} href={`/auth/signin?callbackUrl=${encodeURIComponent(`/rides/${ride.id}`)}`}>

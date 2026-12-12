@@ -321,7 +321,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
               timeZone: 'Pacific/Honolulu', hour: 'numeric', minute: '2-digit',
             }).split(' ');
             const active = ride.status === 'OPEN' || ride.status === 'FULL';
-            // a ride that already left can't be cancelled; its riders only need rating
+            // a ride that already left can't be cancelled or take new riders; its riders only need rating
             const canCancel = active && when.getTime() > loadedAt;
             return (
               <article key={ride.id} className="posted-ride" data-testid="posted-ride" data-status={ride.status}>
@@ -367,7 +367,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                               size="sm"
                               variant="success"
                               disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
-                                || ride.acceptedCount >= ride.seats}
+                                || ride.acceptedCount >= ride.seats || !canCancel}
                               onClick={() => handleResponse(request.id, 'ACCEPTED')}
                             >
                               Accept

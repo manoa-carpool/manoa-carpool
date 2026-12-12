@@ -21,7 +21,7 @@ test('the drive view follows the URL', async ({ getUserPage }) => {
 
 // A ride that already left still shows under Your rides while its riders need rating. It must show
 // the rating rows on their own, without a Cancel Ride button on top of them; upcoming rides keep Cancel.
-test('a departed ride offers rating, not Cancel Ride', async ({ getUserPage }, testInfo) => {
+test('a departed ride offers rating, not Cancel Ride', async ({ getUserPage, isMobile }, testInfo) => {
   const driver = await makeTestUser('Rater', testInfo.project.name);
   const rider = await makeTestUser('Rated', testInfo.project.name);
   const hoursFromNow = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000);
@@ -50,6 +50,8 @@ test('a departed ride offers rating, not Cancel Ride', async ({ getUserPage }, t
     await expect(past.getByRole('button', { name: 'Rate Rated T.' })).toBeVisible();
     await expect(past.getByRole('button', { name: 'Cancel Ride' })).toHaveCount(0);
     await expect(drive.postedRideById(upcoming.id).getByRole('button', { name: 'Cancel Ride' })).toBeVisible();
+    // the original bug: the Rate button was drawn under Cancel Ride
+    await drive.hasCleanLayout(isMobile);
   } finally {
     await removeTestUser(driver.id);
     await removeTestUser(rider.id);

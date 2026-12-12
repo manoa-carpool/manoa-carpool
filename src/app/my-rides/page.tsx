@@ -39,7 +39,8 @@ const RideRow = ({ ride, action }: { ride: MyRide; action: ReactNode }) => {
         <strong className={styles.clock}>{clock}<small>{meridiem}</small></strong>
         <span className={styles.day}>{day}</span>
       </time>
-      <div className={styles.faces}>
+      {/* avatars stack on purpose; the layout check in tests/layout-checks.ts skips them */}
+      <div className={styles.faces} data-overlap-ok>
         {faces.length === 0 && (
           <span className={`${styles.face} ${styles.faceEmpty}`} aria-hidden="true">
             {ride.role === 'Driver' ? <CarFrontFill /> : <PersonFill />}

@@ -16,6 +16,9 @@ const MAX_SPOT = 200;
 const MAX_CODE_TRIES = 5;
 
 export type ChatMessage = { id: number; from: string; mine: boolean; driver: boolean; body: string; at: string };
+/** A trip can start up to 1 hour before its departure time. */
+const START_WINDOW_MS = 60 * 60 * 1000;
+
 export type Coordination = {
   role: 'Driver' | 'Rider';
   /** #210: finishing and changing the drop-off */
@@ -27,6 +30,8 @@ export type Coordination = {
   finished: boolean;
   /** #216 trip mode */
   tripStarted: boolean;
+  /** false until 1 hour before departure, the earliest startTripAction allows */
+  canStart: boolean;
   rideCode: string;
   driverName: string;
   driverCar: string;
@@ -105,6 +110,7 @@ async function getCoordinationAction(rideId: number): Promise<Coordination> {
     destinationId: ride.destination,
     destinationName: getArea(ride.destination)?.name ?? ride.destination,
     tripStarted: Boolean(ride.startedAt) || ride.requests.some((request) => request.pickedUpAt),
+    canStart: ride.departureTime.getTime() - Date.now() <= START_WINDOW_MS,
     rideCode: rideCode(ride.id),
     driverName: personName(ride.driver),
     driverCar: ride.driver.activeCar?.description || ride.driver.carDescription || '',
@@ -224,7 +230,7 @@ async function startTripAction(rideId: number): Promise<void> {
   const { ride, isDriver, others } = await member(rideId);
   if (!isDriver) throw new Error('Only the driver can start the trip.');
   if (ride.status === 'CANCELLED' || ride.status === 'COMPLETED') throw new Error('This ride is already over.');
-  if (ride.departureTime.getTime() - Date.now() > 60 * 60 * 1000) throw new Error('You can start the trip up to 1 hour before it leaves.');
+  if (ride.departureTime.getTime() - Date.now() > START_WINDOW_MS) throw new Error('You can start the trip up to 1 hour before it leaves.');
   // a trip needs someone to pick up: points and check-ins all hang off accepted riders
   if (ride.requests.length === 0) throw new Error('Accept at least one rider before you start the trip.');
   const updated = await prisma.ride.updateMany({ where: { id: rideId, startedAt: null }, data: { startedAt: new Date() } });

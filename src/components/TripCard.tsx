@@ -125,7 +125,10 @@ export default function TripCard({ rideId, center, stops, rideOver = false }: { 
             <p className={styles.sub}>
               {data.riders.length === 0 ? 'No accepted riders yet.' : `${checkedIn} of ${data.riders.length} checked in. Ask each rider for their 4-digit code below.`}
             </p>
-            {!data.tripStarted && data.riders.length > 0 && (
+            {!data.tripStarted && data.riders.length > 0 && !data.canStart && (
+              <p className={styles.sub}>You can start the trip from 1 hour before it leaves.</p>
+            )}
+            {!data.tripStarted && data.riders.length > 0 && data.canStart && (
               <button type="button" className={`btn btn-success btn-lg ${styles.primary}`} disabled={pending}
                 onClick={() => act(async () => { unwrap(await startTrip(rideId)); setShareRequest((n) => n + 1); })}>
                 <PlayFill aria-hidden="true" /> Start trip

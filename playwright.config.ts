@@ -56,12 +56,12 @@ export default defineConfig({
 
     {
       name: 'iphone',
-      testMatch: '**/availability.spec.ts',
+      testMatch: ['**/availability.spec.ts', '**/edge-states.spec.ts'],
       use: { ...devices['iPhone 15'] },
     },
     {
       name: 'android',
-      testMatch: '**/availability.spec.ts',
+      testMatch: ['**/availability.spec.ts', '**/edge-states.spec.ts'],
       use: { ...devices['Pixel 7'] },
     },
 

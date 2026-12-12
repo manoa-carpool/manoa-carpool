@@ -59,6 +59,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         status: ride.status,
         departure: rideTime(ride.departureTime),
         day: rideDay(ride.departureTime),
+        departed: ride.departureTime <= new Date(),
         seats: await seatsLeft(ride.id),
         notes: ride.notes,
         acceptedRiders: acceptedRiders.map(({ id: requestId, rider }) => ({

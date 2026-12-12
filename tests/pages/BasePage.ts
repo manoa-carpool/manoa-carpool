@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { findOverlaps } from '../layout-checks';
 
 /**
  * Shared Page Object Model base class (E62).
@@ -44,6 +45,20 @@ export abstract class BasePage {
       }),
       { message: `Horizontal overflow (pixels) on ${this.page.url()}` },
     ).toBeLessThanOrEqual(0);
+  }
+
+  /** Check that no two visible buttons or links are drawn on top of each other (#229). */
+  async hasNoOverlaps(): Promise<void> {
+    await expect.poll(
+      async () => (await findOverlaps(this.page)).map((o) => `${o.first} overlaps ${o.second} (${o.pixels} px²)`),
+      { message: `Overlapping controls on ${this.page.url()}` },
+    ).toEqual([]);
+  }
+
+  /** Both layout checks: nothing overlaps, and phones don't scroll sideways. */
+  async hasCleanLayout(isMobile: boolean): Promise<void> {
+    await this.hasNoOverlaps();
+    if (isMobile) await this.hasNoSideScroll();
   }
 
   /** Check that the navbar shows this account as signed in. */
