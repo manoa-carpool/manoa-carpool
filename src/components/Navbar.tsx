@@ -68,7 +68,7 @@ const NavBar: React.FC = () => {
             height={44}
             priority
           />
-          <span>
+          <span className="site-brand-words">
             Manoa <span>Carpool</span>
           </span>
         </Link>
@@ -113,7 +113,7 @@ const NavBar: React.FC = () => {
               title={
                 <>
                   <PersonCircle aria-hidden="true" />
-                  <span className="site-account-name">
+                  <span className="site-account-name site-account-email">
                     {currentUser}
                   </span>
                 </>

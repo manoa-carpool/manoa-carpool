@@ -24,6 +24,9 @@ export type DemoRide = {
   note?: string;
   /* Map points [lat, lng] for the pickup and drop-off areas, set for database rides (#188). */
   fromPoint?: [number, number];
+  /* Departure and estimated arrival as ISO times, for Find a Ride's day and time filters (#229). */
+  departsAt?: string;
+  arrivesAt?: string;
   toPoint?: [number, number];
 };
 

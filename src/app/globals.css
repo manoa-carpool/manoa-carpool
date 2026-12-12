@@ -398,6 +398,31 @@ input:focus-visible {
   }
 }
 
+/* #229: keep the navbar on one row without sideways scroll. Below 1080px the full link row
+   plus the email didn't fit (about 931-1000px), so the email hides behind the person icon;
+   on the narrowest phones the logo mark stands in for the words. */
+@media (max-width: 1080px) {
+  .site-account-email {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .site-brand-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .site-nav-links.is-open {
     animation: none;
