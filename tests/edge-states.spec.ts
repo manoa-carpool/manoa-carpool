@@ -212,6 +212,10 @@ test('signed out, an open ride asks you to sign in to request, and an empty sear
     const details = new RideDetailsPage(page, ride.id);
     await details.goto();
     await expect(page.getByRole('main').getByRole('link', { name: /Request Seat|Sign in/ })).toHaveAttribute('href', /\/auth\/signin\?callbackUrl=/);
+    // the estimated arrival sits with the open seats, and the whole route name shows
+    await expect(page.getByRole('main')).toContainText(/Arrives about \d{1,2}:\d{2} [AP]M · 2 seats open/);
+    const title = page.getByRole('heading', { level: 1 });
+    expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await details.hasCleanLayout(isMobile);
 
     const find = new FindRidePage(page);

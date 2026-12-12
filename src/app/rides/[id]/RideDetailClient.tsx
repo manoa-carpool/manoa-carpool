@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
-import { ArrowLeft, CalendarEvent, CarFrontFill, GeoAltFill, PeopleFill } from 'react-bootstrap-icons';
+import { ArrowLeft, CalendarEvent, CarFrontFill, Clock, GeoAltFill, PeopleFill } from 'react-bootstrap-icons';
 import Avatar from '@/components/Avatar';
 import RatingBadge from '@/components/RatingBadge';
 import TripCard from '@/components/TripCard';
@@ -39,6 +39,8 @@ export type RideDetail = {
   status: string;
   departure: string;
   day: string;
+  /** estimated arrival time from the route length, or null when unknown */
+  arrives: string | null;
   /** the departure time has passed, so requestSeat refuses new requests */
   departed: boolean;
   seats: number;
@@ -100,13 +102,12 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
 
   const driverCard = (
     <div className={styles.person} data-testid="ride-driver">
-      <Avatar name={ride.driver} avatar={ride.driverAvatar} size={48} />
+      <Avatar name={ride.driver} avatar={ride.driverAvatar} size={40} />
       <div>
-        <h2 className={styles.personName}>
-          {viewer.isDriver ? 'You’re driving' : ride.driver}
-          <RatingBadge rating={ride.driverRating} className={styles.rating} />
-        </h2>
-        <p className={styles.car}>Car: {ride.car}</p>
+        <h2 className={styles.personName}>{viewer.isDriver ? 'You’re driving' : ride.driver}</h2>
+        <p className={styles.car}>
+          <RatingBadge rating={ride.driverRating} className={styles.rating} /> · Car: {ride.car}
+        </p>
       </div>
     </div>
   );
@@ -190,7 +191,10 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         <p className={styles.sub}><CalendarEvent aria-hidden="true" /> {ride.day}</p>
         {driverCard}
         <p className={styles.sub}><GeoAltFill aria-hidden="true" /> Pickup in {ride.from}</p>
-        <p className={styles.sub}><PeopleFill aria-hidden="true" /> {seatsText(ride.seats)}</p>
+        <p className={styles.sub}>
+          {ride.arrives ? <><Clock aria-hidden="true" /> Arrives about {ride.arrives} · {seatsText(ride.seats)}</>
+            : <><PeopleFill aria-hidden="true" /> {seatsText(ride.seats)}</>}
+        </p>
         {/* the note often decides whether to ask (where to wait, bag space), so it stays on this step */}
         {ride.notes && <p className={styles.quote}>{ride.notes}</p>}
         <div className={styles.action}>

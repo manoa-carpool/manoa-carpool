@@ -3,7 +3,7 @@ import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { prisma } from '@/lib/prisma';
 import { getAverageRating } from '@/lib/ratings';
-import { areaLabel, rideDay, rideTime } from '@/lib/rideQueries';
+import { areaLabel, rideDay, rideTime, tripMinutes } from '@/lib/rideQueries';
 import { seatsLeft } from '@/lib/requestActions';
 import RideDetailClient from './RideDetailClient';
 
@@ -31,6 +31,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
   if (!ride) notFound();
 
   const driverRating = await getAverageRating(ride.driverId);
+  const minutes = tripMinutes(ride.origin, ride.destination);
   const mine = ride.requests.find((request) => request.rider.email === email);
 
   const acceptedRiders = email ? await prisma.rideRequest.findMany({
@@ -59,6 +60,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         status: ride.status,
         departure: rideTime(ride.departureTime),
         day: rideDay(ride.departureTime),
+        arrives: minutes ? rideTime(new Date(ride.departureTime.getTime() + minutes * 60_000)) : null,
         departed: ride.departureTime <= new Date(),
         seats: await seatsLeft(ride.id),
         notes: ride.notes,

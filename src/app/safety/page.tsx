@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ChatDots, ExclamationTriangle, EyeSlash, GeoAltFill, PeopleFill, ShieldCheck } from 'react-bootstrap-icons';
+import { ChatDots, ExclamationCircleFill, ExclamationTriangle, EyeSlash, GeoAltFill, PeopleFill, ShieldCheck } from 'react-bootstrap-icons';
 
 export const metadata: Metadata = { title: 'Safety and privacy | Manoa Carpool' };
 
@@ -21,6 +21,21 @@ export default function SafetyPage() {
     <main className="py-4 py-md-5" style={{ background: '#faf8f3' }}>
       <div className="container" style={{ maxWidth: 880 }}>
         <h1 className="fw-bold" style={{ color: green }}>Safety and privacy</h1>
+        {/* the emergency numbers come first, before any tips (#229) */}
+        <div
+          role="note"
+          aria-label="Emergency numbers"
+          className="d-flex align-items-start gap-2 my-3 p-3 rounded-4"
+          style={{ background: '#fbe9ec', border: '1px solid #f1c7cf', color: '#9b2335' }}
+        >
+          <ExclamationCircleFill aria-hidden="true" className="flex-shrink-0 mt-1" />
+          <p className="mb-0">
+            <strong>In danger right now?</strong>{' '}
+            Call <a href="tel:911" className="fw-bold" style={{ color: 'inherit' }}>911</a>
+            {' '}· Campus Security{' '}
+            <a href="tel:+18089566911" className="fw-bold" style={{ color: 'inherit' }}>(808) 956-6911</a>
+          </p>
+        </div>
         <p className="lead">
           Manoa Carpool is a student project by UH Mānoa students for UH Mānoa students. It helps you share rides; it doesn’t
           employ or screen drivers, so please use these habits every time.

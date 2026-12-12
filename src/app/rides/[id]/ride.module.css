@@ -68,7 +68,20 @@
 }
 
 .mapPane :global(.ride-route-map) {
-  height: clamp(170px, 24dvh, 260px);
+  height: clamp(220px, 40dvh, 380px);
+}
+
+/* phones: the whole route name wraps onto a second line instead of being cut off */
+@media (max-width: 899.98px) {
+  .title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 1.02rem;
+    line-height: 1.25;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
 
 .mapPane :global(.px-4) {
@@ -149,14 +162,11 @@
   white-space: pre-line;
 }
 
+/* the driver on one plain row, as in the prototype: name, then rating and car */
 .person {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
 }
 
 .personName {
@@ -171,7 +181,8 @@
 }
 
 .rating {
-  font-size: .78rem;
+  color: var(--ink);
+  font-size: .82rem;
 }
 
 .car {
@@ -200,7 +211,7 @@
   justify-content: center;
   border: 0;
   border-radius: 12px;
-  background: var(--accent);
+  background: var(--pine);
   box-shadow: 0 3px 7px -4px #103c3040;
   color: #fff;
   font-size: 1rem;
