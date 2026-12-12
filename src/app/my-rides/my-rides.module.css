@@ -302,6 +302,31 @@
   padding: 16px 0 10px;
 }
 
+.rideRow[data-confirmed] {
+  background: #eff8f2;
+  box-shadow: inset 3px 0 var(--emerald);
+  padding-inline: 12px;
+}
+
+.rideRow:not(.pastRow) {
+  position: relative;
+}
+
+.rideRow:not(.pastRow) .detailsLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.rideRow:not(.pastRow) :is(.faceLink, .cancelButton) {
+  position: relative;
+  z-index: 1;
+}
+
+.rideRow:not(.pastRow):has(.detailsLink:hover) .route {
+  text-decoration: underline;
+}
+
 .rideRow > .departure { grid-area: when; }
 .rideRow > .faces { grid-area: face; }
 .rideRow > .rideBody { grid-area: body; }
@@ -375,12 +400,6 @@
 .arrow {
   color: var(--accent);
   font-weight: 700;
-}
-
-.code {
-  color: #7a837d;
-  font-family: var(--mono);
-  font-size: 0.75rem;
 }
 
 .rideRow + .rideRow {
@@ -488,11 +507,6 @@
 .statusRequested {
   background: #f9eee0;
   color: #824011;
-}
-
-.statusOpen {
-  color: var(--emerald);
-  border-color: #b6d0bf;
 }
 
 .statusMuted {
@@ -616,10 +630,6 @@
   height: 32px;
 }
 
-.skeletonEdit {
-  height: 44px;
-}
-
 .heading {
   display: flex;
   flex-wrap: wrap;
@@ -631,7 +641,8 @@
 
 .heading h1 {
   margin: 0;
-  font: 700 1.75rem Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 700;
 }
 
 .heading summary {
@@ -645,6 +656,13 @@
 }
 
 @media (max-width: 575px) {
+  .pass {
+    --pass-pad: 12px;
+    gap: 10px;
+  }
+
+  .passStats { margin-bottom: 8px; }
+
   .page {
     padding-block: 16px;
   }
@@ -703,17 +721,14 @@
   width: 100%;
 }
 
-/* #229: one compact line per person (name, then Rate and Report), on a soft panel, like the
-   Your rides rating rows, instead of a big button block per rider. */
+/* #229: Keep each person and their feedback actions together. */
 .feedback {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
   width: 100%;
-  padding: 6px 6px 6px 12px;
-  border-radius: 12px;
-  background: #f6f3ec;
+  padding-block: 4px;
 }
 
 .feedbackWho {

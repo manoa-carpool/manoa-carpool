@@ -62,8 +62,10 @@
 .since { margin: 0; color: rgb(250 248 243 / .6); font: 500 .72rem var(--mono); }
 
 /* Settings list */
-.settings, .avatarPicker { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
-:is(.settings, .avatarPicker) h2 { margin: 0; padding: 14px 18px 8px; color: var(--muted); font: 650 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.settings, .avatarPicker { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.settings { display: grid; }
+.avatarPicker summary { padding: 12px 18px; color: var(--pine); font-weight: 600; }
+.settings h2 { margin: 0; padding: 14px 18px 8px; color: var(--muted); font: 650 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .avatarGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 4px 14px 14px; }
 .avatarGrid button { display: grid; place-items: center; min-height: 44px; border: 2px solid transparent; border-radius: 10px; background: transparent; }
 .avatarGrid button:hover { background: var(--cream); }

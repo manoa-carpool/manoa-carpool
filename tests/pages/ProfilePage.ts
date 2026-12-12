@@ -15,8 +15,12 @@ export class ProfilePage extends BasePage {
     return this.page.getByTestId('profile-pass');
   }
 
+  async openAvatars(): Promise<void> {
+    await this.page.getByRole('main').getByText('Change avatar', { exact: true }).click();
+  }
+
   avatarChoice(name: string): Locator {
-    return this.page.getByRole('region', { name: 'Profile avatar' }).getByRole('button', { name, exact: true });
+    return this.page.getByRole('main').locator('details').getByRole('button', { name, exact: true });
   }
 
   tab(name: 'Rider profile' | 'Driver profile'): Locator {

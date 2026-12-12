@@ -18,7 +18,7 @@ const statusClass: Record<Status, string> = {
   Confirmed: styles.statusConfirmed,
   Full: styles.statusConfirmed,
   Requested: styles.statusRequested,
-  Open: styles.statusOpen,
+  Open: 'visually-hidden',
   Cancelled: styles.statusMuted,
   Declined: styles.statusMuted,
 };
@@ -34,7 +34,11 @@ const RideRow = ({ ride, action }: { ride: MyRide; action: ReactNode }) => {
   const faces = ride.people.slice(0, 2);
 
   return (
-    <div className={ride.isPast ? `${styles.rideRow} ${styles.pastRow}` : styles.rideRow} data-testid="my-ride">
+    <div
+      className={ride.isPast ? `${styles.rideRow} ${styles.pastRow}` : styles.rideRow}
+      data-testid="my-ride"
+      data-confirmed={!ride.isPast && ride.role === 'Rider' && ride.status === 'Confirmed' ? true : undefined}
+    >
       <time className={styles.departure} dateTime={ride.start.toISOString()}>
         <strong className={styles.clock}>{clock}<small>{meridiem}</small></strong>
         <span className={styles.day}>{day}</span>
@@ -68,7 +72,7 @@ const RideRow = ({ ride, action }: { ride: MyRide; action: ReactNode }) => {
             {ride.role === 'Driver' ? 'Driving' : 'Riding'}
           </span>
           <span className={styles.detail}>{ride.detail}</span>
-          <span className={styles.code}>Ride #{ride.rideId}</span>
+          <span className="visually-hidden">Ride #{ride.rideId}</span>
         </div>
       </div>
       <div className={styles.actions}>

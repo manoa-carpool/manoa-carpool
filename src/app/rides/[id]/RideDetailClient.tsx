@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import ProfileLink from '@/components/ProfileCard';
 import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { ArrowLeft, ArrowsAngleContract, ArrowsAngleExpand, CalendarEvent, CarFrontFill, Clock, GeoAltFill, PeopleFill } from 'react-bootstrap-icons';
@@ -27,6 +28,7 @@ const rideAlert = Swal.mixin({
 export type RideDetail = {
   id: number;
   driver: string;
+  driverId: number;
   driverAvatar: string | null;
   driverRating?: RatingSummary;
   car: string;
@@ -112,7 +114,13 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
     <div className={styles.person} data-testid="ride-driver">
       <Avatar name={ride.driver} avatar={ride.driverAvatar} size={40} />
       <div>
-        <h2 className={styles.personName}>{viewer.isDriver ? 'You’re driving' : ride.driver}</h2>
+        <h2 className={styles.personName}>
+          {viewer.isDriver && 'You’re driving'}
+          {!viewer.isDriver && !viewer.email && ride.driver}
+          {!viewer.isDriver && viewer.email && (
+            <ProfileLink userId={ride.driverId} label={ride.driver}>{ride.driver}</ProfileLink>
+          )}
+        </h2>
         <p className={styles.car}>
           <RatingBadge rating={ride.driverRating} className={styles.rating} /> · Car: {ride.car}
         </p>
@@ -182,10 +190,9 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
   } else if (stage === 'requested') {
     main = (
       <>
-        <span className={styles.status} data-live>Request sent</span>
-        <p className={styles.big}>Waiting for {ride.driver}</p>
-        <p className={styles.muted} aria-live="polite">Requested. Waiting for the driver.</p>
-        <p className={styles.muted}>You’ll get a notification when they answer. Your requests are also on <Link href="/my-rides">My Rides</Link>.</p>
+        <p className={styles.big} aria-live="polite">Requested. Waiting for the driver.</p>
+        <p className={styles.muted}>You’ll get a notification when {ride.driver} answers.</p>
+        <Link href="/my-rides">Manage or cancel your request</Link>
         {driverCard}
       </>
     );

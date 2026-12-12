@@ -35,6 +35,10 @@ export class RideDetailsPage extends BasePage {
     return this.page.getByRole('main').getByRole('button', { name: /(Bigger|Smaller) map/ });
   }
 
+  driverProfile(): Locator {
+    return this.page.getByRole('main').getByTestId('ride-driver').getByRole('button', { name: /^View .+'s profile$/ });
+  }
+
   ratingBadges(driver: string): Locator {
     return this.page.getByTestId('ride-driver').filter({ hasText: driver }).getByTestId('rating-badge');
   }

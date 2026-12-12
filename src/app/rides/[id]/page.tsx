@@ -48,6 +48,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
       ride={{
         id: ride.id,
         driver: `${ride.driver.firstName} ${ride.driver.lastName.charAt(0)}.`.trim(),
+        driverId: ride.driverId,
         driverAvatar: ride.driver.avatar,
         driverRating,
         car: ride.driver.activeCar?.description || 'Not listed',

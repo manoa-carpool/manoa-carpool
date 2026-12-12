@@ -199,8 +199,8 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
             </article>
           </div>
 
-          <section className={styles.avatarPicker} aria-labelledby="avatar-heading">
-            <h2 id="avatar-heading">Profile avatar</h2>
+          <details className={styles.avatarPicker}>
+            <summary>Change avatar</summary>
             <div className={styles.avatarGrid}>
               {PRESET_AVATARS.map(({ key, label }) => (
                 <button
@@ -223,7 +223,7 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
                 {avatarStatus.text}
               </p>
             )}
-          </section>
+          </details>
 
           <div className={styles.editor}>
             <div className={styles.tabs} role="tablist" aria-label="Profile type">
