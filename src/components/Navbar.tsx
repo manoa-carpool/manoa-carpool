@@ -14,7 +14,6 @@ import {
   Lock,
   PersonCircle,
   PersonFill,
-  PersonPlusFill,
   ShieldLock,
   List,
   X,
@@ -43,7 +42,6 @@ const NavBar: React.FC = () => {
     { name: 'Offer a Ride', href: '/drive', to: signedIn('/drive') },
     { name: 'My Rides', href: '/my-rides', to: signedIn('/my-rides') },
     { name: 'Leaderboard', href: '/leaderboard' },
-    { name: 'Profile', href: '/profile', to: signedIn('/profile') },
   ];
 
   if (currentUser && role === 'ADMIN') {
@@ -114,15 +112,15 @@ const NavBar: React.FC = () => {
               title={
                 <>
                   <PersonCircle aria-hidden="true" />
-                  <span className="site-account-name site-account-email">
+                  <span className="visually-hidden">
                     {currentUser}
                   </span>
                 </>
               }
               align="end"
             >
-              {/* on phones the tab bar replaces the link menu (#229), so Profile and Admin live here too */}
-              <NavDropdown.Item id="login-dropdown-profile" className="site-phone-only" as={Link} href="/profile">
+              <NavDropdown.Header className="text-break">{currentUser}</NavDropdown.Header>
+              <NavDropdown.Item id="login-dropdown-profile" as={Link} href="/profile">
                 <PersonFill aria-hidden="true" /> Profile
               </NavDropdown.Item>
               {role === 'ADMIN' && (
@@ -142,32 +140,10 @@ const NavBar: React.FC = () => {
               </NavDropdown.Item>
             </NavDropdown>
           ) : (
-            <NavDropdown
-              id="login-dropdown"
-              title={
-                <>
-                  <PersonCircle aria-hidden="true" />
-                  <span className="site-account-name">
-                    Log In / Sign Up
-                  </span>
-                </>
-              }
-              align="end"
-            >
-              <NavDropdown.Item
-                id="login-dropdown-sign-in"
-                href="/auth/signin"
-              >
-                <PersonFill aria-hidden="true" /> Sign in
-              </NavDropdown.Item>
-
-              <NavDropdown.Item
-                id="login-dropdown-sign-up"
-                href="/auth/signup"
-              >
-                <PersonPlusFill aria-hidden="true" /> Sign up
-              </NavDropdown.Item>
-            </NavDropdown>
+            <>
+              <Link className="site-sign-in" href="/auth/signin">Sign in</Link>
+              <Link className="site-sign-up" href="/auth/signup">Make account</Link>
+            </>
           )}
         </div>
       </div>

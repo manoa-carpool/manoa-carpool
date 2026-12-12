@@ -6,7 +6,7 @@ export class SignInPage extends BasePage {
   readonly path = '/auth/signin';
 
   heading(): Locator {
-    return this.page.getByRole('heading', { name: 'Sign In', exact: true });
+    return this.page.getByRole('heading', { name: 'Sign in', exact: true });
   }
 
   /** Fill in the form and submit it. Waits for the navbar to show the signed-in account. */

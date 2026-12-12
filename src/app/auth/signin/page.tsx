@@ -38,7 +38,7 @@ function SignInForm() {
   if (status === 'authenticated' && !error) {
     return (
       <>
-        <h1>Sign In</h1>
+        <h1>Sign in</h1>
         <p className={styles.lede}>You’re already signed in as <strong>{session.user?.email}</strong>.</p>
         <Link href="/" className={styles.primary}>Go to Home</Link>
         <p className={styles.switch}>Not you? <Link href="/auth/signout">Sign out</Link></p>
@@ -48,8 +48,8 @@ function SignInForm() {
 
   return (
     <>
-      <h1>Sign In</h1>
-      <p className={styles.lede}>Welcome back. Sign in with your UH email.</p>
+      <h1>Sign in</h1>
+      <p className={styles.lede}>Sign in with your UH email.</p>
       {error && (
         <div className={styles.alert} role="alert">
           <ExclamationCircleFill aria-hidden="true" className="mt-1" />
