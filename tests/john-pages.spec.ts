@@ -42,7 +42,7 @@ test('a regular user can sign in', async ({ getUserPage }) => {
 
   await expect(
     customUserPage.getByRole('heading', {
-      name: 'Available Rides',
+      name: 'Find a Ride',
       exact: true,
     })
   ).toBeVisible({ timeout: 5000 });

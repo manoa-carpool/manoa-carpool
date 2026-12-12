@@ -31,6 +31,7 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
 
     const findRide = new FindRidePage(drivePage.page);
     await findRide.goto();
+    await findRide.showAllRides();
     await findRide.openRideWithNotes(notes, 'Silver Toyota Corolla');
     await expect(findRide.page.getByText('Car: Silver Toyota Corolla', { exact: true })).toBeVisible();
   } finally {
@@ -108,6 +109,7 @@ test('a rider can filter available rides by location', async ({ page }) => {
   const findRidePage = new FindRidePage(page);
   await findRidePage.goto();
   await findRidePage.isDisplayed();
+  await findRidePage.showAllRides();
 
   // open rides from the seed data (config/settings.development.json): Kai drives Kapolei -> UH Mānoa
   const rides = findRidePage.rideListings();

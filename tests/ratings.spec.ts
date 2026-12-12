@@ -7,6 +7,7 @@ const ratingText = /New|★?\s*\d\.\d/;
 test('Find a Ride shows the driver rating badge', async ({ page }) => {
   const findRidePage = new FindRidePage(page);
   await findRidePage.goto();
+  await findRidePage.showAllRides();
 
   const badge = findRidePage.ratingBadges(driver);
   await expect(badge).toBeVisible();
@@ -16,6 +17,7 @@ test('Find a Ride shows the driver rating badge', async ({ page }) => {
 test('Ride Details shows the driver rating badge', async ({ page }) => {
   const findRidePage = new FindRidePage(page);
   await findRidePage.goto();
+  await findRidePage.showAllRides();
   await findRidePage.requestRideLink(driver).click();
 
   const rideDetailsPage = new RideDetailsPage(page);

@@ -1,12 +1,18 @@
 import { expect, type Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
-/** Find a Ride page (`/rides`). */
+/** Find a Ride page (`/rides`). Step 1 asks where to and when; step 2 lists the rides (#229). */
 export class FindRidePage extends BasePage {
   readonly path = '/rides';
 
   heading(): Locator {
     return this.page.getByRole('heading', { name: 'Find a Ride', exact: true });
+  }
+
+  /** Skip the question step and list every open ride. */
+  async showAllRides(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Or browse all rides' }).click();
+    await this.availableRides().waitFor();
   }
 
   availableRides(): Locator {
@@ -55,7 +61,7 @@ export class FindRidePage extends BasePage {
     await this.navbar().waitFor({ state: 'visible' });
     await this.page.getByLabel('Starting location').fill(from);
     await this.page.getByLabel('Destination').fill(to);
-    await this.page.getByRole('button', { name: 'Search Rides' }).click();
+    await this.page.getByRole('button', { name: 'Show rides' }).click();
   }
 
   map(): Locator {
@@ -75,8 +81,14 @@ export class FindRidePage extends BasePage {
     await this.page.mouse.click(box.x + box.width * x, top + (bottom - top) * y);
   }
 
+  /** Makes the next map tap set this pin. */
   pinButton(kind: 'pickup' | 'drop-off'): Locator {
-    return this.page.getByRole('group', { name: 'Drop pins on the map' }).getByRole('button', { name: new RegExp(kind, 'i') });
+    return this.page.getByRole('button', { name: `Pin ${kind} on the map` });
+  }
+
+  /** The tag that replaces a place box once its pin is on the map, e.g. "Pickup near Kapolei". */
+  pinTag(kind: 'Pickup' | 'Drop-off'): Locator {
+    return this.page.getByText(new RegExp(`^${kind} near `));
   }
 
   matchDetails(): Locator {
