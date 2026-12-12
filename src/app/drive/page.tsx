@@ -1,3 +1,4 @@
+import { personName } from '@/lib/notify';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
@@ -8,8 +9,7 @@ import type { FeedbackEntry } from '@/app/my-rides/RideFeedback';
 import DriveClient from './DriveClient';
 
 /** Server-rendered driver page: Offer a Ride in three steps, plus the driver's posted rides (#229). */
-const DrivePage = async ({ searchParams }: { searchParams: Promise<{ view?: string }> }) => {
-  const { view } = await searchParams;
+const DrivePage = async () => {
   const session = await auth();
   const email = session?.user?.email;
 
@@ -36,7 +36,6 @@ const DrivePage = async ({ searchParams }: { searchParams: Promise<{ view?: stri
 
   return (
     <DriveClient
-      initialView={view === 'rides' ? 'rides' : 'offer'}
       driverEmail={email}
       profile={{
         name: [user.firstName, user.lastName]
@@ -60,9 +59,7 @@ const DrivePage = async ({ searchParams }: { searchParams: Promise<{ view?: stri
             requestId: request.id,
             rideId: ride.id,
             otherId: request.rider.id,
-            otherName: request.rider.firstName
-              ? [request.rider.firstName, request.rider.lastName ? `${request.rider.lastName.charAt(0)}.` : ''].filter(Boolean).join(' ')
-              : request.rider.email,
+            otherName: personName(request.rider),
             myRole: 'Driver',
             myConfirmed: request.driverConfirmed,
             otherConfirmed: request.riderConfirmed,
@@ -90,14 +87,8 @@ const DrivePage = async ({ searchParams }: { searchParams: Promise<{ view?: stri
             id: request.id,
             riderId: request.rider.id,
             status: request.status,
-            riderName: request.rider.firstName
-              ? [
-                request.rider.firstName,
-                request.rider.lastName
-                  ? `${request.rider.lastName.charAt(0)}.`
-                  : '',
-              ].filter(Boolean).join(' ')
-              : request.rider.email,
+            // never show the rider's email to the driver: "Kai S." or the part before the @
+            riderName: personName(request.rider),
             riderAvatar: request.rider.avatar,
             riderRating: ratings.get(request.rider.id),
           })),

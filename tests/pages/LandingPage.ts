@@ -11,7 +11,11 @@ export class LandingPage extends BasePage {
   }
 
   nextRide(): Locator {
-    return this.page.getByRole('region', { name: 'Next ride' });
+    return this.page.getByRole('main').getByRole('region', { name: 'Next ride' });
+  }
+
+  riderPass(): Locator {
+    return this.page.getByRole('main').getByTestId('my-profile');
   }
 
   topAreasCard(): Locator {

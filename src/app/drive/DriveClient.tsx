@@ -6,7 +6,7 @@ import RideFeedback, { type FeedbackEntry } from '@/app/my-rides/RideFeedback';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button, Form } from 'react-bootstrap';
@@ -46,7 +46,6 @@ type PostedRide = {
 
 type DriveClientProps = {
   driverEmail: string;
-  initialView?: 'offer' | 'rides';
   profile: { name: string; homeArea: string; car: string; seats: number; points: number };
   rides: PostedRide[];
 };
@@ -135,9 +134,14 @@ const areaOptions = (
  * Offer a Ride (#229): route on a map, then time and seats, then notes and review, with Back on each step.
  * "Your rides" lists the rides this driver posted, with seat requests to accept or decline.
  */
-const DriveClient = ({ driverEmail, initialView = 'offer', profile, rides }: DriveClientProps) => {
+const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const router = useRouter();
-  const [view, setView] = useState<'offer' | 'rides'>(initialView);
+  // The view lives in the URL, so a notification link to /drive?view=rides works even while on /drive.
+  const searchParams = useSearchParams();
+  const view = searchParams.get('view') === 'rides' ? 'rides' : 'offer';
+  const setView = (next: 'offer' | 'rides') => {
+    window.history.replaceState(null, '', next === 'rides' ? '/drive?view=rides' : '/drive');
+  };
   const [step, setStep] = useState<Step>(0);
   const [responding, setResponding] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<number | null>(null);

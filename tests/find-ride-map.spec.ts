@@ -18,6 +18,9 @@ test('a rider can drop pickup and drop-off pins and see rides ranked by distance
   await expect(page.getByText('You’re not on Oʻahu right now')).toBeVisible();
   await expect(findRidePage.pinTag('Pickup')).toHaveCount(0);
 
+  // a typed starting place is replaced by the pickup pin, so it must not keep filtering the rides
+  await page.getByRole('main').getByLabel('Starting location').fill('Mililani');
+
   // the first tap sets where you're going, then Pin switches the next tap to the pickup
   await expect(findRidePage.pinButton('drop-off')).toHaveAttribute('aria-pressed', 'true');
   await findRidePage.tapMap(0.55, 0.5);
@@ -29,6 +32,7 @@ test('a rider can drop pickup and drop-off pins and see rides ranked by distance
   await page.getByRole('button', { name: 'Show rides' }).click();
   await expect(findRidePage.availableRides()).toBeVisible();
   await expect(page.getByText('Closest to your pins first')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: /^Change search: Pin near / })).toBeVisible();
   await expect(findRidePage.matchDetails().first()).toContainText('Pickup');
   await expect(findRidePage.matchDetails().first()).toContainText('mi from you');
 

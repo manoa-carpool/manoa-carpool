@@ -61,6 +61,8 @@ const FindRideClient = ({
 
   const pick = useCallback((which: PinMode, point: Point) => {
     setLocationError('');
+    // a pin replaces the typed place on that side, so the hidden text must not keep filtering
+    setDraft((d) => ({ ...d, [which === 'pickup' ? 'from' : 'to']: '' }));
     if (which === 'pickup') setPickup(point);
     else setDropoff(point);
   }, []);

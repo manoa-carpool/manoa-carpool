@@ -29,6 +29,12 @@ export class DrivePage extends BasePage {
     await this.page.getByRole('main').getByRole('heading', { level: 1, name: 'Your rides' }).waitFor();
   }
 
+  /** Back to the Offer a Ride steps. */
+  async showOfferForm(): Promise<void> {
+    await this.page.getByRole('group', { name: 'Drive' }).getByRole('button', { name: 'Offer a ride' }).click();
+    await this.page.getByRole('main').getByRole('heading', { level: 1, name: 'Where are you driving?' }).waitFor();
+  }
+
   private next(): Locator {
     return this.page.getByRole('button', { name: 'Next', exact: true });
   }
