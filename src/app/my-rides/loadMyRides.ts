@@ -168,6 +168,7 @@ export const loadMyRides = async (email: string) => {
   return {
     profile: {
       initials,
+      avatar: user.avatar,
       name,
       email: user.email,
       homeArea: areaName(user.homeArea),

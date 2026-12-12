@@ -32,8 +32,8 @@
 }
 
 .hero .hubActions { max-width: 380px; }
-.hero .hubAction:first-child { background: #ffbc83; color: var(--forest); }
-.hero .hubAction:first-child:hover { background: #ffd1a9; }
+.hero .hubAction:first-child { background: white; color: var(--forest); }
+.hero .hubAction:first-child:hover { background: #e7f0e9; }
 .hero .hubAction:last-child { background: transparent; border-color: #bed5c9; color: white; }
 .hero .hubAction:last-child:hover { background: #245543; }
 
@@ -44,7 +44,7 @@
   color: var(--forest);
 }
 
-.soonContent, .history:not(:empty) { margin-top: 24px; }
+.soonContent { margin-top: 24px; }
 
 .ridesHeading, .ridesHeading > div, .people, .ridesHeading a {
   display: flex;
@@ -82,11 +82,20 @@
 
 .steps li::marker { color: var(--forest); font-weight: 700; }
 
-.history, .hubGrid {
+.hubGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  grid-template-areas:
+    'pass next'
+    'pass history';
   align-items: start;
   gap: 24px;
+}
+
+.history {
+  display: grid;
+  grid-area: history;
+  gap: 20px;
 }
 
 .history h2 { margin-bottom: 10px; }
@@ -121,6 +130,7 @@
 }
 
 .hubNext {
+  grid-area: next;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -239,7 +249,9 @@
 }
 
 @media (max-width: 860px) {
-  .history, .hubGrid {
+  .hubGrid {
+    grid-template-areas: 'next' 'pass' 'history';
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }

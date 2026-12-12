@@ -43,14 +43,17 @@
 }
 
 .card {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: clamp(16px, 2vw, 24px);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 
 .passShell {
   min-width: 0;
+}
+
+.passShell[data-compact] {
+  grid-area: pass;
 }
 
 .pass {
@@ -63,7 +66,8 @@
   padding: var(--pass-pad);
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: linear-gradient(145deg, #fff 28%, #f5ecdd);
+  background: radial-gradient(circle at top right, #526344, transparent 45%), var(--pine);
+  color: var(--cream);
   box-shadow: 0 10px 22px -16px rgb(16 60 48 / 35%);
 }
 
@@ -77,7 +81,7 @@
 }
 
 .passLabel {
-  color: var(--pine);
+  color: #fce1b3;
   font: 650 0.6875rem var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -153,9 +157,9 @@
   overflow-wrap: anywhere;
 }
 
-.passName h2 {
+.pass .passName h2 {
   margin: 0;
-  color: var(--pine);
+  color: var(--cream);
   font-size: clamp(1.375rem, 2.1vw, 1.75rem);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -164,7 +168,7 @@
 
 .passName p {
   margin: 4px 0 0;
-  color: var(--muted);
+  color: #dbe9df;
   font-size: 0.8125rem;
 }
 
@@ -185,35 +189,12 @@
 .passFacts svg {
   flex: none;
   align-self: center;
-  color: var(--emerald);
+  color: #9fd9bd;
 }
 
 .passStub {
-  position: relative;
-  margin: 3px calc(-1 * var(--pass-pad)) calc(-1 * var(--pass-pad));
-  padding: var(--pass-pad);
-  border-top: 1px dashed rgb(250 248 243 / 50%);
-  background: var(--pine);
-  color: var(--cream);
-}
-
-.passStub::before,
-.passStub::after {
-  position: absolute;
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--cream);
-  content: '';
-}
-
-.passStub::before {
-  left: -7px;
-}
-
-.passStub::after {
-  right: -7px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(250 248 243 / 35%);
 }
 
 .passStats {
@@ -285,27 +266,27 @@
 
 .boardTitle {
   margin: 0;
-  padding-bottom: 14px;
-  border-bottom: 2px solid var(--pine);
   color: var(--pine);
-  font-size: 1.375rem;
+  font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .rideRow {
   display: grid;
-  grid-template-columns: 104px 52px minmax(12rem, 1fr) auto;
+  grid-template-columns: 94px 52px minmax(0, 1fr) auto;
   grid-template-areas: "when face body actions";
   align-items: start;
   gap: 14px;
-  padding: 16px 0 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
 }
 
 .rideRow[data-confirmed] {
   background: #eff8f2;
-  box-shadow: inset 3px 0 var(--emerald);
-  padding-inline: 12px;
+  border-inline-start: 4px solid var(--emerald);
 }
 
 .rideRow:not(.pastRow) {
@@ -335,7 +316,7 @@
 /* Past rides: Verify / Rate / Report and their status line (which can be a long
    sentence) sit on their own row under the route, so they never squeeze it (#207). */
 .pastRow {
-  grid-template-columns: 104px 52px minmax(0, 1fr);
+  grid-template-columns: 94px 52px minmax(0, 1fr);
   grid-template-areas:
     "when face body"
     "when face actions";
@@ -402,14 +383,8 @@
   font-weight: 700;
 }
 
-.rideRow + .rideRow {
-  border-top: 1px solid color-mix(in srgb, var(--pine) 20%, var(--line));
-}
-
 .departure {
   display: block;
-  padding-inline-start: 10px;
-  border-inline-start: 3px solid var(--accent);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
@@ -581,7 +556,11 @@
 }
 
 .empty {
-  padding: 18px 0 0;
+  padding: 18px;
+  border: 1px dashed #bdb9ac;
+  border-radius: 14px;
+  background: white;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -592,6 +571,7 @@
 .emptyActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px 16px;
 }
 
@@ -667,10 +647,6 @@
     padding-block: 16px;
   }
 
-  .card {
-    padding: 16px;
-  }
-
   .rideRow {
     grid-template-columns: 78px 44px minmax(0, 1fr);
     grid-template-areas:
@@ -687,10 +663,6 @@
   }
 
   .faceLink { margin-inline-end: -16px; }
-
-  .departure {
-    padding-inline-start: 6px;
-  }
 
   .clock {
     font-size: 1.0625rem;

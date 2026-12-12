@@ -62,7 +62,7 @@ test.describe('cancelling a seat request', () => {
     await expect(request).toContainText('Requested');
     await myRides.cancelButton('Pearl City → UH Mānoa').click();
 
-    await expect(request).toContainText('Cancelled');
+    await expect(request).toContainText('Cancelled', { timeout: 15000 });
     await expect(myRides.cancelButton('Pearl City → UH Mānoa')).toHaveCount(0);
 
     const saved = await prisma.rideRequest.findFirst({

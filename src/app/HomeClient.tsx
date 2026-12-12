@@ -77,31 +77,31 @@ const HubTop = ({ hub }: { hub: Hub }) => {
           </div>
           <Link href="/my-rides" className={styles.hubAll}>All your rides <ArrowRight aria-hidden="true" /></Link>
         </section>
-        <RiderPass profile={profile} />
-      </div>
-      <div className={styles.history}>
-        {recent.length > 0 && (
-          <section aria-labelledby="recent-title">
-            <h2 id="recent-title">Recent rides</h2>
-            {recent.map((ride) => (
-              <Link key={ride.rideId} href={`/rides/${ride.rideId}`} className={styles.recent}>
-                <strong>{ride.route}</strong>
-                <span>{ride.when}</span>
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            ))}
-          </section>
-        )}
-        {people.length > 0 && (
-          <section aria-labelledby="people-title">
-            <h2 id="people-title">People you’ve ridden with</h2>
-            <div className={styles.people}>
-              {people.map(({ id, name: label }) => (
-                <ProfileLink key={id} userId={id} label={label} className={styles.person}>{label}</ProfileLink>
+        <RiderPass profile={profile} compact />
+        <div className={styles.history}>
+          {recent.length > 0 && (
+            <section aria-labelledby="recent-title">
+              <h2 id="recent-title">Recent rides</h2>
+              {recent.map((ride) => (
+                <Link key={ride.rideId} href={`/rides/${ride.rideId}`} className={styles.recent}>
+                  <strong>{ride.route}</strong>
+                  <span>{ride.when}</span>
+                  <ArrowRight aria-hidden="true" />
+                </Link>
               ))}
-            </div>
-          </section>
-        )}
+            </section>
+          )}
+          {people.length > 0 && (
+            <section aria-labelledby="people-title">
+              <h2 id="people-title">People you’ve ridden with</h2>
+              <div className={styles.people}>
+                {people.map(({ id, name: label }) => (
+                  <ProfileLink key={id} userId={id} label={label} className={styles.person}>{label}</ProfileLink>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -2,11 +2,13 @@
 
 import type { PointerEvent } from 'react';
 import Link from 'next/link';
+import Avatar from '@/components/Avatar';
 import { CarFrontFill, HouseDoor, PersonFill, StarFill } from 'react-bootstrap-icons';
 import styles from './my-rides.module.css';
 
 type Profile = {
   initials: string;
+  avatar: string | null;
   name: string;
   email: string;
   homeArea: string;
@@ -37,7 +39,7 @@ function resetPass(event: PointerEvent<HTMLDivElement>) {
   delete event.currentTarget.dataset.tilt;
 }
 
-const RiderPass = ({ profile }: { profile: Profile }) => {
+const RiderPass = ({ profile, compact = false }: { profile: Profile; compact?: boolean }) => {
   const badges = [
     { earned: profile.ridesTaken > 0, label: 'Completed a ride as a rider', icon: PersonFill, className: styles.riderSticker },
     { earned: profile.ridesGiven > 0, label: 'Completed a ride as a driver', icon: CarFrontFill, className: styles.driverSticker },
@@ -45,10 +47,10 @@ const RiderPass = ({ profile }: { profile: Profile }) => {
   ].filter((badge) => badge.earned);
 
   return (
-    <div className={styles.passShell} onPointerMove={tiltPass} onPointerLeave={resetPass} onPointerCancel={resetPass}>
+    <div className={styles.passShell} data-compact={compact || undefined} onPointerMove={tiltPass} onPointerLeave={resetPass} onPointerCancel={resetPass}>
       <article className={styles.pass} data-testid="my-profile" aria-label="Rider Pass">
         <div className={styles.passTop}>
-          <span className={styles.passLabel}>UH Mānoa · Rider Pass</span>
+          <span className={styles.passLabel}>UH Mānoa · Carpool Pass</span>
           {badges.length > 0 && (
             <ul className={styles.stickers} aria-label="Pass badges">
               {badges.map(({ label, icon: Icon, className }) => (
@@ -61,21 +63,23 @@ const RiderPass = ({ profile }: { profile: Profile }) => {
           )}
         </div>
         <div className={styles.passIdentity}>
-          <div className={styles.avatar} aria-hidden="true">{profile.initials}</div>
+          <Avatar name={profile.name} avatar={profile.avatar} initials={profile.initials} className={styles.avatar} />
           <div className={styles.passName}>
             <h2>{profile.name}</h2>
-            {profile.name !== profile.email && <p>{profile.email}</p>}
+            {!compact && profile.name !== profile.email && <p>{profile.email}</p>}
           </div>
         </div>
-        <div className={styles.passFacts}>
-          <p><HouseDoor aria-hidden="true" /> <span>Home area: {profile.homeArea}</span></p>
-          {profile.car && (
-            <p>
-              <CarFrontFill aria-hidden="true" />
-              <span>{profile.car} · {profile.seats} {profile.seats === 1 ? 'seat' : 'seats'}</span>
-            </p>
-          )}
-        </div>
+        {!compact && (
+          <div className={styles.passFacts}>
+            <p><HouseDoor aria-hidden="true" /> <span>Home area: {profile.homeArea}</span></p>
+            {profile.car && (
+              <p>
+                <CarFrontFill aria-hidden="true" />
+                <span>{profile.car} · {profile.seats} {profile.seats === 1 ? 'seat' : 'seats'}</span>
+              </p>
+            )}
+          </div>
+        )}
         <div className={styles.passStub}>
           <dl className={styles.passStats}>
             <div><dt>Points</dt><dd>{profile.points}</dd></div>
