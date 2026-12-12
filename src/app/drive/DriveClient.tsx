@@ -151,6 +151,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   const [pins, setPins] = useState<Partial<Record<PinMode, Point>>>({});
   const [pinError, setPinError] = useState(false);
   // Latest departure the date picker allows (#222), in Hawaii time, fixed when the page loads.
+  const [loadedAt] = useState(() => Date.now());
   const [latestDeparture] = useState(() => new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000 - 10 * 60 * 60 * 1000).toISOString().slice(0, 16));
   const {
     register,
@@ -320,6 +321,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
               timeZone: 'Pacific/Honolulu', hour: 'numeric', minute: '2-digit',
             }).split(' ');
             const active = ride.status === 'OPEN' || ride.status === 'FULL';
+            // a ride that already left can't be cancelled; its riders only need rating
+            const canCancel = active && when.getTime() > loadedAt;
             return (
               <article key={ride.id} className="posted-ride" data-testid="posted-ride" data-status={ride.status}>
                 <div className="posted-when">
@@ -383,24 +386,24 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                     ))}
                   </ul>
                 )}
-                {ride.feedback.length > 0 && (
-                  <div className="posted-actions">
-                    <div className="w-100">
-                      <h2 className="h6 fw-semibold mb-2">Rate your riders</h2>
-                      <RideFeedback entries={ride.feedback} ratingOnly />
-                    </div>
-                  </div>
-                )}
-                {active && (
-                  <div className="posted-actions">
-                    <Button
-                      variant="outline-danger"
-                      size="sm"
-                      disabled={cancelling !== null || responding !== null}
-                      onClick={() => handleCancel(ride.id)}
-                    >
-                      {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
-                    </Button>
+                {(ride.feedback.length > 0 || canCancel) && (
+                  <div className={`posted-actions ${styles.postedActions}`}>
+                    {ride.feedback.length > 0 && (
+                      <section className={styles.rateRiders} aria-labelledby={`rate-riders-${ride.id}`}>
+                        <h2 id={`rate-riders-${ride.id}`}>Rate your riders</h2>
+                        <RideFeedback entries={ride.feedback} ratingOnly />
+                      </section>
+                    )}
+                    {canCancel && (
+                      <Button
+                        variant="outline-danger"
+                        size="sm"
+                        disabled={cancelling !== null || responding !== null}
+                        onClick={() => handleCancel(ride.id)}
+                      >
+                        {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
+                      </Button>
+                    )}
                   </div>
                 )}
               </article>

@@ -29,6 +29,12 @@ export class DrivePage extends BasePage {
     await this.page.getByRole('main').getByRole('heading', { level: 1, name: 'Your rides' }).waitFor();
   }
 
+  /** One posted ride under Your rides, found by its "Ride #N" link. */
+  postedRideById(rideId: number): Locator {
+    return this.page.getByRole('main').getByTestId('posted-ride')
+      .filter({ has: this.page.getByRole('link', { name: `Ride #${rideId}`, exact: true }) });
+  }
+
   /** Back to the Offer a Ride steps. */
   async showOfferForm(): Promise<void> {
     await this.page.getByRole('group', { name: 'Drive' }).getByRole('button', { name: 'Offer a ride' }).click();

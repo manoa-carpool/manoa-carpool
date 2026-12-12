@@ -225,6 +225,8 @@ async function startTripAction(rideId: number): Promise<void> {
   if (!isDriver) throw new Error('Only the driver can start the trip.');
   if (ride.status === 'CANCELLED' || ride.status === 'COMPLETED') throw new Error('This ride is already over.');
   if (ride.departureTime.getTime() - Date.now() > 60 * 60 * 1000) throw new Error('You can start the trip up to 1 hour before it leaves.');
+  // a trip needs someone to pick up: points and check-ins all hang off accepted riders
+  if (ride.requests.length === 0) throw new Error('Accept at least one rider before you start the trip.');
   const updated = await prisma.ride.updateMany({ where: { id: rideId, startedAt: null }, data: { startedAt: new Date() } });
   if (updated.count) {
     await notify(others, { kind: 'trip-started', text: `${personName(ride.driver)} started ${rideCode(ride.id)}. Open the ride and tap “I’m ready” to share your location.`, href: `/rides/${ride.id}` });

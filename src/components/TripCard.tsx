@@ -125,7 +125,7 @@ export default function TripCard({ rideId, center, stops, rideOver = false }: { 
             <p className={styles.sub}>
               {data.riders.length === 0 ? 'No accepted riders yet.' : `${checkedIn} of ${data.riders.length} checked in. Ask each rider for their 4-digit code below.`}
             </p>
-            {!data.tripStarted && (
+            {!data.tripStarted && data.riders.length > 0 && (
               <button type="button" className={`btn btn-success btn-lg ${styles.primary}`} disabled={pending}
                 onClick={() => act(async () => { unwrap(await startTrip(rideId)); setShareRequest((n) => n + 1); })}>
                 <PlayFill aria-hidden="true" /> Start trip

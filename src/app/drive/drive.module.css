@@ -470,3 +470,46 @@
   font-weight: 650;
   cursor: pointer;
 }
+
+/* one actions area per posted ride: rating rows first, then Cancel Ride (they used to share a grid cell and overlap) */
+.postedActions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.postedActions > button {
+  align-self: flex-end;
+}
+
+.rateRiders h2 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+/* each rider on one row: name on the left, Rate on the right */
+.rateRiders [data-testid='ride-feedback'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f3ec;
+}
+
+.rateRiders [data-testid='ride-feedback'] > span:first-child {
+  font-size: 0.95rem;
+}
+
+/* the row's status line only takes space once it has a message */
+.rateRiders [data-testid='ride-feedback'] > p:empty {
+  display: none;
+}
+
+.rateRiders [data-testid='ride-feedback'] > p {
+  flex-basis: 100%;
+  margin: 0;
+}
