@@ -13,6 +13,9 @@ test('My Rides shows only the signed-in user\'s rides, split into upcoming and p
   const myRides = new MyRidesLists(page);
   await myRides.goto();
 
+  await expect(myRides.profile).toBeHidden();
+  await myRides.passToggle.click();
+  await expect(myRides.profile).toBeVisible();
   await expect(myRides.profile).toContainText('Noah Sample');
   await expect(myRides.profile).toContainText('Home area: Kapolei');
 

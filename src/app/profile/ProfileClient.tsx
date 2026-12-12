@@ -156,85 +156,74 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
         </header>
 
         <div className={styles.layout}>
-          <div className={styles.side}>
-            <div className={styles.passShell} onPointerMove={tiltPass} onPointerLeave={resetPass}>
-              <article className={styles.pass} aria-label="Your pass" data-testid="profile-pass">
-                <div className={styles.passTop}>
-                  <span>UH Mānoa · {isDriver ? 'Driver' : 'Rider'} Pass</span>
-                  {badges.length > 0 && (
-                    <ul className={styles.stickers} aria-label="Pass badges">
-                      {badges.map(({ label, icon: Icon, tone }) => (
-                        <li key={label} className={`${styles.sticker} ${tone}`} title={label}>
-                          <Icon aria-hidden="true" />
-                          <span className="visually-hidden">{label}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div className={styles.identity}>
-                  <Avatar name={name} initials={initials} avatar={chosenAvatar} className={styles.avatar} />
-                  <div>
-                    <h2>{name}</h2>
-                    <p>
-                      {email}
-                      {verified && (
-                        <span className={styles.verified}><CheckCircleFill aria-hidden="true" /> UH verified</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className={styles.facts}>
-                  <p><HouseDoor aria-hidden="true" /> {area ? `Home area: ${area}` : 'No home area yet'}</p>
-                  {activeCar && (
-                    <p><CarFrontFill aria-hidden="true" /> <span className={styles.clamp}>{activeCar.description} · {plural(activeCar.seats, 'seat')}</span></p>
-                  )}
-                </div>
-                <dl className={styles.stats}>
-                  <div><dt>Points</dt><dd>{points}</dd></div>
-                  <div><dt>Rating</dt><dd>{ratingText}</dd></div>
-                  <div><dt>Given</dt><dd>{ridesGiven}</dd></div>
-                  <div><dt>Taken</dt><dd>{ridesTaken}</dd></div>
-                </dl>
-                <p className={styles.since}>Member since {memberSince}</p>
-              </article>
-            </div>
-
-            <section className={styles.avatarPicker} aria-labelledby="avatar-heading">
-              <h2 id="avatar-heading">Profile avatar</h2>
-              <div className={styles.avatarGrid}>
-                {PRESET_AVATARS.map(({ key, label }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-label={label}
-                    title={label}
-                    aria-pressed={chosenAvatar === key}
-                    disabled={savingAvatar}
-                    onClick={() => chooseAvatar(key)}
-                  >
-                    <Avatar name={label} avatar={key} />
-                  </button>
-                ))}
+          <div className={styles.passShell} onPointerMove={tiltPass} onPointerLeave={resetPass}>
+            <article className={styles.pass} aria-label="Your pass" data-testid="profile-pass">
+              <div className={styles.passTop}>
+                <span>UH Mānoa · {isDriver ? 'Driver' : 'Rider'} Pass</span>
+                {badges.length > 0 && (
+                  <ul className={styles.stickers} aria-label="Pass badges">
+                    {badges.map(({ label, icon: Icon, tone }) => (
+                      <li key={label} className={`${styles.sticker} ${tone}`} title={label}>
+                        <Icon aria-hidden="true" />
+                        <span className="visually-hidden">{label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              {avatarStatus && (
-                <p className={avatarStatus.kind === 'error' ? styles.error : undefined}
-                  role={avatarStatus.kind === 'error' ? 'alert' : 'status'}
-                >
-                  {avatarStatus.text}
-                </p>
-              )}
-            </section>
-
-            <InviteFriends invite={invite} />
-
-            <nav className={styles.settings} aria-label="Account settings">
-              <h2>Settings</h2>
-              <Link href="/my-rides"><ListUl aria-hidden="true" /> My rides <ChevronRight aria-hidden="true" /></Link>
-              <Link href="/auth/change-password"><KeyFill aria-hidden="true" /> Change password <ChevronRight aria-hidden="true" /></Link>
-              <SignOutButton><BoxArrowRight aria-hidden="true" /> Sign out <ChevronRight aria-hidden="true" /></SignOutButton>
-            </nav>
+              <div className={styles.identity}>
+                <Avatar name={name} initials={initials} avatar={chosenAvatar} className={styles.avatar} />
+                <div>
+                  <h2>{name}</h2>
+                  <p>
+                    {email}
+                    {verified && (
+                      <span className={styles.verified}><CheckCircleFill aria-hidden="true" /> UH verified</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className={styles.facts}>
+                <p><HouseDoor aria-hidden="true" /> {area ? `Home area: ${area}` : 'No home area yet'}</p>
+                {activeCar && (
+                  <p><CarFrontFill aria-hidden="true" /> <span className={styles.clamp}>{activeCar.description} · {plural(activeCar.seats, 'seat')}</span></p>
+                )}
+              </div>
+              <dl className={styles.stats}>
+                <div><dt>Points</dt><dd>{points}</dd></div>
+                <div><dt>Rating</dt><dd>{ratingText}</dd></div>
+                <div><dt>Given</dt><dd>{ridesGiven}</dd></div>
+                <div><dt>Taken</dt><dd>{ridesTaken}</dd></div>
+              </dl>
+              <p className={styles.since}>Member since {memberSince}</p>
+            </article>
           </div>
+
+          <section className={styles.avatarPicker} aria-labelledby="avatar-heading">
+            <h2 id="avatar-heading">Profile avatar</h2>
+            <div className={styles.avatarGrid}>
+              {PRESET_AVATARS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={chosenAvatar === key}
+                  disabled={savingAvatar}
+                  onClick={() => chooseAvatar(key)}
+                >
+                  <Avatar name={label} avatar={key} />
+                </button>
+              ))}
+            </div>
+            {avatarStatus && (
+              <p className={avatarStatus.kind === 'error' ? styles.error : undefined}
+                role={avatarStatus.kind === 'error' ? 'alert' : 'status'}
+              >
+                {avatarStatus.text}
+              </p>
+            )}
+          </section>
 
           <div className={styles.editor}>
             <div className={styles.tabs} role="tablist" aria-label="Profile type">
@@ -351,6 +340,15 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
               <Link className={styles.textLink} href="/drive">Go to Offer a Ride <ChevronRight aria-hidden="true" /></Link>
             </section>
           </div>
+
+          <InviteFriends invite={invite} />
+
+          <nav className={styles.settings} aria-label="Account settings">
+            <h2>Settings</h2>
+            <Link href="/my-rides"><ListUl aria-hidden="true" /> My rides <ChevronRight aria-hidden="true" /></Link>
+            <Link href="/auth/change-password"><KeyFill aria-hidden="true" /> Change password <ChevronRight aria-hidden="true" /></Link>
+            <SignOutButton><BoxArrowRight aria-hidden="true" /> Sign out <ChevronRight aria-hidden="true" /></SignOutButton>
+          </nav>
         </div>
       </div>
     </main>

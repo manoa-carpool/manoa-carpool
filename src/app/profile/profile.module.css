@@ -16,12 +16,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.container { display: grid; gap: 22px; width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 28px); }
+.container { display: grid; gap: 22px; width: 100%; max-width: 720px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 28px); }
 .header h1 { margin: 0; color: var(--pine); font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 700; letter-spacing: -.045em; }
 .header p { margin: 6px 0 0; color: var(--muted); }
 
-.layout { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); align-items: start; gap: 22px; }
-.side { display: grid; gap: 16px; min-width: 0; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 22px; }
 
 /* Pass */
 .passShell { perspective: 900px; }
@@ -105,14 +104,6 @@
 .save:hover:not(:disabled) { background: #0b2d24; transform: translateY(-1px); }
 .save:disabled { opacity: .7; }
 
-@media (max-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  /* On phones: pass, then the edit form, then settings. */
-  .side { display: contents; }
-  .passShell { order: 0; }
-  .editor { order: 1; }
-  .avatarPicker, .settings { order: 2; }
-}
 @media (max-width: 520px) {
   .row, .row:has(.narrow) { grid-template-columns: minmax(0, 1fr); }
   .stats dd { font-size: 1.1rem; }

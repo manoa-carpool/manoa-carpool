@@ -107,7 +107,13 @@ const MyRidesPage = async () => {
     <main className={styles.page}>
       <div id="my-rides-page" className={styles.container}>
         <div className={styles.layout}>
-          <RiderPass profile={profile} />
+          <header className={styles.heading}>
+            <h1>My rides</h1>
+            <details>
+              <summary>Rider pass</summary>
+              <RiderPass profile={profile} />
+            </details>
+          </header>
           <div className={styles.board}>
             <section className={styles.card} aria-labelledby="upcoming-heading">
               <h2 id="upcoming-heading" className={styles.boardTitle}>Upcoming rides</h2>
