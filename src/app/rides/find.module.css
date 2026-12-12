@@ -679,3 +679,10 @@ button.pill::after {
     animation: none;
   }
 }
+
+/* the phone header is one slim row (#229) */
+@media (max-width: 767.98px) {
+  .page {
+    --nav: 52px;
+  }
+}

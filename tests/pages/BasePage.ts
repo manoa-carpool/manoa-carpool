@@ -81,7 +81,9 @@ export abstract class BasePage {
       const toggle = shown('.site-menu-toggle');
       const links = shown('.site-nav-links');
       const account = shown('.site-account');
-      if (!toggle && !links) found.push('no links and no menu button');
+      // phones (#229) use the bottom tab bar for the main links instead of a menu button
+      const tabs = shown('.bottom-nav');
+      if (!toggle && !links && !tabs) found.push('no links, no menu button and no tab bar');
       for (const [name, box] of [['menu button', toggle], ['account', account], ['links', toggle ? null : links]] as const) {
         if (box && brand && Math.abs(box.top + box.height / 2 - (brand.top + brand.height / 2)) > 12) found.push(`${name} wrapped to another row`);
         if (box && box.right > width) found.push(`${name} cut off at the right`);
@@ -89,6 +91,12 @@ export abstract class BasePage {
       return found;
     });
     expect(problems, `Navbar at ${this.page.viewportSize()?.width}px`).toEqual([]);
+  }
+
+  /** Open the account menu (the person icon in the header). */
+  async openAccountMenu(): Promise<Locator> {
+    await this.page.locator('#login-dropdown').click();
+    return this.page.getByRole('banner').locator('.dropdown-menu');
   }
 
   async isSignedInAs(email: string): Promise<void> {

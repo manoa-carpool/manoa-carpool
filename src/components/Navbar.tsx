@@ -15,6 +15,7 @@ import {
   PersonCircle,
   PersonFill,
   PersonPlusFill,
+  ShieldLock,
   List,
   X,
 } from 'react-bootstrap-icons';
@@ -120,6 +121,15 @@ const NavBar: React.FC = () => {
               }
               align="end"
             >
+              {/* on phones the tab bar replaces the link menu (#229), so Profile and Admin live here too */}
+              <NavDropdown.Item id="login-dropdown-profile" className="site-phone-only" as={Link} href="/profile">
+                <PersonFill aria-hidden="true" /> Profile
+              </NavDropdown.Item>
+              {role === 'ADMIN' && (
+                <NavDropdown.Item id="login-dropdown-admin" className="site-phone-only" as={Link} href="/admin">
+                  <ShieldLock aria-hidden="true" /> Admin
+                </NavDropdown.Item>
+              )}
               <NavDropdown.Item id="login-dropdown-sign-out" as="button" onClick={() => setAskSignOut(true)}>
                 <BoxArrowRight aria-hidden="true" /> Sign Out
               </NavDropdown.Item>
