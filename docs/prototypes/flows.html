@@ -178,9 +178,12 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .needbtn b{display:block;font-size:.95rem;color:var(--pine)}
 .needbtn small{color:var(--muted);font-size:.8rem}
 .needbtn .chev{margin-left:auto;color:var(--muted)}
-.chip.hotchip{border-color:#ecc9ae}
-.chip.hotchip em{font-style:normal;color:var(--accent);font-weight:700}
-.chip.hotchip[aria-pressed=true] em{color:#ffd9bd}
+.past-routes summary{cursor:pointer;color:var(--pine);font-weight:600;padding:10px 0}
+#results .time{white-space:nowrap;font-size:.95rem}
+#results .time span{font-size:.72rem}
+#results .ride{gap:9px}
+#filterbar .dd{min-height:38px}
+#filterbar .filter-break{flex-basis:100%;height:0}
 .reqlist{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
 .reqitem{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .reqitem:hover{border-color:var(--emerald)}
@@ -688,7 +691,7 @@ textarea{width:100%;border:0;background:var(--soft);border-radius:12px;padding:1
 .hub-spot{border-radius:18px}
 .hub-spot .label{color:#197653;display:flex;align-items:center;gap:6px}
 .hub-spot .label .ic{width:15px;height:15px}
-.hub-spot .hub-ride{border:2px solid var(--emerald);box-shadow:0 8px 22px rgba(25,118,83,.18)}
+
 .peoplebar{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .peoplebar .chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .peoplebar .chip .ic{width:14px;height:14px}
@@ -1117,6 +1120,11 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none !importa
 .pass-stats b, .pass-stats small { display: block; }
 .pass-stats b { font: 650 1.25rem var(--mono); overflow-wrap: anywhere; }
 .pass-stats button:first-child b { color: #ffd29e; }
+#hubBody .pass-stats .earned {
+  display:block; margin:5px auto 0; padding:4px 6px; border-radius:12px;
+  background:#ffdfb9; color:#663308; font:700 .72rem var(--sans);
+  box-shadow:0 0 12px #ffbc6533;
+}
 .pass-stats small { color: #f1e9df; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .hub-pass { transform: rotateX(0deg) rotateY(0deg); transition: transform 300ms ease-out; }
@@ -1162,34 +1170,33 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none !importa
 .pass-stats small .ic { width: 13px; height: 13px; }
 .hub-ride, .hub-history { display: grid; gap: 12px; min-width: 0; }
 .hub-ride {
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: 'time info' 'seats seats' 'actions actions';
-  align-items: center;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  min-width:0;border:1px solid var(--line);border-radius:18px;padding:16px;background:white;
 }
-.hub-ride-time { grid-area: time; display: grid; gap: 3px; padding-left: 8px; border-left: 3px solid var(--accent); }
-.hub-ride-time time { font: 650 1.25rem var(--mono); color: var(--pine); white-space: nowrap; }
-.hub-ride-time small { font-size: .7rem; color: var(--muted); }
-.hub-ride-time > span { font: 700 .62rem var(--mono); color: var(--accent); text-transform: uppercase; }
-.hub-ride-info { grid-area: info; display: flex; align-items: center; gap: 9px; min-width: 0; }
-.hub-ride-info .avatar { width: 36px; height: 36px; flex: none; border: 0; }
-.hub-ride-info button { cursor: pointer; }
-.hub-ride-info h3, .hub-ride-info p { margin: 0; overflow-wrap: anywhere; }
-.hub-ride-info h3 { font-size: 1rem; color: var(--pine); }
-.hub-ride-info p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin-top: 3px; font-size: .78rem; color: var(--muted); }
-.hub-ride-info p:has(.ic) { flex-wrap: nowrap; }
-.hub-ride-info p .ic { width: 12px; height: 12px; color: var(--emerald); }
-.hub-ride-rating { color: var(--accent); font-weight: 650; }
-.hub-car { display: none; grid-area: car; }
-.hub-ride-seats { grid-area: seats; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .78rem; }
-.hub-ride-seats span { display: flex; gap: 4px; }
-.hub-ride-seats span:empty { display: none; }
-.hub-ride-seats i { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
-.hub-ride-actions { grid-area: actions; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.hub-ride-actions .btn, .hub-welcome { min-height: 44px; }
-.hub-ride-actions .btn:disabled { opacity: .55; cursor: default; }
+.trip-heading,.trip-person,.trip-role,.history-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trip-heading{justify-content:space-between;font-size:.85rem;font-weight:600;color:var(--muted)}
+.trip-role{font-size:.84rem;font-weight:700;padding:6px 10px;border-radius:20px;background:#dfefe7;color:#104633}
+.trip-role.riding{background:#e5effc;color:#214d80}
+.trip-role .ic,.history-title .ic{width:17px;height:17px}
+.hub-ride h3{margin:0;font-size:1.19rem;line-height:1.28;letter-spacing:-.025em;color:var(--pine);overflow-wrap:anywhere}
+.trip-clock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;font-variant-numeric:tabular-nums}
+.trip-clock dt{color:var(--muted);font-size:.8rem;font-weight:600}
+.trip-clock dd{margin:3px 0 0;font-size:1.17rem;letter-spacing:-.025em;line-height:1.25;font-weight:700;color:var(--pine)}
+.trip-person,.trip-meet{font-size:.87rem;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.trip-person{padding-top:10px;border-top:1px solid var(--line)}
+.trip-person button{display:flex;align-items:center;gap:7px;font:inherit;font-weight:650;color:var(--pine);padding:0;background:none;border:none;cursor:pointer}
+.trip-person .avatar{width:30px;height:30px;font-size:.8rem}
+.trip-person strong{color:var(--pine)}
+.hub-ride-actions{display:flex;gap:8px}
+.hub-ride-actions .btn{flex:1;min-width:0;min-height:44px;padding-inline:6px}
+.hub-welcome{min-height:44px}
+.hub-history.recent-trips{padding:14px;background:var(--soft);border-radius:16px;gap:10px}
+#hubBody .recent-trips .hubhead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#hubBody .history-title{margin:0;color:var(--pine);font-size:1.03rem;letter-spacing:-.02em;line-height:1.3}
+#hubBody .recent-trips .empty{margin:0;padding:0;text-align:left;font-size:.86rem}
+#hubBody .recent-trips .rcard2{background:white}
+#hubBody .people-directory{padding-top:4px;gap:14px}
+#hubBody .people-directory .history-title{padding-bottom:12px;border-bottom:1px solid var(--line)}
 .hub-scroll { display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 2px 2px 7px; }
 .hub-scroll button { flex: none; display: grid; gap: 5px; min-height: 54px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--pine); cursor: pointer; }
 .hub-scroll button:hover { border-color: var(--emerald); }
@@ -1198,17 +1205,6 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none !importa
 .hub-person { justify-items: center; min-width: 74px; }
 .hub-person .avatar { width: 34px; height: 34px; font-size: .75rem; }
 .hub-welcome { align-self: center; color: var(--muted); }
-.phone.desktop .hub-ride {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'time info car seats' '. actions actions actions';
-}
-.phone.desktop .hub-car { display: grid; }
-.phone.desktop .hub-ride-actions { display: flex; justify-content: flex-end; }
-@media (max-width: 420px) {
-  .hub-ride-info { align-items: start; }
-  .hub-ride-info .avatar { width: 29px; height: 29px; font-size: .76rem; }
-}
-
 .pf-motion { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; min-height: 44px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .pf-motion b { display: block; color: var(--pine); font-size: .92rem; }
 .pf-motion small, .pf-report small { display: block; margin-top: 3px; color: var(--muted); }
@@ -1825,24 +1821,152 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
   #site-compare .sc-badge { align-self: start; }
 }
 
+/* Visual studies. Original leaves the app styling untouched. */
+.controls{gap:8px;padding:7px 8px}
+.controls.compact > :not(.study):not(:first-child):not(#stageCtl){display:none!important}
+.controls .study{display:flex;align-items:center;gap:6px}
+.study select,#jump{max-width:clamp(105px,31vw,170px);font-size:13px}
+.study button{font-size:12px;padding:7px 10px}
+.controls.compact #stageCtl:not([hidden]){order:5}
+@media(max-width:520px){
+ .controls.compact>.ctl:first-child>span,.study>span,.controls.compact #stageCtl>span{display:none}
+ .controls.compact{justify-content:space-between;gap:6px 2px}
+ .controls.compact #stageCtl{margin:auto}
+ .study select,#jump{padding-inline:6px}
+ .controls.compact .study select{max-width:36vw}
+ .controls.compact .study{gap:4px}
+}
+body:not([data-look="original"]){
+ --line:#dde4df;--soft:#f0f4f1;--chipbg:#edf2ef;--muted:#52645c;
+ --pine:#103e32;--ink:#172e26;--map:#e3ece4;
+ background:#eef2ef;
+}
+body:not([data-look="original"]) #device{
+ .top h1{font-size:1.22rem;letter-spacing:-.035em}
+ .top{padding-block:14px}
+ .label{font:650 .95rem/1.35 var(--sans);text-transform:none;letter-spacing:-.015em;color:var(--pine)}
+ .btn{border-radius:15px;letter-spacing:-.015em;min-height:48px}
+ .btn:active:not(:disabled){transform:scale(.985)}
+ .tabbar{padding-top:5px}
+ .tabbar button[aria-current=page]{background:var(--soft);border-radius:14px}
+ .field:focus-within{box-shadow:0 0 0 2px var(--emerald)}
+ .field input{font-size:1rem}
+ .sheet{border-radius:26px 26px 0 0;box-shadow:0 -5px 26px #103c3014}
+ &.desktop .sheet{box-shadow:none;border-radius:0}
+ .map>svg>rect:first-of-type,.deskmap>svg>rect:first-of-type{fill:var(--map)}
+ .tag{font:600 .69rem var(--sans);border-radius:20px;background:#ffffffeb;color:#446055}
+ #results{gap:0!important}
+ #results .ride{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:15px 6px;box-shadow:none}
+ #results .ride.sel,#results .ride:hover{background:var(--soft);border-radius:12px}
+ #results .ride .meta b{line-height:1.3;letter-spacing:-.015em}
+ #results .ride .time{font-size:1.03rem;line-height:1.4}
+ #results .ride .meta small{display:block;margin-top:4px}
+ #results .resmeta{padding-bottom:10px}
+ #results .ride:focus-visible{outline:2px solid var(--emerald);outline-offset:-2px}
+ .hub-people{border:0;border-radius:0}
+ .hub-people .hub-person{padding-inline:2px}
+ #hubBody{gap:22px}
+ .hub-history .empty{padding:0;text-align:left;margin:0;line-height:1.5}
+ .hub-pass{gap:10px;padding:16px 18px}
+ .pass-stats{gap:0;border-top-style:solid}
+ .pass-stats button{border:0;background:transparent;display:grid;align-content:start;gap:4px}
+ .pass-stats button:hover,.pass-edit:hover{background:#ffffff20}
+ .pass-stats .pstars{order:1}
+ .pass-edit{justify-self:center;min-height:36px;padding:6px 14px;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px}
+ .peoplebar{flex-wrap:wrap;overflow:visible}
+ .peoplebar .chip{padding-inline:9px}
+ .peoplebar .chip[aria-pressed=true] small{color:inherit}
+ #act.btn.orange{background:var(--pine)}
+ .hub-next{order:-1;gap:10px}
+ .hub-next:has(.hubgo) .label{display:none}
+ .hubgo .btn{font-size:.96rem;padding-inline:6px;min-height:54px}
+ .needbtn{background:var(--soft);border:0}
+ .past-routes summary{font-size:.91rem}
+ .fcleft{font-variant-numeric:tabular-nums}
+ .screen.fwd,.screen.bk{animation-duration:.21s}
+}
+body[data-look="premium"]{
+ --pine:#0d4033;--soft:#f5f3eb;--chipbg:#f2efe6;--line:#e7e4da;--map:#e9e9dc;
+ background:radial-gradient(ellipse at top,#fffcf3,#e6ebe5 90%);
+}
+body[data-look="premium"] #device{
+ .hub-pass{background:radial-gradient(ellipse at 108% -25%,#c39466,transparent 50%),linear-gradient(120deg,#092f25,#15513e 63%,#103c30);box-shadow:inset 0 1px 1px #ffffff55,0 9px 18px -9px #0e382e66}
+ .pass-stats b{font-size:1.65rem;letter-spacing:-.04em}
+ .pass-top>span{color:#ffe0b9;letter-spacing:.09em}
+ .hub-history>.label,.hub-history h2,.top h1{letter-spacing:-.035em}
+ .field{border:1px solid #e9e6db}
+ .appbar{background:#fffdf8}
+ .tabbar button[aria-current=page]{background:#e7f0e9}
+ .sheet{background:#fffefb}
+ .map:not(.full-map){border-radius:20px}
+ .btn:not(:disabled):not(.secondary){box-shadow:0 3px 7px -4px #103c3040}
+}
+body[data-look="minimal"] #device{
+ .hub-pass{background:#f0f5f2;color:var(--pine);box-shadow:none;border-radius:14px}
+ .hub-pass :is(.pass-top,.pass-stats button,.pass-edit,.pass-stats small,.pass-identity h2){color:var(--pine)}
+ .pass-stats{border-color:#ccddd3}
+ .pass-stats button:first-child b{color:#91410c}
+ .pass-stats .pstars,.pass-stats .pstars i{color:#59746a}
+ .hub-pass::before,.hub-pass::after{display:none}
+ .pass-shell .hub-pass{transform:none}
+ .field,.btn,.chip,.needbtn{border-radius:10px}
+ #find-2 .body>.map{height:100px!important}
+ .top,.foot{border-color:transparent}
+}
+body[data-look="map"]{--map:#ddeae1;--soft:#eaf3ef}
+body[data-look="map"] #device:not(.desktop){
+ #find-2 .body,#offer-1 .body{padding-top:0}
+ #find-2 .body>.map,#offer-1 .body>.map{margin-inline:-16px;border-radius:0;height:clamp(205px,32dvh,320px)!important;flex:none}
+ #offer-1 .body>.map{order:-1}
+ #offer-1 .body{gap:10px}
+ #offer-1 .past-routes{order:2}
+ .sheet{margin:0 8px 8px;border-radius:24px;box-shadow:0 6px 30px #0a302625}
+}
+@media(min-width:900px){
+ body:not([data-look="original"]) #device.desktop.page #hubBody{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);align-items:start;align-content:start;
+  padding:32px max(32px,calc((100% - 956px)/2));gap:22px 36px;
+ }
+ body:not([data-look="original"]) #device.desktop #hubBody>.pass-shell{grid-column:1;grid-row:1 / span 3}
+ body:not([data-look="original"]) #device.desktop #hubBody>:not(.pass-shell){grid-column:2}
+ body:not([data-look="original"]) #device.desktop #hubBody>.hub-welcome{grid-column:2;justify-self:start}
+}
+@media(prefers-reduced-motion:reduce){#device *,#device *::before,#device *::after{transition:none!important;animation:none!important}}
+.garage,.trip-edit{display:grid;gap:10px;min-width:0}
+.garage select,.trip-edit select,.trip-edit input{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font:inherit}
+.garage nav{display:flex;gap:18px;flex-wrap:wrap}
+.garage nav button{min-height:36px}
+.trip-edit label{display:grid;gap:5px;font-size:.9rem}
+.trip-edit summary{cursor:pointer;padding:10px 0;color:var(--pine);font-weight:650}
+.trip-edit[open] summary{margin-bottom:8px}
 </style>
 </head>
-<body>
+<body data-look="premium">
 <div class="wrap">
-  <div class="controls" aria-label="Prototype controls">
+  <div class="controls compact" aria-label="Prototype controls">
     <div class="ctl"><span>Jump to</span><select id="jump" aria-label="Jump to screen">
       <optgroup label="Signed out"><option value="home">Home (landing)</option><option value="signup">Sign up</option><option value="signin">Sign in</option></optgroup>
       <optgroup label="Rider"><option value="find-1">Find a ride</option><option value="ride">Ride page</option></optgroup>
       <optgroup label="Driver"><option value="offer-1">Offer a ride</option><option value="drive">My posted ride</option></optgroup>
       <optgroup label="Account"><option value="hub">Home hub</option><option value="my-rides">My rides</option><option value="points">Leaderboard</option><option value="mypoints">Your points</option><option value="ratings">Ratings</option><option value="profile">Edit profile</option><option value="settings">Settings</option><option value="safety">Safety</option><option value="admin">Admin</option></optgroup>
     </select></div>
+    <div class="ctl study"><span>Style</span>
+      <select id="look" aria-label="Visual style">
+        <option value="premium">Mānoa Premium</option>
+        <option value="minimal">Minimal</option>
+        <option value="map">Map-first</option>
+        <option value="original">Original</option>
+      </select>
+      <button type="button" class="ctlbtn" id="toolsToggle" aria-expanded="false">Tools</button>
+    </div>
     <div class="ctl"><span>View</span><div class="pill" id="viewPill">
       <button data-v="phone" aria-pressed="true">Phone</button><button data-v="desktop" aria-pressed="false">Desktop</button></div></div>
     <div class="ctl"><span>Role</span><div class="pill" id="rolePill">
       <button data-v="student" aria-pressed="true">Student</button><button data-v="admin" aria-pressed="false">Admin</button></div></div>
     <button class="ctlbtn" id="resetDemo" title="Clear saved demo data">Reset demo</button>
-    <div class="ctl" id="asCtl" hidden><span>Points as</span><div class="pill" id="asPill">
-      <button data-v="rider" aria-pressed="true">Rider</button><button data-v="driver" aria-pressed="false">Driver</button></div></div>
+    <div class="ctl" id="asCtl" hidden><span>Seat demo</span><select aria-label="Seat demo" id="seatDemo">
+      <option value="">Available</option><option value="full">Full</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option>
+    </select></div>
     <div class="ctl" id="stageCtl" hidden><span>Stage</span><div class="pill" id="stagePill">
       <button data-v="before" aria-pressed="true">Before</button><button data-v="joined" aria-pressed="false">Joined</button><button data-v="pickup" aria-pressed="false">Pickup</button><button data-v="incar" aria-pressed="false">In car</button><button data-v="after" aria-pressed="false">After</button></div></div>
   </div>
@@ -2008,15 +2132,14 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
       <div class="top"><button class="back" hidden aria-label="Back"></button><h1>Where are you driving?</h1><span class="where">1 of 3</span></div>
       <div class="steps"><span class="done"></span><span></span><span></span></div>
       <div class="body">
-        <div class="label">Riders are asking for <span class="proposed">idea</span></div>
-        <div class="chips" id="hotRoutes"></div>
-        <div class="label">Drive a past route again</div>
-        <div class="chips" id="pastRides"><button class="chip" data-f="Kailua" data-t="UH Mānoa">Kailua → UH Mānoa</button><button class="chip" data-f="UH Mānoa" data-t="Kailua">UH Mānoa → Kailua</button></div>
         <div class="field"><span class="dot a"></span><input id="oFrom" aria-label="Pickup" placeholder="Starting from"><button class="pinbtn" type="button" data-pick="from" aria-label="Pin pickup" aria-pressed="false"><i data-ic="pin"></i>Pin</button></div>
         <div class="field"><span class="dot b"></span><input id="oTo" aria-label="Drop-off" placeholder="Going to" value="UH Mānoa"><button class="pinbtn" type="button" data-pick="to" aria-label="Pin drop-off" aria-pressed="false"><i data-ic="pin"></i>Pin</button></div>
         <div class="offerideas">
           <button class="needbtn" type="button" id="seeNeeds"><span class="nic"><i data-ic="mega"></i></span><span><b>See who needs a ride</b><small id="needCount"></small></span><span class="chev">›</span></button>
         </div>
+        <details class="past-routes"><summary>Drive a past route again</summary>
+          <div class="chips" id="pastRides"><button class="chip" data-f="Kailua" data-t="UH Mānoa">Kailua → UH Mānoa</button><button class="chip" data-f="UH Mānoa" data-t="Kailua">UH Mānoa → Kailua</button></div>
+        </details>
         <p class="hint" id="offerPinHint" role="status">Type a place, use Pin, or tap an orange bubble to start where riders are asking.</p>
         <div class="map" style="flex:1;min-height:200px" data-mapkey="offer"></div>
       </div>
@@ -2034,6 +2157,7 @@ body:not(.noanim) .pass-shell[data-tilt] .hub-pass { transform: rotateX(var(--ti
         <div class="label">Leaving at</div>
         <label class="field"><input id="oTime" type="time" value="07:40"></label>
         <p class="hint" style="margin-top:-6px">Most requests on this route want to arrive 7:30–8:00 AM.</p>
+        <div class="garage" id="offerCars"></div>
         <div class="label">Seats</div>
         <div class="stepper"><button id="sMinus" aria-label="Fewer seats">−</button><b id="sCount">3</b><button id="sPlus" aria-label="More seats">+</button></div>
         <details class="fold"><summary>Repeat this ride</summary><div class="in"><div class="chips multi"><button class="chip">Mon</button><button class="chip">Tue</button><button class="chip">Wed</button><button class="chip">Thu</button><button class="chip">Fri</button></div></div></details>
@@ -2261,7 +2385,7 @@ const SEED_REPORTS = () => [
 ];
 const DEF = () => ({
   signedIn: true, admin: false,
-  user: { first: 'Sample', last: 'Student', email: 'sample.student@hawaii.edu', area: 'Kailua', car: 'Grey hatchback', seats: 3 },
+  user: { first: 'Sample', last: 'Student', email: 'sample.student@hawaii.edu', area: 'Kailua', car: 'Grey hatchback', seats: 3, activeCarId: 1, cars: [{id:1,name:'Grey hatchback',seats:3},{id:2,name:'Blue sedan',seats:2}] },
   points: 120, lastRun: null,                 // lastRun: { rows, rank } of the last points rundown, for replays
   ride: null,                                  // the rider's current ride: { idx, stage, rated }
   past: [{ route: 'UH Mānoa → Kailua', when: 'Dec 5', time: '4:30', who: 'Driver B', stars: 5, gain: 15 }],
@@ -2321,9 +2445,9 @@ function show(id, dir = 'fwd') {
   current = id;
   $$('.screen').forEach(s => { const on = s.id === id; s.classList.toggle('on', on); s.classList.remove('fwd', 'bk'); if (on) { void s.offsetWidth; s.classList.add(dir); } });
   const el = $('#' + id), flow = el.dataset.flow;
-  $('#jump').value = $(`#jump option[value="${id}"]`) ? id : $('#jump').value;
+  $('#jump').value = $(`#jump option[value="${id}"]`) ? id : flow === 'offer' ? 'offer-1' : flow === 'find' ? 'find-1' : $('#jump').value;
   $('#stageCtl').hidden = flow !== 'ride';
-  $('#asCtl').hidden = flow !== 'ride' || stage !== 'after';
+  $('#asCtl').hidden = flow !== 'ride';
   closeDD();
   $$('.modal').forEach(m => m.hidden = true);
   $('#device').classList.toggle('trip', flow === 'ride' && stage !== 'before');
@@ -2331,6 +2455,7 @@ function show(id, dir = 'fwd') {
   $('#ride .back').dataset.go = rideFrom;
   renderChrome();
   if (RENDER[id]) RENDER[id]();
+  if (id === 'find-2') renderResults();
   if (id === 'ride') renderRide(); else paintAll();
 }
 let rideFrom = 'find-2';
@@ -2361,7 +2486,7 @@ function renderChrome() {
   $$('[data-bellslot]').forEach(s => s.innerHTML = S.signedIn ? bellHTML() : '');
   $$('[data-accountslot]').forEach(slot => slot.innerHTML = S.signedIn ? accountButtonHTML() : '');
 }
-$('#jump').onchange = e => { const v = e.target.value; if (['home', 'signin', 'signup'].includes(v) && S.signedIn) { S.signedIn = false; save(); } if (v === 'ride' && !S.ride) setStage('before', false); if (v === 'drive' && !S.drives.length) seedDrive(); if (v === 'admin' && !S.admin) setRole('admin'); show(v); };
+$('#jump').onchange = e => { const v = e.target.value; if (['home', 'signin', 'signup'].includes(v) && S.signedIn) { S.signedIn = false; save(); } if (v === 'ride') return viewRide(S.ride?.idx ?? rideIdx); if (v === 'drive' && !S.drives.length) seedDrive(); if (v === 'admin' && !S.admin) setRole('admin'); show(v); };
 pill($('#viewPill'), v => { $('#device').classList.toggle('desktop', v === 'desktop'); renderChrome(); fitPhone(); });
 function setRole(v) { S.admin = v === 'admin'; save(); setPill($('#rolePill'), v); renderChrome(); if (RENDER[current]) RENDER[current](); }
 pill($('#rolePill'), v => setRole(v));
@@ -2380,6 +2505,23 @@ function resetBusyButtons() {
 }
 if (window.innerWidth >= 900) { setPill($('#viewPill'), 'desktop'); $('#device').classList.add('desktop'); }
 /* on a real phone, size the frame to what's actually visible (excludes the browser's bottom toolbar) */
+// Keep the visual preference independent of simulated accounts and trips.
+const look = $('#look');
+try { look.value = localStorage.getItem('carpool-look') || 'premium'; } catch {}
+if (!look.value) look.value = 'premium';
+document.body.dataset.look = look.value;
+look.onchange = () => {
+  document.body.dataset.look = look.value;
+  try { localStorage.setItem('carpool-look', look.value); } catch {}
+  closeDD();
+  fitPhone();
+};
+$('#toolsToggle').onclick = e => {
+  const folded = $('.controls').classList.toggle('compact');
+  e.currentTarget.setAttribute('aria-expanded', String(!folded));
+  e.currentTarget.textContent = folded ? 'Tools' : 'Hide tools';
+  fitPhone();
+};
 function fitPhone() {
   const dev = $('#device');
   if (window.innerWidth > 520 || dev.classList.contains('desktop')) { dev.style.height = ''; return; }
@@ -2644,13 +2786,13 @@ function openPerson(name, ctx = {}) {
 }
 let browseAll = false;
 $('#browseAll').onclick = () => {
-  browseAll = true;
+  browseAll = true; filtersExpanded = false;
   $('#resTitle').textContent = 'All rides';
   $('#resSub').textContent = 'Tomorrow · any place, any time';
   renderResults(); show('find-2');
 };
 $('#showRides').onclick = () => {
-  browseAll = false;
+  browseAll = false; filtersExpanded = false;
   $('#resTitle').textContent = `${fromIn.value.replace(/ \(your area\)$/, '')} → ${dest.value}`;
   $('#resSub').textContent = `${when} · ${$('#arriveSeg [aria-pressed=true]').textContent === 'Arrive by' ? 'by' : 'after'} ${fmt($('#fTime').value)}`;
   renderResults();
@@ -2674,11 +2816,22 @@ const DD = {
     label: () => F.driver.size ? `Driver · ${F.driver.size}` : 'Driver', on: () => F.driver.size > 0 },
 };
 const anyFilter = () => Object.keys(DD).some(k => DD[k].on());
-let openDD = '';
+let openDD = '', filtersExpanded = false;
 function renderFilterBar() {
-  $('#filterbar').innerHTML = Object.entries(DD).map(([k, d]) =>
-    `<button class="dd${k === 'sort' ? ' sortdd' : ''}${d.on() ? ' on' : ''}" data-dd="${k}" aria-expanded="${openDD === k}">${ic(d.ic)}${d.label()}</button>`).join('');
-  $$('#filterbar .dd').forEach(b => b.onclick = e => { e.stopPropagation(); openDD === b.dataset.dd ? closeDD() : openMenu(b.dataset.dd, b); });
+  const active = Object.values(DD).filter(d => d.on()).length;
+  const chip = ([k, d]) =>
+    `<button class="dd${k === 'sort' ? ' sortdd' : ''}${d.on() ? ' on' : ''}" data-dd="${k}" aria-expanded="${openDD === k}">${ic(d.ic)}${k === 'sort' ? 'Sort &middot; ' : ''}${d.label()}</button>`;
+  const extra = Object.entries(DD).filter(([k]) => k !== 'sort');
+  $('#filterbar').innerHTML = chip(['sort', DD.sort]) +
+    `<button class="dd${active ? ' on' : ''}" id="moreFilters" aria-expanded="${filtersExpanded}">Filters${active ? ' &middot; ' + active : ''}</button>` +
+    (filtersExpanded ? '<span class="filter-break"></span>' + extra.map(chip).join('') : '');
+  $('#moreFilters').onclick = () => {
+    closeDD();
+    filtersExpanded = !filtersExpanded;
+    renderFilterBar();
+    $('#moreFilters').focus();
+  };
+  $$('#filterbar [data-dd]').forEach(b => b.onclick = e => { e.stopPropagation(); openDD === b.dataset.dd ? closeDD() : openMenu(b.dataset.dd, b); });
 }
 function isChecked(k, v) { const cur = F[k]; return cur instanceof Set ? cur.has(v) : cur === v; }
 function openMenu(k, btn) {
@@ -2738,9 +2891,9 @@ function renderResults() {
   const meta = `<div class="resmeta"><span>${order.length} ride${order.length === 1 ? '' : 's'}</span>${anyFilter() ? '<button class="link" id="clearAll">Clear filters</button>' : ''}</div>`;
   const empty = order.length ? '' : '<p class="hint">No rides match</p>';
   $('#results').innerHTML = meta + empty + order.map(({ r, i }) => `
-    <button class="ride${i === selRide ? ' sel' : ''}" data-ride="${i}" aria-label="Ride from ${r.from} at ${r.t} ${r.p} with Driver ${r.who}"><span class="time">${r.t}<small>→ ${r.arr.replace(' AM', '')}</small></span>
+    <button class="ride${i === selRide ? ' sel' : ''}" data-ride="${i}" aria-label="From ${esc(r.from)} to ${esc(r.to)}, leaves ${r.t} ${r.p}, arrives ${r.arr}, ${seatOutcomes[unavailable(i)] || (r.seats + ' open seat' + (r.seats === 1 ? '' : 's'))}, Driver ${r.who}"><span class="time">${r.t} <span>${r.p}</span><small>→ ${r.arr}</small></span>
     <span class="meta"><b>From ${esc(r.from)}${areaOf(r.to) === 'uh' && !browseAll ? '' : ` → ${esc(r.to)}`}</b><small><span class="dist">${ic('near')}${r.dist} mi</span> · <span class="drvname">Driver ${r.who}</span> · <span class="nowrap">${r.note}</span></small></span>
-    <span class="seats ${r.seats === 1 ? 'low' : ''}">${ic('user')}${r.seats}</span></button>`).join('') + (browseAll ? '<p class="hint">Showing every posted ride. Search a route to request one that isn\'t listed.</p>' : requestBlock());
+    <span class="seats ${r.seats === 1 ? 'low' : ''}">${({full:'Full',declined:'Declined',cancelled:'Cancelled',backup:'Cancelled',conflict:'Conflict'})[unavailable(i)] || ic('user') + r.seats}</span></button>`).join('') + (browseAll ? '<p class="hint">Showing every posted ride. Search a route to request one that isn\'t listed.</p>' : requestBlock());
   if ($('#clearAll')) $('#clearAll').onclick = clearFilters;
   if ($('#cancelMyReq')) $('#cancelMyReq').onclick = () => { S.myReq = null; save(); renderResults(); toast('Request cancelled'); };
   $$('#results .ride').forEach(el => el.addEventListener('mouseenter', () => {
@@ -2848,12 +3001,69 @@ function detailsHTML(rows, after = '') {
   return `<details class="fold"><summary>Ride details</summary><div class="in">${rows.map(d => { const [k, v] = d.split('|'); return `<div class="row"><span>${ic(ROW_IC[k] || 'note')}${k}</span><b>${v}</b></div>`; }).join('')}${after}</div></details>`;
 }
 /* open a ride from a list: your own ride shows its real stage, any other ride shows the preview */
+function heldSeats() { return [S.ride, ...(S.otherSeats || [])].filter(Boolean); }
+function focusSeat(seat) {
+  S.otherSeats = heldSeats().filter(x => x.idx !== seat.idx);
+  S.ride = seat;
+}
+function forgetSeat(idx) {
+  if (S.ride?.idx === idx) S.ride = null;
+  S.otherSeats = (S.otherSeats || []).filter(x => x.idx !== idx);
+}
+function departureStamp(date, time) {
+  const d = date === 'Tomorrow' ? '2026-12-12' : date === 'Today' ? demoDay : date;
+  return Date.parse(d + 'T00:00:00Z') / 60000 + hubMinutes(time);
+}
+const seatStamp = i => departureStamp('Tomorrow', RIDES[i].t + ' ' + RIDES[i].p);
+function scheduleConflict(date, time, except = -1) {
+  const t = departureStamp(date,time);
+  const drive = S.drives.find(d => d.status === 'open' && Math.abs(departureStamp(d.date || d.day,d.time)-t) < 60);
+  if (drive) return 'You’re driving ride #' + drive.no + ' within an hour of this departure.';
+  const seat = heldSeats().find(x => x.idx !== except && ['joined','pickup','incar'].includes(x.stage) && Math.abs(seatStamp(x.idx)-t) < 60);
+  return seat ? 'You have a seat on ride #' + RIDES[seat.idx].no + ' within an hour of this departure.' : '';
+}
+function unavailable(i) {
+  const outcome = S.outcomes?.[i];
+  if (['backup','conflict'].includes(outcome) && !scheduleConflict('Tomorrow',RIDES[i].t+' '+RIDES[i].p,i)) return '';
+  return outcome;
+}
+const seatOutcomes = {full:'This ride is full',declined:'The driver declined your request',cancelled:'The driver cancelled this ride',backup:'Backup request cancelled',conflict:'Request cancelled due to a schedule conflict'};
+$('#seatDemo').onchange = e => {
+  (S.outcomes ||= {})[rideIdx] = e.target.value;
+  forgetSeat(rideIdx); save(); schedulePending(); viewRide(rideIdx);
+};
 function viewRide(i) {
+  const seat = heldSeats().find(x => x.idx === i);
+  if (seat && seat !== S.ride) { focusSeat(seat); save(); }
   rideIdx = i; clearTimeout(timer); sub = S.ride && S.ride.idx === i && S.ride.stage === 'requested' ? 'requested' : '';
   if (S.ride && S.ride.idx === i && ['joined', 'pickup', 'incar'].includes(S.ride.stage) && rideFrom.startsWith('find')) rideFrom = 'hub';
   stage = mine() && S.ride.stage !== 'requested' ? S.ride.stage : 'before'; rated = mine() ? S.ride.rated || 0 : 0;
   setPill($('#stagePill'), stage);
   show('ride');
+}
+function verificationDemo(rider = false) {
+  return `<label class="inp">Simulated drop-off check<select id="locationResult">
+    <option value="verified">Verified</option><option value="denied">Permission denied</option>
+    <option value="far">Outside drop-off zone</option>
+    ${rider ? '<option value="waiting">Waiting for driver</option>' : ''}
+  </select></label>`;
+}
+function verifyFinish(box) {
+  const result = $('#locationResult', box)?.value;
+  const message = $('[data-verify-error]', box);
+  message.textContent = result === 'far' ? 'Move closer to the drop-off and try again.' :
+    result === 'denied' ? 'Allow location access to verify this trip, then try again.' : '';
+  if (message.textContent) {
+    $('#locationResult', box).closest('details').open = true;
+    $('#locationResult', box).focus();
+    return false;
+  }
+  return true;
+}
+function riderFinishControls() {
+  if (S.ride?.waitingDriver) return '<p class="hint">Your drop-off is verified. Waiting for your driver to finish.</p><button class="btn ghost" id="finishRiderTrip">Simulate driver confirmation</button>';
+  return `<p class="hint" data-verify-error role="alert"></p><button class="btn" id="finishRiderTrip">Finish trip</button>
+    <details class="fold"><summary>Simulate confirmation</summary>${verificationDemo(true)}</details>`;
 }
 function riderShareButton() {
   const sharing = Boolean(S.ride?.sharingLocation);
@@ -2875,12 +3085,15 @@ function rideContent() {
     <p class="hint" style="text-align:center">It's pinned at the top of both.</p>`;
   switch (stage) {
     case 'before': {
-      const busy = S.ride && !mine() && S.ride.stage !== 'after';
+      const outcome = unavailable(rideIdx);
+      const busy = scheduleConflict('Tomorrow', T, rideIdx);
+      if (outcome || busy) return `<div class="big">${seatOutcomes[outcome] || 'Schedule conflict'}</div>
+        <p class="hint">${busy || 'This ride is no longer available to you.'}</p>
+        <button class="btn" data-go="find-1">Find another ride</button><button class="link" data-go="my-rides">My rides</button>`;
       return `
       <div class="big">${T}</div>
       <div class="sub">${ic('calendar')}Tomorrow</div>
       <button class="person" data-driver="${d.who}"><div class="avatar">${d.who}</div><div><b>${N}</b><br><small>${d.rating ? d.rating + ' ★ · ' + DRIVERS[d.who].rides + ' rides' : 'New driver'}</small></div></button>
-      ${busy ? `<p class="hint">You already have a seat with ${'Driver ' + RIDES[S.ride.idx].who} tomorrow. Requesting this one cancels that seat.</p>` : ''}
       <div class="sub">${ic('pin')}Pickup in ${esc(d.from)}</div>
       <div class="sub">${ic('clock')}Arrives ${esc(d.arr)} · ${d.seats} seat${d.seats === 1 ? '' : 's'} open</div>
       <button class="btn orange" id="act">${S.signedIn ? 'Request a seat' : 'Sign in to request a seat'}</button>
@@ -2892,7 +3105,7 @@ function rideContent() {
       <div class="sub">${ic('pin')}Tomorrow · ${d.meet}</div>
       <button class="btn" id="showPickup">Show pickup code</button>
       <button class="btn ghost" id="act">${ic('chat')}Message ${N}</button>
-      ${detailsHTML(['Driver|' + N + (d.rating ? ' · ' + d.rating + ' ★' : ''), 'Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot', 'Pickup code|' + CODE + ' (shown at pickup)'], '<button class="link danger" id="cancelSeat">Cancel my seat</button>')}`;
+      ${detailsHTML(['Driver|' + N + (d.rating ? ' · ' + d.rating + ' ★' : ''), 'Car|' + d.car, 'Drop-off|' + d.to, 'Pickup code|' + CODE + ' (shown at pickup)'], '<button class="link danger" id="cancelSeat">Cancel my seat</button>')}`;
     case 'pickup': return `
       <span class="status live">Pickup</span>
       <div class="big">${N} arrives in 4 min</div>
@@ -2902,21 +3115,21 @@ function rideContent() {
       <button class="btn" id="boardRide">I’m in the car</button>
       ${riderShareButton()}
       <button class="btn ghost" id="act">${ic('chat')}Message ${N}</button>
-      ${detailsHTML(['Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'])}`;
+      ${detailsHTML(['Car|' + d.car, 'Drop-off|' + d.to])}`;
     case 'incar': return `
       <span class="status live">Riding to ${esc(d.to)}</span>
       <div class="big">You arrive at ${d.arr}</div>
       <div class="sub">${ic('clock')}18 min left</div>
       <div class="bar"><i></i></div>
       <div class="timeline"><span>Picked up ${shift(d.t, d.p, -2)}</span><span>Drop-off ${d.arr.replace(' AM', '')}</span></div>
-      <button class="btn" id="finishRiderTrip">Finish trip</button>
+      ${riderFinishControls()}
       ${riderShareButton()}
-      ${detailsHTML(['Driver|' + N, 'Car|' + d.car, 'Riders|Rider X, Rider Y', 'Drop-off|Lower campus lot'])}`;
+      ${detailsHTML(['Driver|' + N, 'Car|' + d.car, 'Drop-off|' + d.to])}`;
     case 'after': {
       if (!riderTripFinished()) return `
         <span class="status muted">Arrived ${d.arr}</span>
         <div class="big">You’re at ${esc(d.to)}</div>
-        <button class="btn" id="finishRiderTrip">Finish trip</button>`;
+        ${riderFinishControls()}`;
       return rated ? `
       <span class="status muted">Arrived ${d.arr}</span>
       <div class="big">Thanks for rating</div>
@@ -2949,7 +3162,8 @@ function renderRide() {
   $('#topFlag').hidden = !['joined', 'pickup', 'incar', 'after'].includes(stage) || !!sub;
   $('#topFlag').classList.toggle('filed', !!myReportFor(d.no));
   $('#topFlag').setAttribute('aria-label', myReportFor(d.no) ? 'Your report on this ride' : 'Report a problem');
-  $('#asCtl').hidden = stage !== 'after';
+  $('#asCtl').hidden = false;
+  $('#seatDemo').value = unavailable(rideIdx) || '';
   wireRide();
 }
 function riderTripFinished() {
@@ -2969,6 +3183,13 @@ function finishRiderTrip(button) {
     setStage('after');
     return;
   }
+  const late = S.ride.waitingDriver;
+  if (!late && !verifyFinish($('#rideBody'))) return;
+  if (!late && $('#locationResult', $('#rideBody'))?.value === 'waiting') {
+    S.ride.waitingDriver = true;
+    setStage('after'); return;
+  }
+  delete S.ride.waitingDriver;
   const rows = riderRows(), gain = gainOfRows(rows);
   S.points += gain;
   const run = { rows, rank: areaRankText() };
@@ -2977,7 +3198,8 @@ function finishRiderTrip(button) {
   S.lastRun = run;
   setStage('after', false);
   button.disabled = true;
-  runPoints(button, run);
+  if (late) { renderRide(); checkBadges(true); notify('Driver confirmed · +5 points','ride',true); }
+  else runPoints(button, run);
 }
 
 function wireRide() {
@@ -3002,7 +3224,7 @@ function wireRide() {
     return;
   }
   if (sub === 'requested') {
-    $('#cancelReq').onclick = () => { clearTimeout(timer); clearTimeout(acceptTimer); sub = ''; S.ride = null; save(); renderRide(); toast('Request cancelled'); };
+    $('#cancelReq').onclick = () => { clearTimeout(timer); sub = ''; forgetSeat(rideIdx); save(); schedulePending(); renderRide(); toast('Request cancelled'); };
     return;
   }
   if ($('#cancelSeat')) $('#cancelSeat').onclick = () => ask('Cancel your seat?', `${DN()} gets a notification and the seat opens for someone else.`, 'Cancel my seat', () => {
@@ -3036,19 +3258,42 @@ function wireRide() {
 /* final chat: open for an hour after drop-off, then it closes */
 const CHAT_WINDOW_MIN = 60;
 function finalChatHTML(key, who, doneAt, seed) {
-  const left = Math.max(0, CHAT_WINDOW_MIN - Math.floor((Date.now() - doneAt) / 60000));
+  const expires = doneAt + CHAT_WINDOW_MIN * 60000;
+  const left = chatMinutesLeft(expires);
   if (!left) return `<section class="finalchat closed">${ic('chat')} The ride chat closed an hour after drop-off.</section>`;
   if (CHATS[key] === undefined) CHATS[key] = seed;
-  return `<section class="finalchat" data-finalchat="${esc(key)}">
-    <div class="fchead">${ic('chat')}<b>Ride chat</b><span class="fcleft">${ic('clock')}Closes in ${left} min</span></div>
+  return `<section class="finalchat" data-expires="${expires}" data-finalchat="${esc(key)}">
+    <div class="fchead">${ic('chat')}<b>Ride chat</b><span class="fcleft">${ic('clock')}<span data-countdown>Closes in ${left} min</span></span></div>
     <div class="ilog">${CHATS[key] || '<p class="hint">No messages yet.</p>'}</div>
     <form class="field ichatf"><input placeholder="Message ${esc(who)}" aria-label="Message ${esc(who)}" autocomplete="off"><button class="send" aria-label="Send">${ic('send')}</button></form>
     <p class="hint">Say thanks or sort out a lost item. This chat closes 1 hour after drop-off.</p>
   </section>`;
 }
+function chatMinutesLeft(expires) {
+  return Math.max(0, Math.ceil((expires - Date.now()) / 60000));
+}
+function refreshFinalChat(box) {
+  const left = chatMinutesLeft(Number(box.dataset.expires));
+  if (!left) {
+    box.classList.add('closed');
+    box.removeAttribute('data-expires');
+    box.textContent = 'The ride chat closed an hour after drop-off.';
+    return false;
+  }
+  const label = $('[data-countdown]', box);
+  const text = 'Closes in ' + left + ' min';
+  if (label.textContent !== text) label.textContent = text;
+  return true;
+}
+function refreshFinalChats() {
+  $$('.finalchat[data-expires]').forEach(refreshFinalChat);
+}
+setInterval(refreshFinalChats, 1000);
+document.addEventListener('visibilitychange', refreshFinalChats);
 document.addEventListener('submit', e => {
   const box = e.target.closest('.finalchat'); if (!box) return;
   e.preventDefault();
+  if (!refreshFinalChat(box)) return;
   const inp = $('input', box), v = inp.value.trim(), log = $('.ilog', box), key = box.dataset.finalchat; if (!v) return;
   $('.hint', log)?.remove();
   log.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(v)}</div>`); inp.value = ''; CHATS[key] = log.innerHTML; log.scrollTop = log.scrollHeight;
@@ -3068,13 +3313,14 @@ document.addEventListener('click', e => {
   if (e.target.closest('#toMyRides')) { show('my-rides', 'bk'); }
   if (e.target.closest('[data-myreport]')) return;
   const op = e.target.closest('[data-open]');
-  if (op) { rideFrom = current; viewRide(S.ride ? S.ride.idx : 0); }
+  if (op) { rideFrom = current; viewRide(op.dataset.open !== '' ? +op.dataset.open : S.ride?.idx ?? 0); }
   const od = e.target.closest('[data-drive]');
   if (od) { curDrive = +od.dataset.drive; show('drive'); }
 });
 /* notification targets: 'ride', 'drive:<id>', or a screen id */
 function openTarget(go) {
   if (!go) return;
+  if (go.startsWith('seat:')) { rideFrom = 'my-rides'; viewRide(+go.slice(5)); return; }
   if (go === 'ride') { if (S.ride) { rideFrom = 'my-rides'; viewRide(S.ride.idx); } else show('my-rides'); return; }
   if (go.startsWith('drive:')) { curDrive = +go.split(':')[1]; show(S.drives.some(d => d.id === curDrive) ? 'drive' : 'my-rides'); return; }
   if (go.startsWith('report:') || go === 'profile#reports' || go === 'settings#reports') {
@@ -3087,24 +3333,49 @@ function openTarget(go) {
   show(go);
 }
 /* points rundown: circle fill from the button, count up, then pan to the breakdown */
-let pointsAs = 'rider';
-pill($('#asPill'), v => pointsAs = v);
+
 /* points rules: rows are [icon, title, detail, points, bar 0-1, proposed?] */
 const bar = n => Math.min(1, n / 20);
 function riderRows() {
-  if (pointsAs === 'driver') return driverRows({ riders: ['Rider X', 'Rider Y'], fromReq: 1, mi: RD().mi });
-  const d = RD(), N = DN(), rows = [['route', 'Ride completed', `${d.from} → ${d.to}`, 10, bar(10), true]];
-  if (!d.known) rows.push(['users', 'New person', 'First ride with ' + N, 5, bar(5), true]);
-  rows.push(['near', 'Distance', `${d.mi} mi · 1 pt per 5 mi`, Math.floor(d.mi / 5), bar(Math.floor(d.mi / 5)), true]);
-  return rows;
+  return [['route', 'Verified ride', esc(RD().from + ' → ' + RD().to), 5, bar(5), false]];
 }
-function driverRows(dv) {
-  const n = dv.riders.length, mi = dv.mi || 14, rows = [['users', `${n} rider${n > 1 ? 's' : ''} confirmed`, '10 per rider', 10 * n, bar(10 * n), false]];
-  rows.push(['user', 'New people', 'First ride with ' + dv.riders.join(', '), 5 * n, bar(5 * n), false]);
-  rows.push(['near', 'Distance', `${mi} mi · 1 pt per 5 mi`, Math.floor(mi / 5), bar(Math.floor(mi / 5)), true]);
-  if (dv.fromReq) rows.push(['mega', 'Picked up a request', `${dv.fromReq} rider${dv.fromReq > 1 ? 's' : ''} asked for this route`, 5 * dv.fromReq, bar(5 * dv.fromReq), true]);
-  rows.push(['calendar', 'Daily limit', 'Ride 1 of 2 that count today', 0, 0, false]);
-  return rows;
+function driverRows(drive, awards = drive.awards) {
+  if (!awards && drive.status === 'done') return [['car','Recorded points','Previous demo ride',drive.gain || 0,1,false]];
+  const n = awards ? awards.filter(a => !a.capped).length : drive.riders.length;
+  const first = awards ? awards.filter(a => !a.capped && a.first).length : n;
+  if (!n && awards?.length) return [['calendar','Daily limit','Two rides already counted today',0,0,false]];
+  return [['users', n+' confirmed', '10 per verified rider',10*n,bar(10*n),false],
+    ['user','New people','5 per first-time rider',5*first,bar(5*first),false]];
+}
+function awardDay(d) {
+  return d.date || (d.day === 'Today' ? demoDay : d.day === 'Tomorrow' ? '2026-12-12' : d.day);
+}
+function atDailyCap(d) {
+  return S.drives.filter(x => x.id !== d.id && awardDay(x) === awardDay(d) && (x.awards?.length || x.status === 'done')).length >= 2;
+}
+function settleDrive(d, trip) {
+  if (!trip.driverFinished || d.status === 'done') return;
+  d.awards ||= [];
+  const capped = !d.awards.length && atDailyCap(d);
+  for (const name of trip.checked) {
+    if (!trip.riderFinished.includes(name) || d.awards.some(a => a.name === name)) continue;
+    const first = !S.drives.some(x => x !== d && (x.awards ? x.awards.some(a => a.name === name) : x.status === 'done' && x.riders.includes(name)));
+    const points = capped ? 0 : first ? 15 : 10;
+    d.awards.push({name, first, capped, points});
+    d.gain = (d.gain || 0) + points;
+    S.points += points;
+    if (points) d.unseenPoints = true;
+    notify('Ride #'+d.no+' · '+name+' confirmed · '+(points ? '+'+points+' points' : 'daily limit reached'), 'drive:'+d.id, true);
+  }
+  if (trip.checked.some(name => !trip.riderFinished.includes(name))) return;
+  d.riders = [...trip.checked];
+  d.status = 'done';
+  d.doneAt = Date.now();
+  d.completedDate = demoDay;
+  trip.driverSharing = false;
+  trip.riderSharing = [];
+  checkBadges(true);
+  save();
 }
 const AREAS = [['Kapolei', 2480], ['Mililani', 2215], ['Kailua', 2050], ['Kāneʻohe', 1730], ['Kaimukī', 1390], ['Hawaii Kai', 1120], ['Waipahu', 960], ['Makiki', 640]];
 function areaTable(scale = 1) {
@@ -3170,7 +3441,7 @@ function runPointsAnim(btn, opts = {}) {
   Object.assign(ov.style, { left: box.left - dr.left + 'px', top: box.top - dr.top + 'px', width: box.width + 'px', height: box.height + 'px', borderRadius: getComputedStyle(wide ? dev : pan).borderRadius });
   ov.style.setProperty('--cx', br.left - box.left + br.width / 2 + 'px');
   ov.style.setProperty('--cy', br.top - box.top + br.height / 2 + 'px');
-  const backLabel = current === 'my-rides' ? 'Close' : 'Back to ride';
+  const backLabel = ['my-rides', 'hub'].includes(current) ? 'Close' : 'Back to ride';
   ov.innerHTML = speedLines(wide ? 34 : 16) + `<button class="bx" aria-label="${backLabel}">✕</button><div class="bscroll">
     <div class="bhero"><small>Your points</small><div class="bnumwrap"><div class="bnum">${R.before}</div></div><span class="bgain">+${gain}</span><span class="brank">${R.rank}</span><span class="bskip">Tap to skip</span></div>
     <div class="blist"><div class="bsec" style="--i:0">This ride</div>
@@ -3224,39 +3495,41 @@ let timer, acceptTimer, demoGen = 0;
 /* a pending request keeps its acceptance time in saved state, so leaving the ride or reloading doesn't strand it */
 function schedulePending() {
   clearTimeout(acceptTimer);
-  if (!S.ride || S.ride.stage !== 'requested') return;
-  const gen = demoGen, i = S.ride.idx;
+  const pending = heldSeats().filter(x => x.stage === 'requested').sort((a,b) => a.acceptAt-b.acceptAt)[0];
+  if (!pending) return;
+  const gen = demoGen;
   acceptTimer = setTimeout(() => {
-    if (gen === demoGen && S.ride && S.ride.stage === 'requested' && S.ride.idx === i) acceptPending();
-  }, Math.max(0, (S.ride.acceptAt || 0) - Date.now()));
+    if (gen !== demoGen || !heldSeats().includes(pending)) return;
+    const i = pending.idx, d = RIDES[i];
+    const conflict = scheduleConflict('Tomorrow', d.t+' '+d.p, i);
+    if (conflict) {
+      forgetSeat(i); (S.outcomes ||= {})[i] = 'conflict';
+    } else {
+      pending.stage = 'joined';
+      for (const x of heldSeats()) {
+        if (x.stage === 'requested' && Math.abs(seatStamp(x.idx)-seatStamp(i)) < 60) {
+          forgetSeat(x.idx); (S.outcomes ||= {})[x.idx] = 'backup';
+        }
+      }
+    }
+    notify(conflict || 'Driver '+d.who+' accepted your seat request for tomorrow at '+d.t+' '+d.p+'.','seat:'+i,current === 'ride');
+    schedulePending();
+    if (current === 'ride' && (rideIdx === i || sub === 'requested' && !mine())) {
+      viewRide(rideIdx);
+      if (!conflict && rideIdx === i) { sub = 'accepted'; renderRide(); }
+    } else if (['hub','my-rides'].includes(current)) RENDER[current]();
+  }, Math.max(0,(pending.acceptAt || 0)-Date.now()));
 }
-function acceptPending() {
-  const i = S.ride.idx, alt = S.ride.alt;
-  S.ride = { idx: i, stage: 'joined', rated: 0, alt };
-  save();
-  notify(`Driver ${RIDES[i].who} accepted your seat request for tomorrow ${alt ? 'with pickup at ' + alt : RIDES[i].t + ' ' + RIDES[i].p}.`, 'ride', current === 'ride' && rideIdx === i);
-  if (current !== 'ride' || rideIdx !== i) { if (RENDER[current]) RENDER[current](); return; }
-  sub = 'accepted'; stage = 'joined'; rated = 0; setPill($('#stagePill'), 'joined'); rideFrom = 'hub'; $('#ride .back').dataset.go = 'hub'; renderRide();
-}
-function requestSeat(sure) {
+function requestSeat() {
   if ($('#act').disabled) return;
   if (!S.signedIn) { afterLogin = 'ride'; show('signin'); return; }
   const act = $('#act'), i = rideIdx;
-  if (!sure && S.ride && S.ride.idx !== i && S.ride.stage !== 'after') {
-    const o = RIDES[S.ride.idx], booked = S.ride.stage !== 'requested';
-    ask(booked ? 'Give up your booked seat?' : 'Cancel your other request?',
-      `You ${booked ? 'have a seat' : 'asked for a seat'} with Driver ${o.who} (${esc(o.from)}, ${o.t} ${o.p}). You can only hold one ride at a time.`,
-      booked ? 'Give up seat and request' : 'Cancel it and request', () => {
-        if (!booked && S.ride?.stage === 'joined') { requestSeat(); return; }
-        clearTimeout(acceptTimer); S.ride = null; save(); requestSeat(true);
-      });
-    return;
-  }
-  if (S.ride?.stage === 'after' && hasFinishedRiderTrip(S.ride)) archiveRide();
+  if (scheduleConflict('Tomorrow',RD().t+' '+RD().p,i)) return renderRide();
+  if (hasFinishedRiderTrip(S.ride)) archiveRide();
   clearTimeout(timer);
   act.classList.add('waiting'); act.innerHTML = '<span class="spin"></span>Sending request'; act.disabled = true;
   const gen = demoGen;
-  S.ride = { idx: i, stage: 'requested', rated: 0, acceptAt: Date.now() + 3300 };
+  focusSeat({ idx: i, stage: 'requested', rated: 0, acceptAt: Date.now() + 6000 });
   save();
   schedulePending();
   timer = setTimeout(() => {
@@ -3275,6 +3548,12 @@ function archiveRide() {
 /* the Stage control moves your ride along (stands in for time passing) */
 function setStage(v, render = true) {
   clearTimeout(timer); stage = v; sub = ''; setPill($('#stagePill'), v);
+  if (v !== 'before' && !mine()) {
+    const existing = heldSeats().find(x => x.idx === rideIdx);
+    if (existing) focusSeat(existing);
+    else if (S.ride) { (S.otherSeats ||= []).push(S.ride); S.ride = null; }
+    if (S.outcomes) delete S.outcomes[rideIdx];
+  }
   if (v === 'before') { if (mine() && S.ride.stage !== 'after') S.ride = null; }
   else {
     const previous = mine() ? S.ride : null;
@@ -3425,11 +3704,11 @@ const minsBetween = (a, b) => { const m = s => { const [t, p] = s.split(' '); re
 function rideCards() {
   const up = [], past = [], recent = [];
   const add = (list, o) => { const h = rideCard(o); list.push(h); if (list === past && o.day === 'Today') recent.push(h); };
-  if (S.ride) {
-    const { idx, stage: st, rated: rt } = S.ride, d = RIDES[idx], done = st === 'after';
-    const status = { requested: 'Asked', joined: 'Joined', pickup: 'Pickup', incar: 'In car', after: rt ? 'Completed' : 'Rate' };
+  for (const seat of heldSeats()) {
+    const { idx, stage: st, rated: rt } = seat, d = RIDES[idx], done = st === 'after' && hasFinishedRiderTrip(seat);
+    const status = { requested: 'Asked', joined: 'Joined', pickup: 'Pickup', incar: 'In car', after: !done ? (seat.waitingDriver ? 'Waiting' : 'Finish') : rt ? 'Completed' : 'Rate' };
     add(done ? past : up, ({ time: `${d.t} ${d.p}`, day: done ? 'Today' : 'Tomorrow', mins: minsBetween(`${d.t} ${d.p}`, d.arr),
-      from: d.from, to: d.to, pin: done ? d.meet.split(',')[0] : `Meet ${meetAtFor(d)} · ${d.meet.split(',')[0]}`, who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: 'data-open', no: d.no, pts: done ? S.ride.gain || 0 : 0, spot: ['joined', 'pickup', 'incar'].includes(st) }));
+      from: d.from, to: d.to, pin: st === 'requested' ? d.from : done ? d.meet.split(',')[0] : `Meet ${meetAtFor(d)} · ${d.meet.split(',')[0]}`, who: 'Driver ' + d.who, rating: d.rating, status: status[st], ok: done && rt, target: `data-open="${idx}"`, no: d.no, pts: done ? seat.gain || 0 : 0, spot: ['joined', 'pickup', 'incar'].includes(st) }));
   }
   for (const dv of S.drives) {
     const done = dv.status === 'done';
@@ -3447,8 +3726,10 @@ function rideCards() {
 RENDER.mypoints = () => {
   const P = S.points, anim = animOn();
   // sample semester history: where points came from and when (prototype numbers scaled to your total)
-  const split = [['users', 'Riders confirmed', .46, '#197653'], ['user', 'New people', .2, '#2f6fa6'], ['near', 'Distance', .14, '#ad5116', 1], ['mega', 'Requests filled', .11, '#7a4fa0', 1], ['star', 'Ratings given', .09, '#c0912a', 1]]
-    .map(([icn, t, f, c, prop]) => [icn, t, Math.round(P * f), c, prop]);
+  const awards = S.drives.flatMap(d => d.awards || []).filter(a => !a.capped);
+  const split = [['users','Riders confirmed',awards.length*10,'#197653'],['user','New people',awards.filter(a=>a.first).length*5,'#2f6fa6'],
+    ['route','Rides taken',heldSeats().concat(S.past).filter(r => r.gain === 5).length*5,'#ad5116']];
+  split.push(['star','Earlier demo points',Math.max(0,P-split.reduce((s,r)=>s+r[2],0)),'#7a4fa0']);
   const weeks = [['Oct 20', .06], ['Oct 27', .1], ['Nov 3', .08], ['Nov 10', .15], ['Nov 17', .22], ['Nov 24', .05], ['Dec 1', .16], ['Dec 8', .18]].map(([w, f]) => [w, Math.round(P * f)]);
   const best = weeks.reduce((a, b) => b[1] > a[1] ? b : a), maxW = Math.max(1, best[1]);
   const miles = Math.round(P * 1.15), next = [100, 200, 350, 500, 750, 1000].find(m => m > P) || P + 250;
@@ -3577,28 +3858,18 @@ Object.entries(offerFields).forEach(([target, field]) => field.oninput = () => {
   o1();
   paintAll();
 });
-/* fill the route from a request, a suggested route or a demand bubble */
+/* Fill the route from a request or a demand bubble. */
 function useOfferRoute(from, to, message) {
   oFrom.value = from; oTo.value = to;
   offerPins.from = AREA_XY[from] || null; offerPins.to = AREA_XY[to] || [560, 200];
-  $$('#pastRides .chip, #hotRoutes .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.f === from && c.dataset.t === to && c.closest('#hotRoutes') !== null)));
+  $$('#pastRides .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
   setOfferPinTarget(null, message);
   o1(); paintAll();
 }
-function hotRoutes() {
-  const g = {};
-  OPEN_REQS.forEach(r => { const k = r.from + '|' + r.to; (g[k] = g[k] || { from: r.from, to: r.to, n: 0 }).n++; });
-  return Object.values(g).sort((a, b) => b.n - a.n).slice(0, 3);
-}
 function renderOfferIdeas() {
   $('#needCount').textContent = `${OPEN_REQS.length} open requests near you · sample riders`;
-  $('#hotRoutes').innerHTML = hotRoutes().map(r => `<button class="chip hotchip" data-f="${esc(r.from)}" data-t="${esc(r.to)}" aria-pressed="false">${esc(r.from)} → ${esc(r.to)} <em>· ${r.n} asking</em></button>`).join('');
 }
 renderOfferIdeas();
-$('#hotRoutes').addEventListener('click', e => {
-  const c = e.target.closest('.chip'); if (!c) return;
-  useOfferRoute(c.dataset.f, c.dataset.t, `Route filled from ${c.textContent.split('·')[1].trim()}.`);
-});
 const arrToTime = (arr, mins) => { const [hm, ap] = arr.split(' '); let [h, m] = hm.split(':').map(Number); h = h % 12 + (ap === 'PM' ? 12 : 0); let t = h * 60 + m - mins; t = (t + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 function openNeeds() {
   const c = $('#askCard');
@@ -3627,7 +3898,6 @@ function openNeeds() {
 }
 $('#seeNeeds').onclick = openNeeds;
 single($('#pastRides'), (text, chip) => {
-  $$('#hotRoutes .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
   oFrom.value = chip.dataset.f;
   oTo.value = chip.dataset.t;
   const towardCampus = chip.dataset.t === 'UH Mānoa';
@@ -3639,7 +3909,68 @@ single($('#pastRides'), (text, chip) => {
 });
 let day = 'Tomorrow', seats = 3;
 const oDayFmt = v => new Date(v + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const o2 = () => { $('#o2next').disabled = !(day && $('#oTime').value); };
+function garage() {
+  const u = S.user;
+  if (!u.cars) {
+    u.cars = u.car ? [{ id: 1, name: u.car, seats: u.seats }] : [];
+    u.activeCarId = u.cars[0]?.id;
+  }
+  return u.cars;
+}
+function renderGarage(host) {
+  const cars = garage(), user = S.user;
+  const active = cars.find(c => c.id === user.activeCarId);
+  const offer = host.id === 'offerCars';
+  host.innerHTML = `<label class="inp">Active car
+    ${active ? `<select aria-label="Active car">${cars.map(c => `<option value="${c.id}" ${c === active ? 'selected' : ''}>${esc(c.name)} · ${c.seats} seats</option>`).join('')}</select>` : '<small>No car selected. Add one to offer a ride.</small>'}</label>
+    <nav><button type="button" class="textbtn" data-add>Add car</button>${active ? '<button type="button" class="textbtn" data-edit>Edit</button><button type="button" class="textbtn danger" data-remove>Remove</button>' : ''}</nav>`;
+  function choose(c) {
+    Object.assign(user, {activeCarId:c?.id, car:c?.name || '', seats:c?.seats || 0});
+    save();
+    renderGarage(host);
+  }
+  function edit(c) {
+    const modal = $('#askModal');
+    $('#askCard').innerHTML = `<form class="trip-edit"><h3>${c ? 'Edit' : 'Add'} car</h3>
+      <label>Car description<input name="description" required maxlength="80" placeholder="Blue hatchback" value="${esc(c?.name || '')}"></label>
+      <label>Passenger seats<input name="capacity" type="number" min="1" max="7" required value="${c?.seats || 3}"></label>
+      <button class="btn">Save car</button><button type="button" class="btn ghost" data-close>Cancel</button></form>`;
+    modal.hidden = false;
+    const form = $('form', modal);
+    form.elements.description.focus();
+    form.onsubmit = e => {
+      e.preventDefault();
+      const name = form.elements.description.value.trim();
+      if (!name) return form.elements.description.focus();
+      const car = c || {id:S.nextId++};
+      Object.assign(car, {name, seats:Number(form.elements.capacity.value)});
+      if (!c) cars.push(car);
+      modal.hidden = true;
+      choose(car);
+    };
+  }
+  $('[data-add]', host).onclick = () => edit();
+  if (active) {
+    $('select', host).onchange = e => choose(cars.find(c => c.id === +e.target.value));
+    $('[data-edit]', host).onclick = () => edit(active);
+    $('[data-remove]', host).onclick = () => ask('Remove car?', esc(active.name), 'Remove', () => {
+      cars.splice(cars.indexOf(active), 1); choose(cars[0]);
+    });
+  }
+  if (offer) {
+    seats = Math.max(1, Math.min(seats, user.seats));
+    $('#sCount').textContent = seats;
+    $$('#askers button[aria-pressed=true]').slice(seats).forEach(b => { b.setAttribute('aria-pressed','false'); b.textContent = 'Add'; });
+    askersLimit();
+    o2();
+  }
+}
+RENDER['offer-2'] = () => renderGarage($('#offerCars'));
+function o2() {
+  $('#sMinus').disabled = seats <= 1;
+  $('#sPlus').disabled = seats >= S.user.seats;
+  $('#o2next').disabled = !(day && $('#oTime').value && S.user.car && seats <= S.user.seats);
+}
 single($('#oDay'), t => {
   const pick = t === 'Pick a day';
   $('#oDateF').hidden = !pick;
@@ -3651,20 +3982,21 @@ $('#oDate').onchange = () => { day = $('#oDate').value ? oDayFmt($('#oDate').val
 $('#oTime').oninput = o2;
 const repeatDays = () => $$('#offer-2 .multi .chip[aria-pressed=true]').map(c => c.textContent);
 $('#sMinus').onclick = () => {
-  seats = Math.max(1, seats - 1); $('#sCount').textContent = seats;
+  seats = Math.max(1, seats - 1); o2(); $('#sCount').textContent = seats;
   const on = $$('#askers button[aria-pressed=true]');
   on.slice(seats).forEach(b => { b.setAttribute('aria-pressed', false); b.textContent = 'Add'; });
   if (typeof askersLimit === 'function') askersLimit();
 };
-$('#sPlus').onclick = () => { seats = Math.min(6, seats + 1); $('#sCount').textContent = seats; if (typeof askersLimit === 'function') askersLimit(); };
+$('#sPlus').onclick = () => { seats = Math.min(Math.max(1,S.user.seats), seats + 1); o2(); $('#sCount').textContent = seats; if (typeof askersLimit === 'function') askersLimit(); };
 function fmt(v) { if (!v || !v.includes(':')) return ''; const [h, m] = v.split(':'); const H = +h; return `${(H % 12) || 12}:${m} ${H < 12 ? 'AM' : 'PM'}`; }
 function ptsBreakdown() {
   const added = $$('#askers button[aria-pressed=true]').length;
   const riders = Math.max(seats, added);
-  const base = riders * 10, first = riders * 5, bonus = added * 5;
-  return { total: base + first + bonus, html: `
-    <div class="ptop">${ic('coin')}<div><b>Up to ${base + first + bonus} points</b><small>when your riders confirm the ride</small></div></div>
-    ${ptTiles([[`${riders}× riders`, base], ['+5 new rider', first, 'up to'], ['+5 requested ride', bonus, '', true]])}
+  const capped = atDailyCap({day,date:$('#oDateF').hidden ? '' : $('#oDate').value});
+  const base = capped ? 0 : riders * 10, first = capped ? 0 : riders * 5;
+  return { total: base + first, html: `
+    <div class="ptop">${ic('coin')}<div><b>Up to ${base+first} points</b><small>${capped ? 'Daily limit reached' : 'When both sides verify drop-off'}</small></div></div>
+    ${ptTiles([['Verified riders', base], ['First rides', first, 'up to']])}
     <details class="fold"><summary>How points work</summary><div class="in">
       <span>Points go to the driver once both you and the rider confirm the ride happened.</span>
       <span>Only your first 2 rides each day count. A third ride that day earns 0.</span>
@@ -3685,7 +4017,7 @@ function shinyCard(el) {
   });
   el.addEventListener('pointerleave', () => ['--rx', '--ry', '--sx', '--sy'].forEach(p => el.style.removeProperty(p)));
 }
-const SHORT_PT = label => /riders? confirmed$/.test(label) ? label.replace(/ riders? confirmed$/, '× riders') : ({ 'New people': '+5 new rider', 'Picked up a request': '+5 requested ride' }[label] || label);
+const SHORT_PT = label => label === 'New people' ? '+5 new rider' : 'Verified riders';
 function renderPts() { $('#oPts').innerHTML = ptsBreakdown().html; shinyCard($('#oPts')); }
 function askersLimit() {
   const added = $$('#askers button[aria-pressed=true]').length;
@@ -3708,6 +4040,7 @@ function fillSummary() {
   $('#oSummary').innerHTML = `
     <div class="row"><span>Route</span><b>${esc(oFrom.value)} → ${esc(oTo.value)}</b>${edit('offer-1', 'route')}</div>
     <div class="row"><span>When</span><b>${day}, ${fmt($('#oTime').value)}</b>${edit('offer-2', 'day and time')}</div>
+    <div class="row"><span>Car</span><b>${esc(S.user.car || 'Add a car')}</b>${edit('offer-2','car')}</div>
     <div class="row"><span>Seats</span><b>${seats}</b>${edit('offer-2', 'seats')}</div>
     ${repeatDays().length ? `<div class="row"><span>Repeats</span><b>Every ${repeatDays().join(', ')}</b>${edit('offer-2', 'repeat days')}</div>` : ''}`;
 }
@@ -3717,15 +4050,23 @@ document.addEventListener('click', e => {
 });
 $('#postRide').onclick = () => {
   const b = $('#postRide'), gen = demoGen;
+  if (!S.user.car || seats > S.user.seats) return show('offer-2');
+  const conflict = scheduleConflict($('#oDateF').hidden ? day : $('#oDate').value, fmt($('#oTime').value));
+  if (conflict) return toast(conflict);
   b.dataset.label = b.textContent;
   b.innerHTML = '<span class="spin"></span>Posting';
   b.disabled = true;
   const invited = $$('#askers button[aria-pressed=true]').map(x => x.closest('.asker').querySelector('b').textContent);
   const points = ptsBreakdown().total;
-  const draft = { from: oFrom.value.trim(), to: oTo.value.trim(), day, time: fmt($('#oTime').value), seats,
+  const draft = { date: $('#oDateF').hidden ? day : $('#oDate').value, from: oFrom.value.trim(), to: oTo.value.trim(), day, time: fmt($('#oTime').value), seats,
     pins: { ...offerPins }, note: $('#offer-3 textarea').value.trim(), repeat: repeatDays() };
   setTimeout(() => {
     if (gen !== demoGen) return;
+    const clash = scheduleConflict(draft.date, draft.time);
+    if (clash) {
+      b.textContent = b.dataset.label; b.disabled = false;
+      toast(clash); return;
+    }
     const dv = { ...draft, id: S.nextId++, no: S.nextId++, mi: 14,
       invited, riders: [], requests: [], fromReq: 0, status: 'open' };
     $('#doneTitle').textContent = `${dv.from} → ${dv.to}`;
@@ -3744,7 +4085,7 @@ $('[data-reset]').addEventListener('click', () => {
   oTo.value = 'UH Mānoa';
   offerPins.from = null;
   offerPins.to = [560, 200];
-  $$('#pastRides .chip, #hotRoutes .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
+  $$('#pastRides .chip').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
   setOfferPinTarget(null);
   o1();
 });
@@ -3779,6 +4120,12 @@ RENDER['my-rides'] = () => {
   $('#mrBody').innerHTML = `
     <h2 class="label">Upcoming</h2>
     ${upcoming.join('') || '<div class="emptybox">Nothing booked yet.</div>'}
+    ${Object.keys(S.outcomes || {}).some(i => unavailable(+i)) ? '<h2 class="label">Request updates</h2>' : ''}
+    ${Object.keys(S.outcomes || {}).filter(i => unavailable(+i)).map(i => {
+      const d = RIDES[i];
+      return rideListRow(d.t+' '+d.p, 'Tomorrow', d.from+' → '+d.to,
+        ({cancelled:'Cancelled',full:'Full',declined:'Declined',backup:'Backup cancelled',conflict:'Conflict'})[unavailable(+i)], 'data-open="'+i+'"');
+    }).join('')}
     <h2 class="label">Past</h2>
     ${past.join('') || '<p class="empty">No past rides yet.</p>'}`;
   $$('#mrBody [data-hub-toast]').forEach(b => b.onclick = () => toast(b.dataset.hubToast));
@@ -3834,7 +4181,7 @@ function switchAccount(em, fresh) {
   S = saved ? { ...DEF(), ...saved, ...keep, reports: [...keep.reports, ...(saved.reports || []).filter(r => r.mine)] }
     : { ...DEF(), ...keep, user: { first: '', last: '', email: em, area: 'Kailua', car: '', seats: 3 }, points: 0, past: [], drives: [], ride: null, myReq: null, lastRun: null, badges: [], notes: [], sampleHistory: false };
   try { localStorage.setItem(ACCTS, JSON.stringify(all)); } catch (e) {}
-  stage = 'before'; rated = 0; sub = ''; if (S.ride) schedulePending();
+  stage = 'before'; rated = 0; sub = ''; schedulePending();
 }
 authForm('#signupForm', '#suEmailL', '#suGo', ['#suEmail', '#suFirst', '#suLast', '#suPass'], em => {
   if (em.toLowerCase() !== S.user.email.toLowerCase()) switchAccount(em, true);
@@ -4009,7 +4356,7 @@ function signOut() {
           <span>Drivers get 10 points per confirmed rider.</span>
           <span>First ride with that rider earns 5 extra points.</span>
           <span>Up to 2 rides count per day.</span>
-          <span>Rider points, distance points and request bonuses <span class="proposed">proposed</span></span>
+          <span>Riders earn 5 points per verified ride.</span>
         </div>
       </details>`;
 
@@ -4070,47 +4417,46 @@ function hubMinutes(time) {
 }
 
 function nextHubRide() {
-  const ride = S.ride && ['joined', 'pickup', 'incar'].includes(S.ride.stage) ? RIDES[S.ride.idx] : null;
+  const bookedSeats = heldSeats().filter(x => ['joined','pickup','incar'].includes(x.stage));
   const options = S.drives.filter(drive => drive.status === 'open').map(drive => ({ time: drive.time, day: drive.day, drive }));
-  if (ride) options.push({ time: `${ride.t} ${ride.p}`, day: 'Tomorrow', ride });
-  if (ride && ['pickup', 'incar'].includes(S.ride.stage)) return options.at(-1);
-  const order = ({ time, day }) => (day === 'Today' ? 0 : day === 'Tomorrow' ? 1440 : 2880) + hubMinutes(time);
+  for (const seat of bookedSeats) {
+    const ride = RIDES[seat.idx];
+    const item = {time:ride.t+' '+ride.p,day:'Tomorrow',ride,seat};
+    if (seat.stage !== 'joined') return item;
+    options.push(item);
+  }
+  const order = ({ time, day, drive }) => departureStamp(drive?.date || day,time);
   return options.sort((a, b) => order(a) - order(b))[0];
 }
 
-function hubNextCard({ time, day, ride, drive }) {
+function hubNextCard({ time, day, ride, drive, seat }) {
   const departure = hubMinutes(time);
   // Posted rides have no arrival time. Estimate using 20 mph, rounded to five minutes.
   const minutes = ride ? (hubMinutes(ride.arr) - departure + 1440) % 1440 : Math.max(5, Math.round((drive.mi || 14) * 3 / 5) * 5);
   const [clock, period] = time.split(' ');
   const arrival = ride ? ride.arr : `${shift(clock, period, minutes)} ${(departure + minutes) % 1440 < 720 ? 'AM' : 'PM'}`;
-  const destination = ride ? 'UH Mānoa' : drive.to;
+  const destination = (ride || drive).to;
   const from = (ride || drive).from;
-  const pickup = ride ? ride.meet.split(',')[0] : from;
-  const car = ride ? ride.car : S.user.car;
-  const seats = ride ? ride.seats : Math.max(0, drive.seats - drive.riders.length - drive.invited.length);
-  const riderCount = drive?.riders.length || 0;
+  const seats = drive && Math.max(0, drive.seats - drive.riders.length - drive.invited.length);
+  const canMessage = ride || drive.riders.length;
   return `<article class="hub-ride">
-    <div class="hub-ride-time"><time>${esc(clock)} <small>${esc(period)}</small></time>
-      <span>${drive ? 'About ' : ''}${minutes} min</span><small>${esc(day)}</small></div>
-    <div class="hub-ride-info">
-      ${ride ? `<button class="avatar" data-driver="${ride.who}" aria-label="Driver ${ride.who}">${ride.who}</button>`
-        : `<span class="avatar" aria-hidden="true">${ic('users')}</span>`}
-      <div>
-        <h3>${esc(from)} → ${esc(destination)}</h3>
-        <p>${ic('pin')}<span>${ride ? `Meet ${esc(meetAtFor(ride))} · ` : ''}${esc(pickup)} · arrives ${drive ? 'about ' : ''}${esc(arrival)}</span></p>
-        <p>${ride ? `<b>Driver ${ride.who}</b><span class="hub-ride-rating">${ride.rating ? `★ ${ride.rating}` : 'New driver'}</span>`
-          : `<b>${riderCount ? esc(drive.riders.join(', ')) : 'No riders yet'}</b>`}</p>
-      </div>
-    </div>
-    <div class="carimg hub-car" role="img" aria-label="Car photo placeholder${car ? ' for ' + esc(car) : ''}">${ic('car')}</div>
-    <div class="hub-ride-seats"><span aria-hidden="true">${'<i></i>'.repeat(Math.min(seats, 7))}</span>${seats} ${seats === 1 ? 'seat' : 'seats'} open</div>
+    <div class="trip-heading"><span class="trip-role ${ride ? 'riding' : ''}">${ride ? ic('seat') + 'You’re riding' : ic('car') + 'You’re driving'}</span><span>${esc(day)}</span></div>
+    <h3>${esc(from)} → ${esc(destination)}</h3>
+    ${ride && seat.stage !== 'incar' ? `<div class="trip-meet">Meet at <strong>${esc(meetAtFor(ride))}</strong> · ${esc(ride.meet.split(',')[0])}</div>` : ''}
+    <dl class="trip-clock">
+      <div><dt>Departure</dt><dd>${esc(time)}</dd></div>
+      <div><dt>Est. arrival</dt><dd>${esc(arrival)}</dd></div>
+    </dl>
+    <div class="trip-person">${ride
+      ? `<button data-driver="${ride.who}"><span class="avatar" aria-hidden="true">${ride.who}</span>Driver ${ride.who}</button><span>${ride.rating ? '★ ' + ride.rating : 'New driver'}</span>`
+      : `<strong>${drive.riders.length ? esc(drive.riders.join(', ')) : 'No riders yet'}</strong><span>· ${seats} ${seats === 1 ? 'seat' : 'seats'} open</span>`}</div>
     <div class="hub-ride-actions">
-      <button class="btn sm ghost" id="hubMessage" ${drive && !riderCount ? 'disabled' : ''}>${ic('chat')}Message</button>
-      <button class="btn sm" ${ride ? 'data-open' : `data-drive="${drive.id}"`}>Details</button>
+      ${canMessage ? `<button class="btn sm ghost" id="hubMessage">${ic('chat')}Message</button>` : ''}
+      <button class="btn sm" ${ride ? `data-open="${seat.idx}"` : `data-drive="${drive.id}"`}>${ride ? 'Ride details' : 'Manage ride'}</button>
     </div>
   </article>`;
 }
+
 
 const demoDay = '2026-12-11';
 const samplePeople = [
@@ -4131,10 +4477,10 @@ const personDateLabel = date => new Date(date + 'T12:00:00Z').toLocaleDateString
 const personSemester = date => (date.slice(5, 7) >= '08' ? 'Fall ' : 'Spring ') + date.slice(0, 4);
 
 function hubHistory(drives) {
-  const completed = S.ride?.stage === 'after' ? RIDES[S.ride.idx] : null;
+  const completedRides = heldSeats().filter(hasFinishedRiderTrip).map(x => RIDES[x.idx]);
   const met = [
-    ...(completed ? [['Driver ' + completed.who, 'drove'], ['Rider X', 'rode'], ['Rider Y', 'rode']]
-      .map(([name, role]) => ({ name, role, date: demoDay, ride: completed.no })) : []),
+    ...completedRides.flatMap(completed => [['Driver ' + completed.who, 'drove'], ['Rider X', 'rode'], ['Rider Y', 'rode']]
+      .map(([name, role]) => ({ name, role, date: demoDay, ride: completed.no }))),
     ...drives.flatMap(drive => drive.riders.map(name => ({
       name, role: 'passenger', date: personDate(drive.completedDate, drive.completedOn), ride: drive.no,
     }))),
@@ -4155,13 +4501,13 @@ function hubHistory(drives) {
     ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
   const option = (value, label, active) => `<option value="${esc(value)}"${active === value ? ' selected' : ''}>${esc(label)}</option>`;
   const rows = hubPeopleAll ? people : people.slice(0, 5);
-  return `<section class="hub-history">
-    <div class="hubhead"><h2 class="label">Rides in the last 24 hours</h2><button class="textbtn" data-go="my-rides" data-back="hub">All rides ›</button></div>
+  return `<section class="hub-history recent-trips">
+    <div class="hubhead"><h2 class="history-title">${ic('route')}Recent rides</h2><button class="textbtn" data-go="my-rides" data-back="hub">All rides ›</button></div>
     ${rideCards().recent.length ? `<div class="hub-scroll hub-cards">${rideCards().recent.join('')}</div>`
-      : '<p class="empty">No rides in the last 24 hours. Older rides are in <button class="textbtn" data-go="my-rides" data-back="hub">Rides</button>.</p>'}
+      : '<p class="empty">No rides in the last 24 hours.</p>'}
   </section>
-  <section class="hub-history">
-    <h2 class="label">People you've ridden with</h2>
+  <section class="hub-history people-directory">
+    <h2 class="history-title">${ic('users')}People you’ve ridden with</h2>
     <div class="people-dates">
       <label>Period <select id="peoplePeriod">${option('all', 'All time', hubPeriod)}${semesters.map(semester => option(semester, semester, hubPeriod)).join('')}${option('custom', 'Custom period', hubPeriod)}</select></label>
       <label>Sort <select id="peopleSort">${option('newest', 'Newest first', hubPeopleSort)}${option('oldest', 'Oldest first', hubPeopleSort)}</select></label>
@@ -4241,7 +4587,7 @@ RENDER.hub = () => {
   const user = S.user;
   const completedDrives = S.drives.filter(drive => drive.status === 'done');
   const driven = completedDrives.length;
-  const ridden = S.past.length + Number(S.ride?.stage === 'after');
+  const ridden = S.past.length + heldSeats().filter(hasFinishedRiderTrip).length;
   const { average } = passRatings();
   const badges = typeof BADGES !== 'undefined' && Array.isArray(S.badges)
     ? S.badges.filter(key => BADGES[key]).map(key => ({ key, ...BADGES[key] }))
@@ -4251,21 +4597,23 @@ RENDER.hub = () => {
       S.points && { icon: 'star', label: 'Earned carpool points' },
     ].filter(Boolean);
   const next = nextHubRide();
+  const earned = S.drives.filter(d => d.unseenPoints);
+  const totalEarned = earned.reduce((sum, d) => sum + d.gain - (d.seenGain || 0), 0);
   setTimeout(() => { hubBadgesShown = badges.length; }, 0);
   const booked = next && next.ride;
   $('#hubBody').innerHTML = `
-    ${booked ? `<section class="hub-next hub-spot"><h2 class="label">${ic('check')}You have a seat</h2>${hubNextCard(next)}</section>` : ''}
+    ${booked ? `<section class="hub-next hub-spot"><h2 class="label">${next.seat.stage === 'incar' ? 'Current ride' : 'Next ride'}</h2>${hubNextCard(next)}</section>` : ''}
     <div class="pass-shell">
       <article class="hub-pass" aria-label="Your pass">
         <div class="pass-top">
-          <span>UH Mānoa · ${user.car && user.seats > 0 ? 'Driver' : 'Rider'} Pass</span>
+          <span>UH Mānoa · Carpool pass</span>
           <ul class="pass-stickers" aria-label="Pass badges">
             ${badges.map(({ key, icon, label, color }, index) => `<li><button class="pass-sticker ${icon}${index >= hubBadgesShown && accountMotion() ? ' pop' : ''}" style="--i:${Math.max(0, index - hubBadgesShown)}${color ? `;background:${esc(color)}` : ''}" ${key ? `data-badge="${key}"` : ''} aria-label="${esc(label)}" title="${esc(label)}">${ic(icon)}</button></li>`).join('')}
           </ul>
         </div>
         <div class="pass-identity"><span class="avatar" aria-hidden="true">${avatarInner(user)}</span><h2>${esc(accountName(user))}</h2></div>
         <div class="pass-stats">
-          <button data-go="mypoints"><b>${S.points}</b><small>${ic('coin')}Points</small></button>
+          <button ${totalEarned ? 'id="earnedPoints"' : 'data-go="mypoints"'}><b>${S.points}</b><small>${ic('coin')}Points</small>${totalEarned ? `<span class="earned">+${totalEarned} earned ›</span>` : ''}</button>
           <button data-go="ratings"><b>${average ?? `${passRatings().ratings.length}/5`}</b><span class="pstars" aria-label="${average ? average + ' out of 5 stars' : 'Rating shows after 5 ratings'}">${[1, 2, 3, 4, 5].map(i => average && average >= i - .25 ? '★' : '<i>★</i>').join('')}</span><small>${ic('star')}Rating</small></button>
           <button data-go="my-rides" data-back="hub"><b>${driven + ridden}</b><small>${ic('route')}Rides</small></button>
         </div>
@@ -4279,7 +4627,20 @@ RENDER.hub = () => {
     </section>`}
     ${hubHistory(completedDrives)}
     <button class="link hub-welcome" data-go="home">View the welcome page</button>`;
-  if (next) $('#hubMessage').onclick = event => toggleChat(event.currentTarget, $('#hubBody .hub-ride'),
+  const reward = $('#earnedPoints');
+  if (reward) reward.onclick = event => {
+    event.stopPropagation();
+    const rows = earned.length === 1 ? driverRows(earned[0], earned[0].awards?.slice(earned[0].seenCount || 0)) : earned.map(d =>
+      ['car', 'Ride #' + d.no, esc(d.from + ' → ' + d.to), d.gain - (d.seenGain || 0), bar(d.gain), false]);
+    earned.forEach(d => { d.unseenPoints = false; d.seenGain = d.gain; d.seenCount = d.awards?.length || 0; });
+    save();
+    runPoints(reward, { rows, rank: areaRankText() });
+    reward.onclick = null;
+    reward.removeAttribute('id');
+    reward.dataset.go = 'mypoints';
+    $('.earned', reward).remove();
+  };
+  if ($('#hubMessage')) $('#hubMessage').onclick = event => toggleChat(event.currentTarget, $('#hubBody .hub-ride'),
     next.drive ? 'drive:' + next.drive.id : 'ride:' + next.ride.no, next.drive ? 'riders' : 'Driver ' + next.ride.who);
   $$('#hubBody [data-hub-toast]').forEach(button => button.onclick = () => toast(button.dataset.hubToast));
   const keepPlace = fn => { const body = $('#hubBody'), top = body.scrollTop; fn(); RENDER.hub(); body.scrollTop = top; };
@@ -4424,39 +4785,25 @@ RENDER.profile = () => {
         </select></label>
       </section>
       <section class="pcard">
-        <h2 class="label">Car</h2>
-        <label class="inp">Car description<input name="car" value="${esc(user.car)}"></label>
-        <span class="inp" id="pfSeatLabel">Seats to offer</span>
-        <div class="stepper" role="group" aria-labelledby="pfSeatLabel">
-          <button type="button" data-step="-1" aria-label="Offer one fewer seat">−</button>
-          <b aria-live="polite"></b>
-          <button type="button" data-step="1" aria-label="Offer one more seat">+</button>
-        </div>
+        <div class="garage" id="profileCars"></div>
       </section>
       <button class="btn" type="submit" disabled>Save</button>
     </form>
 `;
   const form = $('form', body);
   const submit = $('[type=submit]', form);
-  let seatsOffered = user.seats;
+  renderGarage($('#profileCars'));
   const fields = () => Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
   const refresh = () => {
     const values = fields();
-    const changed = seatsOffered !== user.seats || Object.keys(values).some(key => values[key] !== user[key]);
+    const changed = Object.keys(values).some(key => values[key] !== user[key]);
     submit.disabled = !changed || !values.first || !values.last;
-    $('.stepper b', form).textContent = seatsOffered;
-    $('[data-step="-1"]', form).disabled = seatsOffered <= 1;
-    $('[data-step="1"]', form).disabled = seatsOffered >= 6;
   };
   form.oninput = refresh;
-  $$('[data-step]', form).forEach(button => button.onclick = () => {
-    seatsOffered += Number(button.dataset.step);
-    refresh();
-  });
   form.onsubmit = event => {
     event.preventDefault();
     if (submit.disabled) return;
-    S.user = { ...user, ...fields(), seats: seatsOffered };
+    S.user = { ...user, ...fields() };
     save();
     toast('Saved');
     RENDER.profile();
@@ -4493,9 +4840,16 @@ function renderDriverTrip(body, drive) {
   section.className = 'account-drive-group drive-trip';
   section.innerHTML = `
     <h2>Your trip</h2>
+    ${trip.driverFinished ? '' : `<details class="trip-edit"><summary>Pickup and drop-off</summary>
+      <form class="trip-edit" id="editStops">
+        ${trip.started ? '' : `<label>Exact pickup spot<input name="spot" maxlength="120" required value="${esc(drive.spot || drive.from)}"></label>`}
+        <label>Drop-off<select name="destination">${[...new Set([drive.to,...Object.keys(AREA_XY)])].filter(x=>x!==drive.from).map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
+        <button class="btn sm">Save stops</button>
+      </form></details>`}
+    ${drive.spot ? `<p class="hint">Meet at ${esc(drive.spot)}</p>` : ''}
     <ol class="drive-stages" aria-label="Trip progress">${['Meet up', 'On the way', 'Arrived', 'Done'].map((label, index) =>
       `<li${index === active ? ' aria-current="step"' : ''}${index < active ? ' data-done' : ''}>${label}</li>`).join('')}</ol>
-    ${trip.started ? `<p class="hint" role="status">${trip.driverFinished ? 'Waiting for your riders to finish.' :
+    ${trip.started ? `<p class="hint" role="status">${trip.driverFinished ? 'Waiting for '+esc(trip.checked.filter(n => !trip.riderFinished.includes(n)).join(', '))+' to finish. +'+(drive.gain || 0)+' points so far.' :
       arrived ? 'You are within the drop-off zone.' : `${trip.miles.toFixed(1)} mi to ${esc(drive.to)}.`}</p>`
       : `<p class="hint">Ask each rider for their four-digit pickup code. ${trip.checked.length} of ${drive.riders.length} checked in.</p>
       ${drive.riders.map((name, index) => trip.checked.includes(name)
@@ -4507,9 +4861,11 @@ function renderDriverTrip(body, drive) {
       <button class="btn" id="accountStartTrip" ${trip.checked.length ? '' : 'disabled'}>Start trip</button>`}
     <button class="btn ghost" id="driveShare" aria-pressed="${trip.driverSharing}">${trip.driverSharing ? 'Stop sharing my location' : 'Share my location'}</button>
     ${trip.driverSharing ? '<button class="btn ghost" id="driveTripLink" type="button">Share trip link</button>' : ''}
+    <div class="hint" role="alert" data-verify-error></div>
     ${trip.started && !trip.driverFinished ? `<button class="btn" id="accountConfirmRiders" ${arrived ? '' : 'disabled'}>Finish trip</button>` : ''}
     ${drive.riders.length ? `<details class="fold" id="rideSimulation"><summary>Simulate rider and location</summary><div class="in">
       <p class="hint">Sample devices. Location on this trip is simulated.</p>
+      ${arrived && !trip.driverFinished ? verificationDemo() : ''}
       ${drive.riders.map((name, index) => `<div class="drive-demo-rider"><b>${esc(name)}</b>
         <span>Pickup code <strong data-rider-code="${index}">${drivePickupCode(drive, index)}</strong></span>
         <button class="btn ghost sm" data-rider-share="${index}" aria-pressed="${trip.riderSharing.includes(name)}">${trip.riderSharing.includes(name) ? 'Stop sharing' : 'Share rider location'}</button>
@@ -4529,22 +4885,24 @@ function renderDriverTrip(body, drive) {
     if (demoOpen && $('#rideSimulation')) $('#rideSimulation').open = true;
     $(focus)?.focus({ preventScroll: true });
   };
-  const finishIfReady = () => {
-    if (!trip.driverFinished || trip.checked.some(name => !trip.riderFinished.includes(name))) return;
-    drive.riders = drive.riders.filter(name => trip.checked.includes(name));
-    drive.fromReq = drive.riders.filter(name => !(drive.nonRequestRiders || []).includes(name)).length;
-    const rows = driverRows(drive);
-    drive.gain = gainOfRows(rows);
-    drive.status = 'done';
-    drive.completedDate = demoDay;
-    trip.driverSharing = false;
-    trip.riderSharing = [];
-    S.points += drive.gain;
-    const rank = areaRankText();
-    S.lastRun = { rows, rank };
-    save();
-    runPoints(document.activeElement, { rows, rank });
+  const stops = $('#editStops',section);
+  if (stops) stops.onsubmit = e => {
+    e.preventDefault();
+    const spot = stops.elements.spot?.value.trim();
+    if (!trip.started && !spot) return stops.elements.spot.focus();
+    const to = stops.elements.destination.value;
+    update(() => {
+      if (spot) drive.spot = spot;
+      if (drive.to !== to) {
+        drive.to = to;
+        drive.pins = {...drive.pins, to:AREA_XY[to] || null};
+        trip.miles = 7;
+        trip.riderFinished = [];
+      }
+    },'#driveShare');
+    paintAll(); toast('Stops updated');
   };
+  const finishIfReady = () => settleDrive(drive, trip);
   $$('[data-check-rider]', section).forEach(form => form.onsubmit = event => {
     event.preventDefault();
     const index = Number(form.dataset.checkRider);
@@ -4575,13 +4933,16 @@ function renderDriverTrip(body, drive) {
   const arrive = $('#demoArrive', section);
   if (arrive) arrive.onclick = () => update(() => { trip.miles = 0.1; }, '#accountConfirmRiders');
   const finish = $('#accountConfirmRiders', section);
-  if (finish) finish.onclick = () => update(() => {
+  if (finish) finish.onclick = () => {
+    if (!verifyFinish(section)) return;
+    update(() => {
     trip.driverFinished = true;
     for (const name of trip.checked) {
       if (trip.riderSharing.includes(name) && !trip.riderFinished.includes(name)) trip.riderFinished.push(name);
     }
     finishIfReady();
-  }, '#driveShare');
+    }, '#driveShare');
+  };
 }
 
 RENDER.drive = () => {
@@ -4599,7 +4960,7 @@ RENDER.drive = () => {
   $('#dvTitle').textContent = route;
   $('#dvNo').textContent = 'Ride #' + drive.no;
   body.innerHTML = `
-    <span class="status">${done ? 'Completed' : 'Posted'}</span>
+    <span class="status">${done ? 'Completed' : riderCount >= drive.seats ? 'Full' : 'Posted'}</span>
     <div class="big">${done ? esc(drive.completedOn || 'Today') : esc(drive.day)} · ${esc(drive.time)}</div>
     ${drive.repeat?.length ? `<div class="sub">${ic('calendar')}Repeats every ${esc(drive.repeat.join(', '))}</div>` : ''}
 `;
@@ -4613,7 +4974,7 @@ RENDER.drive = () => {
       <p class="hint">Trip finished · drop-off verified in the simulation</p>
       ${finalChatHTML('final:drive:' + drive.id, riders, drive.doneAt || (drive.doneAt = Date.now()), drive.riders.slice(0, 2).map((n, i) => `<div class="msg">${i ? 'Same, thank you!' : 'Thanks for the ride!'}<small>${esc(n)}</small></div>`).join(''))}
       <section class="account-drive-group" id="completedRiders"><h2 class="label">Your riders</h2></section>
-      ${detailsHTML([`Pickup|${esc(drive.from)}`, `Drop-off|${esc(drive.to)}`, `Riders|${drive.riders.length}`, `Car|${esc(S.user.car || 'Your car')}`])}</div></div>`;
+      ${detailsHTML([`Pickup|${esc(drive.spot || drive.from)}`, `Drop-off|${esc(drive.to)}`, `Riders|${drive.riders.length}`, `Car|${esc(S.user.car || 'Your car')}`])}</div></div>`;
     paint($('#driveMap'), 'after'); paint($('#deskmap'), 'drivedone');
     const sheet = $('.sheet', body); requestAnimationFrame(() => { if (!$('#device').classList.contains('desktop')) setSheet(sheet, true); });
     $('#accountReplayPoints').onclick = event => runPoints(event.currentTarget, {
@@ -4626,13 +4987,10 @@ RENDER.drive = () => {
     body.insertAdjacentHTML('beforeend', `<div class="map keep drive-map" id="postedDriveMap" role="img" aria-label="Map of your posted route">${offerRouteSVG(drive.pins)}</div>`);
   }
 
+  body.insertAdjacentHTML('beforeend', `<p class="hint">${esc(S.user.car || 'No active car')} · ${drive.seats} seats offered</p>`);
   renderDriverTrip(body, drive);
   const available = drive.trip?.started ? 0 : Math.max(0, drive.seats - riderCount - drive.invited.length);
-  const projected = driverRows({
-    ...drive,
-    riders: Array(drive.seats).fill('Rider'),
-    fromReq: Math.min(drive.seats, drive.fromReq + drive.invited.length + drive.requests.length),
-  });
+  const projected = atDailyCap(drive) && !drive.awards?.length ? [] : driverRows({ ...drive, riders: Array(drive.seats).fill('Rider'), awards:null });
   body.insertAdjacentHTML('beforeend', `
     <section class="account-drive-group">
       <h2 class="label">Requests</h2>
@@ -4653,7 +5011,7 @@ RENDER.drive = () => {
       ${ptTiles(projected.filter(row => row[3] > 0).map(([, label, , points, , proposed]) => [SHORT_PT(label), points, '', proposed]))}
     </section>
     <button class="btn ghost" id="accountMessageRiders" ${riderCount ? '' : 'disabled'}>${ic('chat')}Message riders</button>
-    <button class="link danger" id="accountCancelRide">Cancel this ride</button>`);
+    <button class="link danger" id="accountCancelRide" ${drive.trip?.driverFinished ? 'hidden' : ''}>Cancel this ride</button>`);
 
   shinyCard($('#drivePts'));
   $$('[data-accept-request]', body).forEach(button => button.onclick = () => {
