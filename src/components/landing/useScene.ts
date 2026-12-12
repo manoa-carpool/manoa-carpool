@@ -158,7 +158,18 @@ export function useScene(seconds: number, { reversible = false, amount = 0.3, fl
     return () => { panels.delete(index); };
   }, [progress, row]);
 
-  useAnimationFrame((_, delta) => {
+  // Motion caps frame deltas for spring stability. Keep the script on time even on
+  // slower phones, without counting long stalls or time spent in a background tab.
+  const lastFrame = useRef<number | null>(null);
+  useEffect(() => {
+    const resetClock = () => { lastFrame.current = null; };
+    document.addEventListener('visibilitychange', resetClock);
+    return () => document.removeEventListener('visibilitychange', resetClock);
+  }, []);
+  useAnimationFrame((time) => {
+    const elapsed = lastFrame.current === null ? 0 : time - lastFrame.current;
+    const delta = document.hidden ? 0 : Math.min(elapsed, 250);
+    lastFrame.current = document.hidden ? null : time;
     if (reduce) return;
     const velocity = scrollY.getVelocity();
     const element = ref.current;

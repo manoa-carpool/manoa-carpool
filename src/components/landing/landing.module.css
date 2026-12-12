@@ -26,6 +26,11 @@
   font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 }
 
+/* Reserve the sticky header's 68px content and 1px border while the session loads.
+   Otherwise the first chat can move below its autoplay threshold after a scroll. */
+.landing { margin-top: 69px; }
+:global(.site-navbar) ~ .landing { margin-top: 0; }
+
 /* ---------- sections ---------- */
 /* Ordinary page sections: each plays its part of the story once, then stays as a finished landing section. */
 .landing[data-reduced] { background: var(--pine); }
@@ -445,6 +450,7 @@
   min-height: calc(100svh - 72px);
   place-items: center;
   color: var(--paper);
+  padding-block: clamp(32px, 6svh, 64px) clamp(60px, 8svh, 80px);
   background: linear-gradient(var(--pine) 85%, transparent);
 }
 
