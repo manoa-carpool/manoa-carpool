@@ -237,79 +237,6 @@ input:focus-visible {
   }
 }
 
-/* Issue #131: Drive and Ride Details */
-.ride-ui-pass {
-  --pine: #103c30;
-  --emerald: #197653;
-  --accent: #ad5116;
-  --berry: #b53a4e;
-  --ink: #1d2420;
-  --muted: #5f675f;
-  --line: #e6e1d6;
-  flex: 1;
-  background: #faf8f3;
-  color: var(--ink);
-  font-family: var(--font-geist-sans), Arial, sans-serif;
-  overflow-wrap: anywhere;
-}
-
-.ride-ui-pass h1, .ride-ui-pass h2, .ride-ui-pass h3,
-.ride-ui-pass h4, .ride-ui-pass h5 { color: var(--pine); }
-.ride-ui-pass .container { max-width: 1160px; }
-.ride-ui-pass .row > * { min-width: 0; }
-.ride-ui-pass .card {
-  border: 1px solid var(--line) !important;
-  border-radius: 16px;
-  box-shadow: none !important;
-  animation: ride-card-enter 180ms ease-out;
-}
-.ride-ui-pass .card .card { border-radius: 12px; }
-.ride-ui-pass .card-body { padding: 24px; }
-.ride-ui-pass .text-muted { color: var(--muted) !important; }
-.ride-ui-pass .form-label { font-size: .875rem; font-weight: 600; }
-.ride-ui-pass .form-control, .ride-ui-pass .form-select {
-  min-height: 44px;
-  min-width: 0;
-  max-width: 100%;
-  border-radius: 8px;
-  border-color: #a39f95;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-.ride-ui-pass .form-control:focus, .ride-ui-pass .form-select:focus {
-  border-color: var(--emerald);
-  box-shadow: 0 0 0 3px rgb(25 118 83 / 15%);
-}
-.ride-ui-pass .form-control.is-invalid, .ride-ui-pass .form-select.is-invalid { border-color: var(--berry); }
-.ride-ui-pass .invalid-feedback { color: var(--berry); }
-.ride-ui-pass .btn {
-  min-height: 44px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: transform 100ms ease, background-color 150ms ease, border-color 150ms ease;
-}
-.ride-ui-pass .btn-primary, .ride-ui-pass .btn-success {
-  background-color: var(--pine) !important;
-  border-color: var(--pine) !important;
-}
-.ride-ui-pass .btn-primary:hover:not(:disabled), .ride-ui-pass .btn-success:hover:not(:disabled) {
-  background-color: var(--emerald) !important;
-  border-color: var(--emerald) !important;
-}
-.ride-ui-pass .btn-outline-danger { color: var(--berry); border-color: var(--berry); }
-.ride-ui-pass .btn-outline-danger:hover:not(:disabled) { color: white; background: var(--berry); }
-.ride-ui-pass .btn:active:not(:disabled) { transform: scale(.98); }
-.ride-ui-pass .ride-back { min-height: 44px; }
-.ride-ui-pass .badge.bg-success { background: #eef7f0 !important; color: var(--emerald); }
-.ride-ui-pass .badge.bg-secondary { background: #efede7 !important; color: var(--muted); }
-.ride-ui-pass .ride-stats h2, .ride-ui-pass .ride-departure-time {
-  font-family: var(--font-geist-mono), monospace;
-  font-variant-numeric: tabular-nums;
-}
-.ride-ui-pass .ride-stats h2 { color: var(--accent); }
-.ride-ui-pass .ride-departure-time { color: var(--pine); font-size: 1.25rem; font-weight: 700; }
-.ride-ui-pass .card.ride-departure { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0; }
-.ride-ui-pass .ride-departure-time { border-left: 4px solid var(--accent); padding-left: 10px; }
-.ride-ui-pass [data-testid='seat-request'] { border-color: var(--line) !important; }
 @keyframes ride-card-enter {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -321,20 +248,11 @@ input:focus-visible {
 .ride-feedback-in { animation: ride-card-enter 180ms ease-out !important; }
 .ride-feedback-out { animation: ride-fade-out 120ms ease-in !important; }
 .ride-feedback-in .swal2-success *, .ride-feedback-in .swal2-error * { animation: none !important; }
-@media (max-width: 720px) {
-  .ride-ui-pass .container { padding-inline: 16px; }
-  .ride-ui-pass .card-body { padding: 16px !important; }
-  .ride-ui-pass h1 { font-size: 1.8rem; }
-  .ride-ui-pass .ride-stats h2 { font-size: 1.5rem; }
-  .ride-ui-pass .ride-stats span { font-size: .8rem; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .ride-ui-pass *, .ride-ui-pass *::before, .ride-ui-pass *::after,
   .ride-feedback-in, .ride-feedback-out, .ride-feedback-in *, .ride-feedback-out * {
     animation: none !important;
     transition: none !important;
   }
-  .ride-ui-pass .btn:active:not(:disabled) { transform: none; }
 }
 
 
@@ -540,29 +458,6 @@ input:focus-visible {
     flex-wrap: wrap;
   }
 }
-
-/* Post a Ride class-time presets (#143): one quiet row, shown only for trips to or from campus. */
-.drive-presets { margin-bottom: 10px; padding: 12px; border: 1px solid var(--line, #e6e1d6); border-radius: 12px; background: #fbf9f4; }
-.drive-presets-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: .85rem; font-weight: 600; color: var(--pine, #103c30); }
-.drive-days { display: inline-flex; padding: 2px; border-radius: 999px; background: #ece7db; }
-.drive-days button, .drive-preset-chips button { min-height: 36px; border: 0; font-weight: 600; font-size: .85rem; }
-.drive-days button { padding: 0 12px; border-radius: 999px; background: transparent; color: var(--pine, #103c30); }
-.drive-days button[aria-pressed='true'] { background: var(--pine, #103c30); color: #fff; }
-.drive-preset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.drive-preset-chips button { padding: 0 14px; border: 1px solid #cfd8d2; border-radius: 999px; background: #fff; color: var(--pine, #103c30); }
-.drive-preset-chips button[aria-pressed='true'] { border-color: var(--pine, #103c30); background: var(--pine, #103c30); color: #fff; }
-@media (max-width: 575px) { .drive-days button, .drive-preset-chips button { min-height: 44px; } }
-
-/* Drive: one compact driver strip instead of separate profile and stats cards (#143). */
-.driver-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding: 16px 20px; border: 1px solid #e6e1d6; border-radius: 16px; background: #fffdf9; }
-.driver-strip-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.driver-strip-avatar { display: grid; flex: 0 0 auto; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: #103c30; color: #fff; font-weight: 700; }
-.driver-strip h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
-.driver-strip p { margin: 0; color: #5f6b65; font-size: .9rem; overflow-wrap: anywhere; }
-.driver-strip-stats { display: flex; gap: 24px; margin: 0; }
-.driver-strip-stats div { text-align: center; }
-.driver-strip-stats dt { color: #5f6b65; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.driver-strip-stats dd { margin: 0; color: #103c30; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Sign-out confirm popup (#190) */
 .signout-dialog { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 18px; background: #fffdf9; color: #1d2420; box-shadow: 0 30px 60px -20px rgb(16 60 48 / .45); }

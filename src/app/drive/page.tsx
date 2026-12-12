@@ -7,8 +7,9 @@ import { getRidesForDriver } from '@/lib/rideActions';
 import type { FeedbackEntry } from '@/app/my-rides/RideFeedback';
 import DriveClient from './DriveClient';
 
-/** Server-rendered driver dashboard. */
-const DrivePage = async () => {
+/** Server-rendered driver page: Offer a Ride in three steps, plus the driver's posted rides (#229). */
+const DrivePage = async ({ searchParams }: { searchParams: Promise<{ view?: string }> }) => {
+  const { view } = await searchParams;
   const session = await auth();
   const email = session?.user?.email;
 
@@ -35,6 +36,7 @@ const DrivePage = async () => {
 
   return (
     <DriveClient
+      initialView={view === 'rides' ? 'rides' : 'offer'}
       driverEmail={email}
       profile={{
         name: [user.firstName, user.lastName]

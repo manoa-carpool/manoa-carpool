@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 /** What a driver enters in the Post a Ride form. `from`/`to` are area names from src/lib/areas.ts,
@@ -11,12 +11,26 @@ export type RideInput = {
   notes?: string;
 };
 
-/** Drive (Offer a Ride) page (`/drive`). */
+/** Drive (Offer a Ride) page (`/drive`): three steps (route, time and seats, notes and review) and a
+ * "Your rides" view with the driver's posted rides (#229). */
 export class DrivePage extends BasePage {
   readonly path = '/drive';
 
   heading(): Locator {
-    return this.page.getByRole('heading', { name: 'Drive', exact: true });
+    return this.page.getByRole('main').getByRole('heading', {
+      level: 1,
+      name: /^(Where are you driving\?|When, and how many seats\?|Confirm your ride|Your rides)$/,
+    });
+  }
+
+  /** Switch to the list of rides this driver posted. */
+  async showPostedRides(): Promise<void> {
+    await this.page.getByRole('button', { name: /^Your rides/ }).click();
+    await this.page.getByRole('main').getByRole('heading', { level: 1, name: 'Your rides' }).waitFor();
+  }
+
+  private next(): Locator {
+    return this.page.getByRole('button', { name: 'Next', exact: true });
   }
 
   map(): Locator {
@@ -30,17 +44,25 @@ export class DrivePage extends BasePage {
     await map.tap({ position: { x: size.width / 2 + x, y: size.height / 2 + y } });
   }
 
-  /** Fill in the Post a Ride form without submitting it. */
+  /** Fill in all three Offer a Ride steps without posting. */
   async fillRideForm(ride: RideInput): Promise<void> {
-    await this.page.getByLabel('From').selectOption({ label: ride.from });
-    await this.page.getByLabel('Destination').selectOption({ label: ride.to });
+    await this.page.getByLabel('From', { exact: true }).selectOption({ label: ride.from });
+    await this.page.getByLabel('Destination', { exact: true }).selectOption({ label: ride.to });
     await this.fillRideDetails(ride);
   }
 
+  /** From the route step (route already chosen): fill the time and seats step, then the notes step.
+   * If the time or seats break a rule, the form stays on that step with the error showing. */
   async fillRideDetails(ride: Omit<RideInput, 'from' | 'to'>): Promise<void> {
-    await this.page.getByLabel('Departure date and time').fill(ride.when);
+    const departure = this.page.getByLabel('Departure date and time');
+    await this.next().click();
+    await departure.fill(ride.when);
     await this.page.getByLabel('Open Seats').fill(String(ride.seats));
-    if (ride.notes) await this.page.getByLabel('Notes (optional)').fill(ride.notes);
+    await this.next().click();
+    const notes = this.page.getByLabel('Notes (optional)');
+    const stepError = this.page.getByRole('main').locator('.invalid-feedback:visible');
+    await expect(notes.or(stepError).first()).toBeVisible();
+    if (ride.notes && await notes.isVisible()) await notes.fill(ride.notes);
   }
 
   /** Fill in the Post a Ride form and submit it. */
@@ -49,8 +71,10 @@ export class DrivePage extends BasePage {
     await this.submitRide();
   }
 
+  /** Posts the ride from the last step. Does nothing if an earlier step stopped with an error. */
   async submitRide(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Post Ride' }).click();
+    const post = this.page.getByRole('button', { name: 'Post Ride' });
+    if (await post.isVisible()) await post.click();
   }
 
   /** The error shown under the Notes box when the note breaks a rule (#206). */

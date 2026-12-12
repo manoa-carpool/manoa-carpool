@@ -30,6 +30,7 @@ test('Ride Details shows the driver rating badge', async ({ page }) => {
 test('Drive shows the rider rating badge on a seat request', async ({ getUserPage }) => {
   const drivePage = new DrivePage(await getUserPage('kai@foo.com', 'changeme'));
   await drivePage.goto();
+  await drivePage.showPostedRides();
 
   const badge = drivePage.requestRatingBadges('Early start to beat H-1 traffic.', 'Noah S.');
   await expect(badge).toBeVisible();

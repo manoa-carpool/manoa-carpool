@@ -18,7 +18,8 @@ test('request, accept, meet up: bell, pickup spot, chat, and pickup code', async
     await riderPage.goto(`/rides/${ride.id}`);
     await riderPage.getByRole('button', { name: 'Request Seat', exact: true }).click();
     const driverPage = await getUserPage(driver.email, 'changeme');
-    await driverPage.goto('/drive');
+    // the same page the seat-request notification links to (#229)
+    await driverPage.goto('/drive?view=rides');
     await expect(driverPage.getByTestId('bell-count')).toHaveText('1', { timeout: 20_000 });
     await driverPage.getByRole('button', { name: /Notifications, 1 unread/ }).click();
     await expect(driverPage.getByRole('region', { name: 'Notifications' })).toContainText(`Remy T. requested a seat on Ride #${ride.id}.`);

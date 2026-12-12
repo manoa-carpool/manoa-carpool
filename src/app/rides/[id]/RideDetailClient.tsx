@@ -226,7 +226,7 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         <div className={styles.sheet}>
           {stage === 'trip' && viewer.isDriver && (
             <p className={styles.driverLine}>
-              <CarFrontFill aria-hidden="true" /> You’re driving · {ride.departure} {ride.day} · <Link href="/drive">Manage requests</Link>
+              <CarFrontFill aria-hidden="true" /> You’re driving · {ride.departure} {ride.day} · <Link href="/drive?view=rides">Manage requests</Link>
             </p>
           )}
           {main}

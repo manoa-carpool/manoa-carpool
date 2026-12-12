@@ -52,6 +52,7 @@ test('the first driver to accept wins, and the rider’s backup request is cance
   try {
     const drive = new DrivePage(await getUserPage(driverA.email, PASSWORD));
     await drive.goto();
+    await drive.showPostedRides();
     await expect(drive.postedRide(rideA.notes)).toContainText(`Ride #${rideA.id}`);
     await drive.accept(rideA.notes, 'Rue O.');
     await expect.poll(async () => (await prisma.rideRequest.findFirstOrThrow({ where: { rideId: rideA.id } })).status).toBe('ACCEPTED');

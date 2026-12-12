@@ -9,7 +9,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
+import { ArrowLeft } from 'react-bootstrap-icons';
 import Swal from 'sweetalert2';
 import Avatar from '@/components/Avatar';
 import type { PinMode } from '@/components/FindRideMap';
@@ -22,10 +23,11 @@ import { cancelRide, createRide } from '@/lib/rideActions';
 import { respondToRequest } from '@/lib/requestActions';
 import { RIDE_NOTE_MAX } from '@/lib/textChecks';
 import { MAX_DAYS_AHEAD, RideSchema, type RideFormValues } from '@/lib/validationSchemas';
+import styles from './drive.module.css';
 
 const RidePinMap = dynamic(() => import('@/components/FindRideMap'), {
   ssr: false,
-  loading: () => <p className="text-muted small">Loading map…</p>,
+  loading: () => <p className={styles.mapLoading}>Loading map…</p>,
 });
 
 type PostedRide = {
@@ -44,11 +46,12 @@ type PostedRide = {
 
 type DriveClientProps = {
   driverEmail: string;
+  initialView?: 'offer' | 'rides';
   profile: { name: string; homeArea: string; car: string; seats: number; points: number };
   rides: PostedRide[];
 };
 
-const green = '#103C30';
+const green = '#0d4033';
 
 const CAMPUS_ID = 'manoa-campus';
 
@@ -108,14 +111,34 @@ const nextClassDeparture = (time: string, days: number[]) => {
   return local.toISOString().slice(0, 16);
 };
 
+const hawaiiWhen = (date: Date) => date.toLocaleString('en-US', {
+  timeZone: 'Pacific/Honolulu', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+});
+
 const rideAlert = Swal.mixin({
   confirmButtonColor: green,
   showClass: { popup: 'ride-feedback-in' },
   hideClass: { popup: 'ride-feedback-out' },
 });
 
-const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
+const STEP_TITLES = ['Where are you driving?', 'When, and how many seats?', 'Confirm your ride'] as const;
+type Step = 0 | 1 | 2;
+
+const areaOptions = (
+  <>
+    <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
+    <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
+  </>
+);
+
+/**
+ * Offer a Ride (#229): route on a map, then time and seats, then notes and review, with Back on each step.
+ * "Your rides" lists the rides this driver posted, with seat requests to accept or decline.
+ */
+const DriveClient = ({ driverEmail, initialView = 'offer', profile, rides }: DriveClientProps) => {
   const router = useRouter();
+  const [view, setView] = useState<'offer' | 'rides'>(initialView);
+  const [step, setStep] = useState<Step>(0);
   const [responding, setResponding] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<number | null>(null);
   const [dayPattern, setDayPattern] = useState(0);
@@ -130,15 +153,19 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     control,
     setValue,
     getValues,
+    trigger,
+    reset,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RideFormValues>({
     resolver: yupResolver(RideSchema),
-    defaultValues: { origin: '', destination: '', seats: 3, notes: '' },
+    defaultValues: { origin: '', destination: '', seats: Math.min(Math.max(profile.seats, 1), 7) || 3, notes: '' },
   });
 
   const origin = useWatch({ control, name: 'origin' });
   const destination = useWatch({ control, name: 'destination' });
+  const departure = useWatch({ control, name: 'departureTime' });
+  const seats = useWatch({ control, name: 'seats' });
   // Only show the presets that fit the trip's direction; other trips just use the date and time box.
   const toCampus = destination === CAMPUS_ID && origin !== CAMPUS_ID;
   const fromCampus = origin === CAMPUS_ID && destination !== CAMPUS_ID;
@@ -149,11 +176,12 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     ? `Leaves ${clock(departureFor(activePreset.time))}, about ${driveMinutes(origin)} min from ${getArea(origin)?.name}, so you're on campus by ${clock(shiftTime(activePreset.time, -BUFFER_MINUTES))}.`
     : `Leaves ${clock(departureFor(activePreset.time))}, ${BUFFER_MINUTES} min after class lets out.`);
 
-  const applyPreset = (time: string, pattern: number) => {
-    setPreset(time);
-    setDayPattern(pattern);
-    setDeparture(departureFor(time), pattern);
-  };
+  // Routes this driver has posted before, newest first, for a one-tap start.
+  const pastRoutes = [...new Map(rides.map((ride) => {
+    const fromId = AREAS.find((area) => area.name === ride.from)?.id;
+    const toId = AREAS.find((area) => area.name === ride.to)?.id;
+    return [`${fromId}>${toId}`, { from: ride.from, to: ride.to, fromId, toId }];
+  })).values()].filter((route) => route.fromId && route.toId).slice(0, 4);
 
   const setDeparture = (time: string, pattern: number) => {
     setValue('departureTime', new Date(`${nextClassDeparture(time, classDays[pattern].days)}:00-10:00`), {
@@ -161,6 +189,12 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
       shouldTouch: true,
       shouldValidate: true,
     });
+  };
+
+  const applyPreset = (time: string, pattern: number) => {
+    setPreset(time);
+    setDayPattern(pattern);
+    setDeparture(departureFor(time), pattern);
   };
 
   const routeChanged = () => {
@@ -189,10 +223,32 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     routeChanged();
   };
 
+  const applyPastRoute = (fromId: string, toId: string) => {
+    setPins({});
+    setValue('origin', fromId, { shouldDirty: true, shouldValidate: true });
+    setValue('destination', toId, { shouldDirty: true, shouldValidate: true });
+    routeChanged();
+  };
+
+  const goTo = async (next: Step) => {
+    // moving forward checks the fields on the steps being left, so errors show where they belong
+    if (next > step) {
+      const fields: (keyof RideFormValues)[] = step === 0 ? ['origin', 'destination'] : ['departureTime', 'seats'];
+      if (!(await trigger(fields))) return;
+    }
+    setStep(next);
+    window.scrollTo({ top: 0 });
+  };
+
   const postRide = async (values: RideFormValues) => {
     try {
       unwrap(await createRide({ ...values, ...pins, driverEmail }));
-      await rideAlert.fire({ icon: 'success', title: 'Ride posted!', text: 'Your ride is saved.' });
+      await rideAlert.fire({ icon: 'success', title: 'Ride posted!', text: 'Riders can find it now. You’ll get a notification when someone asks for a seat.' });
+      reset({ origin: '', destination: '', seats: values.seats, notes: '' });
+      setPins({});
+      setPreset(null);
+      setStep(0);
+      setView('rides');
       router.refresh();
     } catch (error) {
       await rideAlert.fire({
@@ -201,6 +257,12 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
         text: error instanceof Error ? error.message : 'Please try again.',
       });
     }
+  };
+
+  // a rule broken on an earlier step (like a date too far ahead) sends the driver back to it
+  const onInvalid = (invalid: typeof errors) => {
+    if (invalid.origin || invalid.destination) setStep(0);
+    else if (invalid.departureTime || invalid.seats) setStep(1);
   };
 
   const handleCancel = async (rideId: number) => {
@@ -244,291 +306,356 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
     }
   };
 
-  return (
-    <main className="ride-ui-pass drive-mobile">
-      <Container className="py-4">
-        <h1 className="fw-bold mb-4">Drive</h1>
-        <section className="driver-strip" aria-label="Driver profile">
-          <div className="driver-strip-id">
-            <span className="driver-strip-avatar" aria-hidden="true">
-              {profile.name.split(' ').map((part) => part[0]).join('').slice(0, 2)}
-            </span>
-            <div>
-              <h2>{profile.name}</h2>
-              <p>{[profile.car, `${profile.seats} seats`, profile.homeArea].filter(Boolean).join(' · ')}</p>
+  const activeRides = rides.filter((ride) => ride.status === 'OPEN' || ride.status === 'FULL');
+  const pendingCount = activeRides.reduce((sum, ride) => sum + ride.requests.filter((r) => r.status === 'PENDING').length, 0);
+  const validDeparture = departure instanceof Date && Number.isFinite(departure.getTime());
+
+  const renderPosted = (ride: PostedRide) => {
+            const when = new Date(ride.departureTime);
+            const [time, meridiem] = when.toLocaleTimeString('en-US', {
+              timeZone: 'Pacific/Honolulu', hour: 'numeric', minute: '2-digit',
+            }).split(' ');
+            const active = ride.status === 'OPEN' || ride.status === 'FULL';
+            return (
+              <article key={ride.id} className="posted-ride" data-testid="posted-ride" data-status={ride.status}>
+                <div className="posted-when">
+                  <time dateTime={ride.departureTime}>
+                    {time}<small>{meridiem}</small>
+                  </time>
+                  <span>
+                    {when.toLocaleDateString('en-US', { timeZone: 'Pacific/Honolulu', weekday: 'short', month: 'short', day: 'numeric' })}
+                  </span>
+                  <span className="visually-hidden">
+                    {when.toLocaleString('en-US', { timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short' })}
+                  </span>
+                </div>
+                <div className="posted-route">
+                  <p className="posted-title"><b>{ride.from}</b> <span aria-hidden="true">→</span> <b>{ride.to}</b></p>
+                  <p className="posted-meta">
+                    Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}
+                    {' · '}
+                    {ride.requestCount} {ride.requestCount === 1 ? 'request' : 'requests'}
+                    {' · '}
+                    <Link href={`/rides/${ride.id}`}>Ride #{ride.id}</Link>
+                  </p>
+                  {ride.notes && <p className="posted-note">{ride.notes}</p>}
+                </div>
+                <span className="posted-status">{ride.status.charAt(0) + ride.status.slice(1).toLowerCase()}</span>
+
+                {ride.requests.length > 0 && (
+                  <ul className="posted-requests" aria-label="Seat requests">
+                    {ride.requests.map((request) => (
+                      <li key={request.id} data-testid="seat-request">
+                        <ProfileLink userId={request.riderId} label={request.riderName} className="posted-rider">
+                          <Avatar name={request.riderName} avatar={request.riderAvatar} className="posted-rider-avatar" />
+                          <strong>{request.riderName}</strong>
+                        </ProfileLink>
+                        <RatingBadge rating={request.riderRating} className="posted-rating" />
+                        <span className="posted-request-status" data-status={request.status}>
+                          {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
+                        </span>
+                        {request.status === 'PENDING' && active && (
+                          <span className="posted-request-actions">
+                            <Button
+                              size="sm"
+                              variant="success"
+                              disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
+                                || ride.acceptedCount >= ride.seats}
+                              onClick={() => handleResponse(request.id, 'ACCEPTED')}
+                            >
+                              Accept
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline-danger"
+                              disabled={responding !== null || cancelling !== null}
+                              onClick={() => handleResponse(request.id, 'DECLINED')}
+                            >
+                              Decline
+                            </Button>
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {ride.feedback.length > 0 && (
+                  <div className="posted-actions">
+                    <div className="w-100">
+                      <h2 className="h6 fw-semibold mb-2">Rate your riders</h2>
+                      <RideFeedback entries={ride.feedback} ratingOnly />
+                    </div>
+                  </div>
+                )}
+                {active && (
+                  <div className="posted-actions">
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      disabled={cancelling !== null || responding !== null}
+                      onClick={() => handleCancel(ride.id)}
+                    >
+                      {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
+                    </Button>
+                  </div>
+                )}
+              </article>
+            );
+  };
+
+  // what needs the driver now comes first: rides still to drive, and finished rides with riders to rate
+  const needsDriver = (ride: PostedRide) => ride.status === 'OPEN' || ride.status === 'FULL'
+    || ride.feedback.some((entry) => !entry.rated);
+  const byTime = (x: PostedRide, y: PostedRide) => x.departureTime.localeCompare(y.departureTime);
+  const upcoming = rides.filter(needsDriver).sort(byTime);
+  const past = rides.filter((ride) => !needsDriver(ride)).sort((x, y) => byTime(y, x));
+
+  const switcher = (
+    <div className={styles.switcher} role="group" aria-label="Drive">
+      <button type="button" aria-pressed={view === 'offer'} onClick={() => setView('offer')}>Offer a ride</button>
+      <button type="button" aria-pressed={view === 'rides'} onClick={() => setView('rides')}>
+        Your rides{pendingCount > 0 && <span className={styles.badge}>{pendingCount} new</span>}
+      </button>
+    </div>
+  );
+
+  if (view === 'rides') {
+    return (
+      <main className={`${styles.page} drive-mobile`}>
+        <header className={styles.top}>
+          <h1>Your rides</h1>
+        </header>
+        {switcher}
+        <div className={styles.body}>
+          {rides.length === 0 && (
+            <div className={styles.empty}>
+              <p>No rides posted yet.</p>
+              <button type="button" className={styles.primary} onClick={() => setView('offer')}>Offer a ride</button>
             </div>
+          )}
+          {upcoming.map(renderPosted)}
+          {past.length > 0 && (
+            <details className={styles.past}>
+              <summary>Past rides ({past.length})</summary>
+              {past.map(renderPosted)}
+            </details>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className={`${styles.page} drive-mobile`}>
+      <header className={styles.top}>
+        {step > 0 ? (
+          <button type="button" className={styles.back} aria-label="Back" onClick={() => goTo((step - 1) as Step)}>
+            <ArrowLeft aria-hidden="true" />
+          </button>
+        ) : null}
+        <h1>{STEP_TITLES[step]}</h1>
+        <span className={styles.where} aria-label={`Step ${step + 1} of 3`}>{step + 1} of 3</span>
+      </header>
+      <div className={styles.steps} aria-hidden="true">
+        {[0, 1, 2].map((index) => <span key={index} data-done={index <= step} />)}
+      </div>
+      {step === 0 && switcher}
+
+      <Form noValidate onSubmit={handleSubmit(postRide, onInvalid)} className={styles.form}>
+        <div className={styles.body} hidden={step !== 0}>
+          <div className={styles.pinModes} role="group" aria-label="Which pin the map sets">
+            <button type="button" data-kind="pickup" aria-pressed={pinMode === 'pickup'} onClick={() => setPinMode('pickup')}>
+              <span aria-hidden="true">A</span> Pickup
+            </button>
+            <button type="button" data-kind="dropoff" aria-pressed={pinMode === 'dropoff'} onClick={() => setPinMode('dropoff')}>
+              <span aria-hidden="true">B</span> Drop-off
+            </button>
           </div>
-          <dl className="driver-strip-stats">
-            <div><dt>Points</dt><dd>{profile.points}</dd></div>
-            <div><dt>Posted</dt><dd>{rides.length}</dd></div>
+          <Form.Group controlId="rideFrom">
+            <Form.Label>From</Form.Label>
+            <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin', { onChange: () => chooseArea('pickup') })}>
+              <option value="">Choose starting area</option>
+              {areaOptions}
+            </Form.Select>
+            <Form.Control.Feedback type="invalid">{errors.origin?.message}</Form.Control.Feedback>
+          </Form.Group>
+          <Form.Group controlId="rideTo">
+            <Form.Label>Destination</Form.Label>
+            <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination', { onChange: () => chooseArea('dropoff') })}>
+              <option value="">Choose destination</option>
+              {areaOptions}
+            </Form.Select>
+            <Form.Control.Feedback type="invalid">{errors.destination?.message}</Form.Control.Feedback>
+          </Form.Group>
+          {pastRoutes.length > 0 && (
+            <details className={styles.pastRoutes}>
+              <summary>Drive a past route again</summary>
+              <div className={styles.chips}>
+                {pastRoutes.map((route) => (
+                  <button key={`${route.fromId}>${route.toId}`} type="button" onClick={() => applyPastRoute(route.fromId!, route.toId!)}>
+                    {route.from} → {route.to}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+          <p className={styles.hint}>Tap the map to drop the {pinMode === 'pickup' ? 'pickup (A)' : 'drop-off (B)'} pin, or choose areas above. The ride page shows the pins you place.</p>
+          <div role="region" aria-label="Ride pin map" className={styles.map}>
+            <RidePinMap
+              pickup={pins.pickup ?? getArea(origin) ?? null}
+              dropoff={pins.dropoff ?? getArea(destination) ?? null}
+              mode={pinMode}
+              scrollWheelZoom={false}
+              doubleClickZoom={false}
+              onPick={pickPin}
+              onOutside={() => setPinError(true)}
+            />
+          </div>
+          {pinError && <p role="alert" className={styles.error}>Choose a point on Oʻahu.</p>}
+        </div>
+
+        <div className={styles.body} hidden={step !== 1}>
+          <Form.Group controlId="rideDepartureTime">
+            <Form.Label>Departure date and time</Form.Label>
+            {/* #220: most real rides leave soon, so the quickest choices come first */}
+            <div className={styles.chips} role="group" aria-label="Leave soon">
+              {[5, 15, 30].map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  onClick={() => {
+                    setPreset(null);
+                    const when = new Date(Date.now() + minutes * 60 * 1000);
+                    when.setSeconds(0, 0);
+                    setValue('departureTime', when, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+                  }}
+                >
+                  {minutes === 5 ? 'Leave now (5 min)' : `In ${minutes} min`}
+                </button>
+              ))}
+            </div>
+            {presets.length > 0 && (
+              <div className={styles.presets}>
+                <div className={styles.presetsHead}>
+                  <span>{toCampus ? 'Get me there for a' : 'Leave campus'}</span>
+                  <div className={styles.days} role="group" aria-label="Class days">
+                    {classDays.map((pattern, index) => (
+                      <button
+                        key={pattern.label}
+                        type="button"
+                        aria-label={pattern.name}
+                        aria-pressed={dayPattern === index}
+                        onClick={() => (preset ? applyPreset(preset, index) : setDayPattern(index))}
+                      >
+                        {pattern.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className={styles.chips} role="group" aria-label="Class-time presets">
+                  {presets.map((item) => (
+                    <button
+                      key={item.time}
+                      type="button"
+                      aria-pressed={preset === item.time}
+                      onClick={() => applyPreset(item.time, dayPattern)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <Controller
+              name="departureTime"
+              control={control}
+              render={({ field }) => (
+                <Form.Control
+                  type="datetime-local"
+                  max={latestDeparture}
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  value={field.value instanceof Date && Number.isFinite(field.value.getTime())
+                    ? new Date(field.value.getTime() - 10 * 60 * 60 * 1000).toISOString().slice(0, 16) : ''}
+                  onChange={(event) => {
+                    setPreset(null);
+                    field.onChange(new Date(`${event.target.value}:00-10:00`));
+                  }}
+                  aria-invalid={!!errors.departureTime}
+                  isInvalid={!!errors.departureTime}
+                />
+              )}
+            />
+            <Form.Text data-testid="departure-hint">{presetHint ?? 'Hawaiʻi time.'}</Form.Text>
+            <Form.Control.Feedback type="invalid">{errors.departureTime?.message}</Form.Control.Feedback>
+          </Form.Group>
+
+          <p className={styles.car}>
+            Car: <b>{profile.car}</b>{profile.seats ? ` · ${profile.seats} passenger seats` : ''} · <Link href="/profile">Change in Profile</Link>
+          </p>
+
+          <Form.Group controlId="rideSeats">
+            <Form.Label>Open Seats</Form.Label>
+            <div className={styles.stepper}>
+              <button type="button" aria-label="Fewer seats" onClick={() => setValue('seats', Math.max(1, (Number(seats) || 1) - 1), { shouldValidate: true })}>−</button>
+              <Form.Control
+                type="number"
+                min={1}
+                max={7}
+                step={1}
+                aria-invalid={!!errors.seats}
+                isInvalid={!!errors.seats}
+                {...register('seats', { valueAsNumber: true })}
+              />
+              <button type="button" aria-label="More seats" onClick={() => setValue('seats', Math.min(7, (Number(seats) || 0) + 1), { shouldValidate: true })}>+</button>
+            </div>
+            <Form.Control.Feedback type="invalid" className={errors.seats ? 'd-block' : undefined}>{errors.seats?.message}</Form.Control.Feedback>
+          </Form.Group>
+        </div>
+
+        <div className={styles.body} hidden={step !== 2}>
+          <dl className={styles.summary}>
             <div>
-              <dt>Active</dt>
-              <dd>{rides.filter((ride) => ride.status === 'OPEN' || ride.status === 'FULL').length}</dd>
+              <dt>Route</dt>
+              <dd>{getArea(origin)?.name ?? '—'} → {getArea(destination)?.name ?? '—'}</dd>
+              <button type="button" onClick={() => setStep(0)} aria-label="Edit route">Edit</button>
+            </div>
+            <div>
+              <dt>Leaves</dt>
+              <dd>{validDeparture ? hawaiiWhen(departure) : '—'}</dd>
+              <button type="button" onClick={() => setStep(1)} aria-label="Edit departure">Edit</button>
+            </div>
+            <div>
+              <dt>Seats</dt>
+              <dd>{seats}</dd>
+              <button type="button" onClick={() => setStep(1)} aria-label="Edit seats">Edit</button>
+            </div>
+            <div>
+              <dt>Car</dt>
+              <dd>{profile.car}</dd>
             </div>
           </dl>
-        </section>
+          <Form.Group controlId="rideNotes">
+            <Form.Label>Notes (optional)</Form.Label>
+            <Form.Control as="textarea" rows={3} maxLength={RIDE_NOTE_MAX * 2} placeholder="Car color, where exactly to wait, bag space…" isInvalid={!!errors.notes} {...register('notes')} />
+            <Form.Control.Feedback type="invalid">{errors.notes?.message}</Form.Control.Feedback>
+          </Form.Group>
+        </div>
 
-        <Row className="g-4">
-          <Col xs={12} lg={5}>
-            <Card className="shadow-sm">
-              <Card.Body className="p-4">
-                <h4 className="fw-bold mb-3">Post a Ride</h4>
-                <Form noValidate onSubmit={handleSubmit(postRide)}>
-                  <fieldset className="mb-3">
-                    <legend className="fs-6 fw-semibold mb-1">Pickup and drop-off map</legend>
-                    <p className="small text-muted mb-2">Choose a pin, then tap the map or select an area below. Ride Details shows the pins you place.</p>
-                    <div className="d-flex flex-wrap gap-2 mb-2">
-                      <Button type="button" variant="outline-success" aria-pressed={pinMode === 'pickup'} onClick={() => setPinMode('pickup')}>
-                        A · Pickup
-                      </Button>
-                      <Button type="button" variant="outline-primary" aria-pressed={pinMode === 'dropoff'} onClick={() => setPinMode('dropoff')}>
-                        B · Drop-off
-                      </Button>
-                    </div>
-                    <div role="region" aria-label="Ride pin map">
-                      <RidePinMap
-                        pickup={pins.pickup ?? getArea(origin) ?? null}
-                        dropoff={pins.dropoff ?? getArea(destination) ?? null}
-                        mode={pinMode}
-                        scrollWheelZoom={false}
-                        doubleClickZoom={false}
-                        onPick={pickPin}
-                        onOutside={() => setPinError(true)}
-                      />
-                    </div>
-                    {pinError && <p role="alert" className="small text-danger mt-2 mb-0">Choose a point on Oʻahu.</p>}
-                  </fieldset>
-                  <Form.Group className="mb-3" controlId="rideFrom">
-                    <Form.Label>From</Form.Label>
-                    <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin', { onChange: () => chooseArea('pickup') })}>
-                      <option value="">Choose starting area</option>
-                      <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
-                      <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.origin?.message}</Form.Control.Feedback>
-                  </Form.Group>
-
-                  <Form.Group className="mb-3" controlId="rideTo">
-                    <Form.Label>Destination</Form.Label>
-                    <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination', { onChange: () => chooseArea('dropoff') })}>
-                      <option value="">Choose destination</option>
-                      <optgroup label="Neighborhoods">{AREAS.filter((area) => !area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
-                      <optgroup label="Campus spots (exact)">{AREAS.filter((area) => area.spot).map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">{errors.destination?.message}</Form.Control.Feedback>
-                  </Form.Group>
-
-                  <Form.Group className="mb-3" controlId="rideDepartureTime">
-                    <Form.Label>Departure date and time</Form.Label>
-                    {/* #220: most real rides leave soon, so the quickest choices come first */}
-                    <div className="drive-preset-chips mb-2" role="group" aria-label="Leave soon">
-                      {[5, 15, 30].map((minutes) => (
-                        <button
-                          key={minutes}
-                          type="button"
-                          onClick={() => {
-                            setPreset(null);
-                            const when = new Date(Date.now() + minutes * 60 * 1000);
-                            when.setSeconds(0, 0);
-                            setValue('departureTime', when, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
-                          }}
-                        >
-                          {minutes === 5 ? 'Leave now (5 min)' : `In ${minutes} min`}
-                        </button>
-                      ))}
-                    </div>
-                    {presets.length > 0 && (
-                      <div className="drive-presets">
-                        <div className="drive-presets-head">
-                          <span>{toCampus ? 'Get me there for a' : 'Leave campus'}</span>
-                          <div className="drive-days" role="group" aria-label="Class days">
-                            {classDays.map((pattern, index) => (
-                              <button
-                                key={pattern.label}
-                                type="button"
-                                aria-label={pattern.name}
-                                aria-pressed={dayPattern === index}
-                                onClick={() => (preset ? applyPreset(preset, index) : setDayPattern(index))}
-                              >
-                                {pattern.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="drive-preset-chips" role="group" aria-label="Class-time presets">
-                          {presets.map((item) => (
-                            <button
-                              key={item.time}
-                              type="button"
-                              aria-pressed={preset === item.time}
-                              onClick={() => applyPreset(item.time, dayPattern)}
-                            >
-                              {item.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <Controller
-                      name="departureTime"
-                      control={control}
-                      render={({ field }) => (
-                        <Form.Control
-                          type="datetime-local"
-                          max={latestDeparture}
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          value={field.value instanceof Date && Number.isFinite(field.value.getTime())
-                            ? new Date(field.value.getTime() - 10 * 60 * 60 * 1000).toISOString().slice(0, 16) : ''}
-                          onChange={(event) => {
-                            setPreset(null);
-                            field.onChange(new Date(`${event.target.value}:00-10:00`));
-                          }}
-                          aria-invalid={!!errors.departureTime}
-                          isInvalid={!!errors.departureTime}
-                        />
-                      )}
-                    />
-                    <Form.Text data-testid="departure-hint">{presetHint ?? 'Hawaiʻi time.'}</Form.Text>
-                    <Form.Control.Feedback type="invalid">{errors.departureTime?.message}</Form.Control.Feedback>
-                  </Form.Group>
-
-                  <Form.Group className="mb-3" controlId="rideSeats">
-                    <Form.Label>Open Seats</Form.Label>
-                    <Form.Control
-                      type="number"
-                      min={1}
-                      max={7}
-                      step={1}
-                      aria-invalid={!!errors.seats}
-                      isInvalid={!!errors.seats}
-                      {...register('seats', { valueAsNumber: true })}
-                    />
-                    <Form.Control.Feedback type="invalid">{errors.seats?.message}</Form.Control.Feedback>
-                  </Form.Group>
-
-                  <Form.Group className="mb-3" controlId="rideNotes">
-                    <Form.Label>Notes (optional)</Form.Label>
-                    <Form.Control as="textarea" rows={3} maxLength={RIDE_NOTE_MAX * 2} isInvalid={!!errors.notes} {...register('notes')} />
-                    <Form.Control.Feedback type="invalid">{errors.notes?.message}</Form.Control.Feedback>
-                  </Form.Group>
-
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-100"
-                    style={{ backgroundColor: green, borderColor: green }}
-                  >
-                    {isSubmitting ? 'Posting...' : 'Post Ride'}
-                  </Button>
-                </Form>
-              </Card.Body>
-            </Card>
-          </Col>
-
-          <Col xs={12} lg={7}>
-            <Card className="shadow-sm">
-              <Card.Body className="p-4">
-                <h4 className="fw-bold mb-3">Your Posted Rides</h4>
-                {rides.length === 0 && <p>No rides posted yet.</p>}
-                {rides.map((ride) => {
-                  const when = new Date(ride.departureTime);
-                  const [clock, meridiem] = when.toLocaleTimeString('en-US', {
-                    timeZone: 'Pacific/Honolulu', hour: 'numeric', minute: '2-digit',
-                  }).split(' ');
-                  const active = ride.status === 'OPEN' || ride.status === 'FULL';
-                  return (
-                    <article key={ride.id} className="posted-ride" data-testid="posted-ride" data-status={ride.status}>
-                      <div className="posted-when">
-                        <time dateTime={ride.departureTime}>
-                          {clock}<small>{meridiem}</small>
-                        </time>
-                        <span>
-                          {when.toLocaleDateString('en-US', { timeZone: 'Pacific/Honolulu', weekday: 'short', month: 'short', day: 'numeric' })}
-                        </span>
-                        <span className="visually-hidden">
-                          {when.toLocaleString('en-US', { timeZone: 'Pacific/Honolulu', dateStyle: 'medium', timeStyle: 'short' })}
-                        </span>
-                      </div>
-                      <div className="posted-route">
-                        <p className="posted-title"><b>{ride.from}</b> <span aria-hidden="true">→</span> <b>{ride.to}</b></p>
-                        <p className="posted-meta">
-                          Seats left: {Math.max(0, ride.seats - ride.acceptedCount)}
-                          {' · '}
-                          {ride.requestCount} {ride.requestCount === 1 ? 'request' : 'requests'}
-                          {' · '}
-                          <Link href={`/rides/${ride.id}`}>Ride #{ride.id}</Link>
-                        </p>
-                        {ride.notes && <p className="posted-note">{ride.notes}</p>}
-                      </div>
-                      <span className="posted-status">{ride.status.charAt(0) + ride.status.slice(1).toLowerCase()}</span>
-
-                      {ride.requests.length > 0 && (
-                        <ul className="posted-requests" aria-label="Seat requests">
-                          {ride.requests.map((request) => (
-                            <li key={request.id} data-testid="seat-request">
-                              <ProfileLink userId={request.riderId} label={request.riderName} className="posted-rider">
-                                <Avatar name={request.riderName} avatar={request.riderAvatar} className="posted-rider-avatar" />
-                                <strong>{request.riderName}</strong>
-                              </ProfileLink>
-                              <RatingBadge rating={request.riderRating} className="posted-rating" />
-                              <span className="posted-request-status" data-status={request.status}>
-                                {request.status.charAt(0) + request.status.slice(1).toLowerCase()}
-                              </span>
-                              {request.status === 'PENDING' && active && (
-                                <span className="posted-request-actions">
-                                  <Button
-                                    size="sm"
-                                    variant="success"
-                                    disabled={responding !== null || cancelling !== null || ride.status === 'FULL'
-                                      || ride.acceptedCount >= ride.seats}
-                                    onClick={() => handleResponse(request.id, 'ACCEPTED')}
-                                  >
-                                    Accept
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline-danger"
-                                    disabled={responding !== null || cancelling !== null}
-                                    onClick={() => handleResponse(request.id, 'DECLINED')}
-                                  >
-                                    Decline
-                                  </Button>
-                                </span>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {ride.feedback.length > 0 && (
-                        <div className="posted-actions">
-                          <div className="w-100">
-                            <h6 className="fw-semibold mb-2">Rate your riders</h6>
-                            <RideFeedback entries={ride.feedback} ratingOnly />
-                          </div>
-                        </div>
-                      )}
-                      {active && (
-                        <div className="posted-actions">
-                          <Button
-                            variant="outline-danger"
-                            size="sm"
-                            disabled={cancelling !== null || responding !== null}
-                            onClick={() => handleCancel(ride.id)}
-                          >
-                            {cancelling === ride.id ? 'Cancelling...' : 'Cancel Ride'}
-                          </Button>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </Card.Body>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
+        <div className={styles.foot}>
+          {/* separate keys: reusing one element would turn the Next click into a submit (#229) */}
+          {step < 2 ? (
+            <button key="next" type="button" className={styles.primary} disabled={step === 0 && !(origin && destination)} onClick={() => goTo((step + 1) as Step)}>
+              Next
+            </button>
+          ) : (
+            <button key="post" type="submit" className={`${styles.primary} ${styles.orange}`} disabled={isSubmitting}>
+              {isSubmitting ? 'Posting...' : 'Post Ride'}
+            </button>
+          )}
+        </div>
+      </Form>
     </main>
   );
 };
