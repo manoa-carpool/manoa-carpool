@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../src/lib/prisma';
 import { test, expect } from './auth-utils';
-import { DrivePage, LandingPage, RideDetailsPage } from './pages';
+import { DrivePage, FindRidePage, LandingPage, MyRidesLists, MyRidesPage, RideDetailsPage } from './pages';
 import { makeTestUser, removeTestUser } from './test-users';
 
 // #229: rides in the in-between states seed data never has (left with a pending seat, full with
@@ -122,5 +122,102 @@ test('home shows no next ride when your only requests were declined or withdrawn
     await expect(home.page.getByRole('main')).toContainText('No rides booked.');
     await expect(home.page.getByRole('main').getByRole('link', { name: 'Open ride' })).toHaveCount(0);
     await home.hasCleanLayout(isMobile);
+  });
+});
+
+test('a pending request on a ride the driver cancelled shows Cancelled, with nothing left to cancel', async ({ getUserPage, isMobile }, testInfo) => {
+  await withUsers(['Quit', 'Hopeful'], testInfo.project.name, async ([driver, rider]) => {
+    const ride = await makeRide(driver.id, 2, [{ riderId: rider.id, status: 'PENDING' }], { status: 'CANCELLED' });
+    const page = await getUserPage(rider.email, 'changeme');
+    const lists = new MyRidesLists(page);
+    await lists.goto();
+    const row = lists.rowById(lists.upcoming, ride.id);
+    await expect(row).toContainText('Cancelled');
+    await expect(row.getByRole('button', { name: /^Cancel request/ })).toHaveCount(0);
+    await new MyRidesPage(page).hasCleanLayout(isMobile);
+  });
+});
+
+test('a finished ride confirmed away from the drop-off still offers verify, rating and report', async ({ getUserPage, isMobile }, testInfo) => {
+  await withUsers(['Done', 'Unverified'], testInfo.project.name, async ([driver, rider]) => {
+    const ride = await makeRide(driver.id, -2, [{
+      riderId: rider.id, status: 'ACCEPTED', pickupCode: '1234', pickedUpAt: hoursFromNow(-2), driverConfirmed: true, riderConfirmed: true,
+    }], { status: 'COMPLETED' });
+    const page = await getUserPage(rider.email, 'changeme');
+    const lists = new MyRidesLists(page);
+    await lists.goto();
+    const row = lists.rowById(lists.past, ride.id);
+    await expect(row.getByRole('button', { name: 'Rate driver' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Confirm ride happened' })).toHaveCount(0);
+    await new MyRidesPage(page).hasCleanLayout(isMobile);
+  });
+});
+
+test('a driver who rated one of two riders sees Rated for one and Rate for the other', async ({ getUserPage, isMobile }, testInfo) => {
+  await withUsers(['Judge', 'Rone', 'Rtwo'], testInfo.project.name, async ([driver, first, second]) => {
+    const done = { status: 'ACCEPTED' as const, pickedUpAt: hoursFromNow(-2), driverConfirmed: true, riderConfirmed: true };
+    const ride = await makeRide(driver.id, -2, [
+      { riderId: first.id, pickupCode: '1234', ...done },
+      { riderId: second.id, pickupCode: '5678', ...done },
+    ], { status: 'COMPLETED' });
+    await prisma.rating.create({ data: { rideId: ride.id, raterId: driver.id, rateeId: first.id, score: 5 } });
+    const drive = new DrivePage(await getUserPage(driver.email, 'changeme'));
+    await drive.page.goto('/drive?view=rides');
+    const rate = drive.postedRideById(ride.id).getByRole('region', { name: 'Rate your riders' });
+    await expect(rate.getByRole('button', { name: 'Rate Rtwo T.' })).toBeVisible();
+    await expect(rate.getByRole('button', { name: 'Rate Rone T.' })).toHaveCount(0);
+    await expect(rate).toContainText('Rated');
+    await drive.hasCleanLayout(isMobile);
+  });
+});
+
+test('a rider locked out of code tries cannot be checked in; the other rider can', async ({ getUserPage, isMobile }, testInfo) => {
+  await withUsers(['Locker', 'Okay', 'Locked'], testInfo.project.name, async ([driver, okay, locked]) => {
+    const ride = await makeRide(driver.id, -0.5, [
+      { riderId: okay.id, status: 'ACCEPTED', pickupCode: '1234', pickedUpAt: hoursFromNow(-0.5) },
+      { riderId: locked.id, status: 'ACCEPTED', pickupCode: '5678', pickupAttempts: 5 },
+    ], { status: 'FULL', startedAt: hoursFromNow(-0.5) });
+    const details = new RideDetailsPage(await getUserPage(driver.email, 'changeme'), ride.id);
+    await details.goto();
+    const main = details.page.getByRole('main');
+    await expect(main.getByTestId('trip-now')).toContainText('1 of 2 riders checked in');
+    await expect(main.getByTestId('pickup-rider').filter({ hasText: 'Okay T.' })).toContainText('Picked up');
+    await expect(main.getByTestId('pickup-rider').filter({ hasText: 'Locked T.' }).getByRole('button', { name: 'Check in' })).toBeDisabled();
+    await details.hasCleanLayout(isMobile);
+  });
+});
+
+test('a cancelled ride tells its accepted rider, and a finished ride tells everyone else', async ({ getUserPage, isMobile }, testInfo) => {
+  await withUsers(['Ends', 'Seated', 'Visitor'], testInfo.project.name, async ([driver, seated, visitor]) => {
+    const cancelled = await makeRide(driver.id, 3, [{ riderId: seated.id, status: 'ACCEPTED', pickupCode: '1234' }], { status: 'CANCELLED' });
+    const finished = await makeRide(driver.id, -3, [], { status: 'COMPLETED' });
+    const mine = new RideDetailsPage(await getUserPage(seated.email, 'changeme'), cancelled.id);
+    await mine.goto();
+    await expect(mine.page.getByRole('main')).toContainText('This ride was cancelled.');
+    await expect(mine.page.getByRole('main').getByTestId('trip-card')).toHaveCount(0);
+    await mine.hasCleanLayout(isMobile);
+
+    const theirs = new RideDetailsPage(await getUserPage(visitor.email, 'changeme'), finished.id);
+    await theirs.goto();
+    await expect(theirs.page.getByRole('main')).toContainText('This ride is finished.');
+    await expect(theirs.page.getByRole('main').getByRole('button', { name: 'Request Seat' })).toHaveCount(0);
+    await theirs.hasCleanLayout(isMobile);
+  });
+});
+
+test('signed out, an open ride asks you to sign in to request, and an empty search says so', async ({ page, isMobile }, testInfo) => {
+  await withUsers(['Open'], testInfo.project.name, async ([driver]) => {
+    const ride = await makeRide(driver.id, 3);
+    const details = new RideDetailsPage(page, ride.id);
+    await details.goto();
+    await expect(page.getByRole('main').getByRole('link', { name: /Request Seat|Sign in/ })).toHaveAttribute('href', /\/auth\/signin\?callbackUrl=/);
+    await details.hasCleanLayout(isMobile);
+
+    const find = new FindRidePage(page);
+    await page.goto('/rides?from=Nowhere%20Town&to=Nowhere%20Else');
+    await expect(page.getByRole('main')).toContainText('No rides match your search');
+    await expect(find.rideListings()).toHaveCount(0);
+    await find.hasCleanLayout(isMobile);
   });
 });

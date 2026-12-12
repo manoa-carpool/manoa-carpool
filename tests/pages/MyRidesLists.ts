@@ -34,6 +34,11 @@ export class MyRidesLists {
     return list.getByTestId('my-ride').filter({ hasText: text });
   }
 
+  /** The row for one ride in a list, by its "Ride #id" code. */
+  rowById(list: Locator, rideId: number): Locator {
+    return list.getByTestId('my-ride').filter({ hasText: new RegExp(`Ride #${rideId}(?!\\d)`) });
+  }
+
   upcomingRide(ridePath: string): Locator {
     return this.upcoming.getByTestId('my-ride').filter({
       has: this.page.getByRole('link', { name: /^Details for / }).and(this.page.locator(`[href="${ridePath}"]`)),

@@ -134,7 +134,9 @@ export const loadMyRides = async (email: string) => {
     status: request.ride.status === RideStatus.CANCELLED ? 'Cancelled' : requestStatus[request.status],
     isPast: hasEnded(request.ride),
     canRate: true,
-    cancellableRequestId: request.status === RequestStatus.PENDING ? request.id : undefined,
+    // a driver-cancelled ride already ended the request, so there is nothing left to cancel
+    cancellableRequestId: request.status === RequestStatus.PENDING && request.ride.status !== RideStatus.CANCELLED
+      ? request.id : undefined,
     feedback: request.status === RequestStatus.ACCEPTED ? [{
       requestId: request.id,
       rideId: request.rideId,
