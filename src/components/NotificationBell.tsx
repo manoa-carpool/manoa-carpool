@@ -25,6 +25,8 @@ export default function NotificationBell() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [readError, setReadError] = useState('');
+  const markingRead = useRef(false);
   const [items, setItems] = useState<BellItem[]>([]);
   const box = useRef<HTMLDivElement>(null);
   // #219: alert for notifications that arrive while the app is open (not ones already there on load)
@@ -45,7 +47,7 @@ export default function NotificationBell() {
 
   const load = useCallback(async () => {
     const result = await getMyNotifications().catch(() => null);
-    if (result?.ok) {
+    if (result?.ok && !markingRead.current) {
       setUnread(result.value.unread);
       setItems(result.value.items);
       const latest = result.value.items[0]?.id ?? 0;
@@ -79,17 +81,41 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!open) return undefined;
     const close = (event: MouseEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        box.current?.querySelector('button')?.focus();
+      }
+    };
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', escape);
+    };
   }, [open]);
+
+  const markRead = async () => {
+    if (markingRead.current) return;
+    markingRead.current = true;
+    setReadError('');
+    try {
+      const result = await markNotificationsRead();
+      if (!result.ok) throw new Error(result.error);
+      setUnread(0);
+      setItems((previous) => previous.map((item) => ({ ...item, read: true })));
+    } catch {
+      setReadError('Could not mark notifications as read. Try again.');
+    } finally {
+      markingRead.current = false;
+      await load();
+    }
+  };
 
   const toggle = async () => {
     const next = !open;
     setOpen(next);
-    if (next && unread > 0) {
-      setUnread(0);
-      await markNotificationsRead().catch(() => null);
-    }
+    if (next) await markRead();
   };
 
   return (
@@ -134,6 +160,12 @@ export default function NotificationBell() {
               {soundOn ? '🔔 Sound on' : '🔕 Sound off'}
             </button>
           </div>
+          {readError && (
+            <div className="px-3 py-2 small" role="alert">
+              {readError}{' '}
+              <button type="button" className="btn btn-sm btn-light" onClick={markRead}>Retry</button>
+            </div>
+          )}
           {items.length === 0 && <p className="px-3 py-3 mb-0 small text-muted">Nothing yet. We’ll let you know about seat requests, answers, and messages.</p>}
           <ul className="list-unstyled mb-0">
             {items.map((item) => (

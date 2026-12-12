@@ -45,7 +45,7 @@
   perspective: 1400px;
 }
 
-.section:first-child { min-height: calc(100svh - 72px); }
+.section:first-child { min-height: calc(100svh - 72px - var(--tabbar, 0px)); }
 
 .stageInner {
   display: grid;
@@ -96,7 +96,7 @@
   .rowTrack[data-scroll] > .row {
     position: sticky;
     top: 0;
-    min-height: 100svh;
+    min-height: calc(100svh - var(--tabbar, 0px));
   }
 
   .row[data-center-first] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -144,7 +144,7 @@
   position: sticky;
   top: 0;
   display: grid;
-  height: 100svh;
+  height: calc(100svh - var(--tabbar, 0px));
   place-items: center;
   padding: clamp(20px, 5vh, 56px) clamp(16px, 5vw, 64px);
 }
@@ -164,7 +164,7 @@
 
 .nextHint {
   position: fixed;
-  bottom: max(64px, calc(env(safe-area-inset-bottom) + 52px));
+  bottom: calc(64px + var(--tabbar, 0px));
   left: 0;
   right: 0;
   z-index: 4;
@@ -190,7 +190,7 @@
   position: sticky;
   top: 0;
   display: flex;
-  height: 100svh;
+  height: calc(100svh - var(--tabbar, 0px));
   align-items: center;
   justify-content: center;
   padding: 24px clamp(16px, 5vw, 64px);
@@ -416,7 +416,7 @@
 .modeButton {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: calc(12px + var(--tabbar, 0px));
   z-index: 5;
   min-height: 44px;
   padding: 0 12px;
@@ -447,7 +447,7 @@
 
 /* ---------- hero: lands as it is, with a soft map and floating things around the title ---------- */
 .heroSection {
-  min-height: calc(100svh - 72px);
+  min-height: calc(100svh - 72px - var(--tabbar, 0px));
   place-items: center;
   color: var(--paper);
   padding-block: clamp(32px, 6svh, 64px) clamp(60px, 8svh, 80px);
@@ -999,7 +999,7 @@
   .rowTrack[data-scroll] .cell {
     position: sticky;
     top: 0;
-    min-height: 100svh;
+    min-height: calc(100svh - var(--tabbar, 0px));
     padding: 32px clamp(16px, 5vw, 64px);
   }
   .split, .splitFlip { grid-template-columns: minmax(0, 1fr); gap: 20px; }

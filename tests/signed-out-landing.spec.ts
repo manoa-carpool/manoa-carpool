@@ -41,7 +41,10 @@ test.describe('signed-out landing story', () => {
     await landing.goto();
 
     const toggle = landing.simpleMode();
+    const tabs = page.getByRole('navigation', { name: 'Tab bar' });
+    await expect(tabs).toBeVisible();
     await expect(toggle).toBeInViewport();
+    expect((await toggle.boundingBox())!.y + (await toggle.boundingBox())!.height).toBeLessThan((await tabs.boundingBox())!.y);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await landing.scrollToEnd();
     await expect(toggle).toBeInViewport();

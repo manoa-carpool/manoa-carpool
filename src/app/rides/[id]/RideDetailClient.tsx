@@ -1,39 +1,25 @@
-
 'use client';
-
-import { unwrap } from '@/lib/actionResult';
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
-import { Badge, Button, Card, Col, Container, Row } from 'react-bootstrap';
-import {
-  ArrowLeft,
-  Clock,
-  GeoAltFill,
-  PeopleFill,
-} from 'react-bootstrap-icons';
+import { ArrowLeft, CalendarEvent, CarFrontFill, GeoAltFill, PeopleFill } from 'react-bootstrap-icons';
 import Avatar from '@/components/Avatar';
 import RatingBadge from '@/components/RatingBadge';
+import TripCard from '@/components/TripCard';
+import { unwrap } from '@/lib/actionResult';
 import type { RatingSummary } from '@/lib/ratings';
 import { requestSeat } from '@/lib/requestActions';
-
-import TripCard from '@/components/TripCard';
+import styles from './ride.module.css';
 
 const RideRouteMap = dynamic(() => import('@/components/RideRouteMap'), {
   ssr: false,
-  loading: () => (
-    <div className="p-4 text-muted text-center">
-      Loading route map...
-    </div>
-  ),
+  loading: () => <div className={styles.mapLoading}>Loading route map…</div>,
 });
 
-const green = '#103C30';
-
 const rideAlert = Swal.mixin({
-  confirmButtonColor: green,
+  confirmButtonColor: '#0d4033',
   showClass: { popup: 'ride-feedback-in' },
   hideClass: { popup: 'ride-feedback-out' },
 });
@@ -65,7 +51,13 @@ export type Viewer = {
   requestStatus: string | null;
 };
 
-/* Ride Details: Donald's page (#100), now filled from the database with a working Request Seat (#157) */
+const seatsText = (count: number) => `${count} ${count === 1 ? 'seat' : 'seats'} open`;
+
+/**
+ * Ride page (#229): the screen follows the ride's stage, one main action at a time.
+ * Before joining: time, driver, Request Seat. Waiting: the request status.
+ * On the ride: the step-by-step trip card (#216). Everything else sits behind "Ride details".
+ */
 export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; viewer: Viewer }) {
   const [status, setStatus] = useState(viewer.requestStatus);
   const [busy, setBusy] = useState(false);
@@ -88,257 +80,159 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
     }
   };
 
-  let note = 'The driver will accept or decline your request.';
-  if (!viewer.email) note = 'Sign in to request a seat.';
-  else if (viewer.isDriver) note = 'This is your ride. Manage rider requests on the Offer a Ride page.';
-  else if (status === 'PENDING') note = 'Requested. Waiting for the driver.';
-  else if (status === 'ACCEPTED') note = 'You have a seat on this ride.';
-  else if (status === 'DECLINED') note = 'The driver declined this request.';
-  else if (ride.seats < 1) note = 'This ride is full.';
-  const canRequest = !!viewer.email && !viewer.isDriver && ride.seats > 0
-    && (status === null || status === 'CANCELLED');
-  let label = 'Request Seat';
-  if (status === 'PENDING') label = 'Requested';
-  else if (status === 'ACCEPTED') label = 'Seat confirmed';
-
-  // #216/#220: people on the ride see the Trip card; the sticky request bar is only for people who can still ask
   const member = viewer.isDriver || status === 'ACCEPTED';
-  const showSeatBar = !viewer.isDriver && status !== 'ACCEPTED';
+  const cancelled = ride.status === 'CANCELLED';
+  const finished = ride.status === 'COMPLETED';
+  const canRequest = !!viewer.email && !viewer.isDriver && ride.seats > 0 && !cancelled && !finished
+    && (status === null || status === 'CANCELLED');
+
+  /** The one thing this viewer should see first, by stage. */
+  const stage = (() => {
+    if (member && !cancelled) return 'trip';
+    if (cancelled) return 'cancelled';
+    if (finished) return 'finished';
+    if (status === 'PENDING') return 'requested';
+    if (status === 'DECLINED') return 'declined';
+    return 'before';
+  })();
+
+  const driverCard = (
+    <div className={styles.person} data-testid="ride-driver">
+      <Avatar name={ride.driver} avatar={ride.driverAvatar} size={48} />
+      <div>
+        <h2 className={styles.personName}>
+          {viewer.isDriver ? 'You’re driving' : ride.driver}
+          <RatingBadge rating={ride.driverRating} className={styles.rating} />
+        </h2>
+        <p className={styles.car}>Car: {ride.car}</p>
+      </div>
+    </div>
+  );
+
+  const details = (
+    <details className={styles.fold}>
+      <summary>Ride details</summary>
+      <div className={styles.foldBody}>
+        {stage === 'trip' && (
+          <div className={styles.foldMap}>
+            <RideRouteMap pickup={ride.pickup} destination={ride.destination} from={ride.from} to={ride.to} />
+          </div>
+        )}
+        <dl className={styles.rows}>
+          <div><dt>Departure</dt><dd>{ride.departure} · {ride.day}</dd></div>
+          <div><dt>Pickup</dt><dd>{ride.from}</dd></div>
+          <div><dt>Drop-off</dt><dd>{ride.to}</dd></div>
+          <div><dt>Driver</dt><dd>{ride.driver}</dd></div>
+          <div><dt>Car</dt><dd>{ride.car}</dd></div>
+          <div><dt>Passenger seats</dt><dd>{ride.carSeats ?? 'Not listed'}</dd></div>
+          <div><dt>Driver’s home area</dt><dd>{ride.driverHomeArea}</dd></div>
+          <div><dt>Seats left</dt><dd>{ride.seats}</dd></div>
+          {stage !== 'before' && (
+            <div className={styles.wide}>
+              <dt>Driver note</dt>
+              <dd className={styles.note}>{ride.notes || 'No notes from the driver.'}</dd>
+            </div>
+          )}
+        </dl>
+        <h3 className={styles.foldHead}>Riders</h3>
+        {!viewer.email ? (
+          <p className={styles.muted}>Sign in to see who’s riding.</p>
+        ) : ride.acceptedRiders.length === 0 ? (
+          <p className={styles.muted}>No accepted riders yet.</p>
+        ) : (
+          <ul className={styles.riders}>
+            {ride.acceptedRiders.map((rider) => (
+              <li key={rider.id}>
+                <Avatar name={rider.name} avatar={rider.avatar} />
+                <span><b>{rider.name}</b><small>{rider.homeArea}</small></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
+  );
+
+  let main: React.ReactNode;
+  if (stage === 'trip') {
+    main = (
+      <TripCard rideId={ride.id} rideOver={finished} center={ride.pickup}
+        stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />
+    );
+  } else if (stage === 'cancelled' || stage === 'finished' || stage === 'declined') {
+    const title = stage === 'cancelled' ? 'This ride was cancelled.' : stage === 'finished' ? 'This ride is finished.' : 'The driver declined this request.';
+    main = (
+      <>
+        <p className={styles.big}>{title}</p>
+        <p className={styles.muted}>{stage === 'finished' ? `It left ${ride.from} ${ride.day.toLowerCase() === 'today' ? 'today' : `on ${ride.day}`} at ${ride.departure}.` : 'You can look for another ride on the same route.'}</p>
+        <Link className={styles.primary} href={`/rides?from=${encodeURIComponent(ride.from)}&to=${encodeURIComponent(ride.to)}`}>Find another ride</Link>
+      </>
+    );
+  } else if (stage === 'requested') {
+    main = (
+      <>
+        <span className={styles.status} data-live>Request sent</span>
+        <p className={styles.big}>Waiting for {ride.driver}</p>
+        <p className={styles.muted} aria-live="polite">Requested. Waiting for the driver.</p>
+        <p className={styles.muted}>You’ll get a notification when they answer. Your requests are also on <Link href="/my-rides">My Rides</Link>.</p>
+        {driverCard}
+      </>
+    );
+  } else {
+    let note = 'The driver will accept or decline your request.';
+    if (!viewer.email) note = '';
+    else if (ride.seats < 1) note = 'This ride is full.';
+    main = (
+      <>
+        <p className={styles.big}>{ride.departure}</p>
+        <p className={styles.sub}><CalendarEvent aria-hidden="true" /> {ride.day}</p>
+        {driverCard}
+        <p className={styles.sub}><GeoAltFill aria-hidden="true" /> Pickup in {ride.from}</p>
+        <p className={styles.sub}><PeopleFill aria-hidden="true" /> {seatsText(ride.seats)}</p>
+        {/* the note often decides whether to ask (where to wait, bag space), so it stays on this step */}
+        {ride.notes && <p className={styles.quote}>{ride.notes}</p>}
+        <div className={styles.action}>
+          {viewer.email ? (
+            <button type="button" className={styles.request} disabled={!canRequest || busy} onClick={askForSeat}>
+              {busy ? 'Requesting...' : 'Request Seat'}
+            </button>
+          ) : (
+            <Link className={styles.request} href={`/auth/signin?callbackUrl=${encodeURIComponent(`/rides/${ride.id}`)}`}>
+              Sign in to request a seat
+            </Link>
+          )}
+          {note && <p className={styles.actionNote} aria-live="polite">{note}</p>}
+        </div>
+      </>
+    );
+  }
 
   return (
-    <main
-      className={`flex-grow-1 ride-ui-pass ride-details-mobile${showSeatBar ? ' has-seat-action' : ''}`}
-    >
-      <Container className="py-4 py-md-5">
-
-        {/* Back navigation */}
-        <Link
-          href="/rides"
-          className="ride-back text-decoration-none d-inline-flex align-items-center gap-2 mb-3"
-          style={{ color: green }}
-        >
-          <ArrowLeft aria-hidden="true" />
-          Back to rides
-        </Link>
-
-        {/* Page heading */}
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-          <h1 className="fw-bold mb-0" style={{ color: green }}>
-            Ride Details
-          </h1>
-          {/* every ride has its own code, so look-alike rides are easy to tell apart (#191) */}
-          <span className="badge text-bg-light border fs-6 me-auto" data-testid="ride-code">Ride #{ride.id}</span>
-
-          <Badge bg="success" className="fs-6">
-            {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} available
-          </Badge>
+    <main className={styles.page} data-stage={stage}>
+      <header className={styles.top}>
+        <Link href="/rides" className={styles.back} aria-label="Back to rides"><ArrowLeft aria-hidden="true" /></Link>
+        <h1 className={styles.title}>
+          {ride.from} <span aria-hidden="true">→</span><span className="visually-hidden"> to </span> {ride.to}
+        </h1>
+        {/* every ride has its own code, so look-alike rides are easy to tell apart (#191) */}
+        <span className={styles.code} data-testid="ride-code">Ride #{ride.id}</span>
+      </header>
+      <div className={styles.layout}>
+        <div className={styles.mapPane} hidden={stage === 'trip'}>
+          {stage !== 'trip' && (
+            <RideRouteMap pickup={ride.pickup} destination={ride.destination} from={ride.from} to={ride.to} />
+          )}
         </div>
-
-        {/* Live ride (#189): only the driver and accepted riders see it */}
-        {/* Meet up (#194, #158): pickup spot, pickup code, and ride chat for the same people */}
-        {/* Trip mode (#216): the driver and accepted riders get one step-by-step card */}
-        {member && ride.status !== 'CANCELLED' && <TripCard rideId={ride.id} rideOver={ride.status === 'COMPLETED'} center={ride.pickup} stops={{ pickup: ride.pickup, dropoff: ride.destination, from: ride.from, to: ride.to }} />}
-
-        {/* everything else about the ride; folded away for people on the ride so the Trip card stays first */}
-        <details className={member ? 'ride-info-fold' : 'ride-info-open'} open>
-        <summary>Ride info: route, times, driver, and riders</summary>
-
-        {/* Full-width route map at the top */}
-        <Card className="border-0 shadow-sm overflow-hidden mb-4">
-          <Card.Body className="p-4 pb-2">
-            <h2
-              className="h4 fw-bold mb-1"
-              style={{ color: green }}
-            >
-              Route Map
-            </h2>
-
-            <p className="text-muted small mb-0">
-              Route from {ride.from} to {ride.to}
+        <div className={styles.sheet}>
+          {stage === 'trip' && viewer.isDriver && (
+            <p className={styles.driverLine}>
+              <CarFrontFill aria-hidden="true" /> You’re driving · {ride.departure} {ride.day} · <Link href="/drive?view=rides">Manage requests</Link>
             </p>
-          </Card.Body>
-
-          <RideRouteMap
-            pickup={ride.pickup}
-            destination={ride.destination}
-            from={ride.from}
-            to={ride.to}
-          />
-        </Card>
-
-        {/* Trip information and driver profile */}
-        <Row className="g-4">
-
-          {/* Left column */}
-          <Col lg={8}>
-            <Card className="border-0 shadow-sm h-100">
-              <Card.Body className="p-4">
-
-                <h2
-                  className="h4 fw-bold mb-4"
-                  style={{ color: green }}
-                >
-                  Trip Information
-                </h2>
-
-                <Row className="g-4">
-
-                  {/* Departure */}
-                  <Col sm={6}>
-                    <div className="text-muted small mb-1">
-                      <Clock aria-hidden="true" /> Departure
-                    </div>
-                    <p className="mb-0 fw-semibold ride-departure-time">
-                      {ride.departure}
-                    </p>
-                    <p className="text-muted small mb-0">
-                      {ride.day}
-                    </p>
-                  </Col>
-
-                  {/* Starting location */}
-                  <Col sm={6}>
-                    <div className="text-muted small mb-1">
-                      <GeoAltFill aria-hidden="true" /> From
-                    </div>
-                    <h3 className="h5 fw-semibold">
-                      {ride.from}
-                    </h3>
-                  </Col>
-
-                  {/* Destination */}
-                  <Col sm={6}>
-                    <div className="text-muted small mb-1">
-                      <GeoAltFill aria-hidden="true" /> To
-                    </div>
-                    <h3 className="h5 fw-semibold">
-                      {ride.to}
-                    </h3>
-                  </Col>
-
-                  {/* Seats */}
-                  <Col sm={6}>
-                    <div className="text-muted small mb-1">
-                      <PeopleFill aria-hidden="true" /> Seats Left
-                    </div>
-                    <p className="mb-0 fw-semibold">
-                      {ride.seats} available
-                    </p>
-                  </Col>
-                </Row>
-
-                <hr className="my-4" />
-
-                {/* Notes */}
-                <h3 className="h6 fw-bold">
-                  Driver Notes
-                </h3>
-
-                <p className="mb-0" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>
-                  {ride.notes || 'No notes from the driver.'}
-                </p>
-              </Card.Body>
-            </Card>
-          </Col>
-
-          {/* Right column */}
-          <Col lg={4}>
-            <Card className="border-0 shadow-sm h-100">
-              <Card.Body className="p-4">
-
-                <h2
-                  className="h4 fw-bold mb-3"
-                  style={{ color: green }}
-                >
-                  {viewer.isDriver ? 'You’re driving' : 'Your Driver'}
-                </h2>
-
-                <div className="d-flex align-items-center gap-3 mb-3">
-
-                  <Avatar name={ride.driver} avatar={ride.driverAvatar} size={56} />
-
-                  {/* Driver name and rating */}
-                  <div>
-                    <h3 className="h5 fw-bold mb-1">
-                      {ride.driver}
-                      <RatingBadge rating={ride.driverRating} className="ms-2" />
-                    </h3>
-                    <div className="text-muted small">UH driver</div>
-                  </div>
-                </div>
-
-                {/* Vehicle */}
-                <p className="mb-2">
-                  <strong>Car:</strong> {ride.car}
-                </p>
-
-                <p className="mb-2">
-                  <strong>Passenger seats:</strong> {ride.carSeats ?? 'Not listed'}
-                </p>
-                <p className="mb-2">
-                  <strong>Home area:</strong> {ride.driverHomeArea}
-                </p>
-
-                <Badge bg="success" className="mb-4">
-                  Verified UH driver
-                </Badge>
-
-                {/* Responsive seat request action */}
-                <div className={showSeatBar ? 'ride-seat-action' : undefined}>
-                  {!viewer.isDriver && (
-                    <Button
-                      className="w-100 fw-bold"
-                      style={{ backgroundColor: green, borderColor: green }}
-                      disabled={!canRequest || busy}
-                      onClick={askForSeat}
-                    >
-                      {busy ? 'Requesting...' : label}
-                    </Button>
-                  )}
-                  <p className="text-muted small text-center mt-2 mb-0" aria-live="polite">
-                    {note}
-                  </p>
-                </div>
-
-              </Card.Body>
-            </Card>
-          </Col>
-        </Row>
-
-        {/* Accepted riders are provided by the server only for signed-in users. */}
-        <Card className="border-0 shadow-sm mt-4">
-          <Card.Body className="p-4">
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-              <h2 className="h4 fw-bold mb-0" style={{ color: green }}>
-                Accepted Riders
-              </h2>
-              <Badge bg="success" className="fs-6">
-                Seats left: {ride.seats}
-              </Badge>
-            </div>
-            {!viewer.email ? (
-              <p className="text-muted mb-0">Sign in to see accepted riders.</p>
-            ) : ride.acceptedRiders.length === 0 ? (
-              <p className="text-muted mb-0">No accepted riders yet.</p>
-            ) : (
-              <ul className="list-group list-group-flush">
-                {ride.acceptedRiders.map((rider) => (
-                  <li key={rider.id} className="list-group-item px-0 py-3">
-                    <div className="d-flex align-items-center gap-3">
-                      <Avatar name={rider.name} avatar={rider.avatar} />
-                      <div>
-                        <div className="fw-semibold">{rider.name}</div>
-                        <div className="text-muted small">{rider.homeArea}</div>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card.Body>
-        </Card>
-        </details>
-      </Container>
+          )}
+          {main}
+          {details}
+        </div>
+      </div>
     </main>
   );
 }

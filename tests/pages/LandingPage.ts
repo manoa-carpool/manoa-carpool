@@ -6,7 +6,7 @@ export class LandingPage extends BasePage {
   readonly path = '/';
 
   heading(): Locator {
-    return this.page.getByRole('heading', { level: 1, name: /^(Manoa Carpool|Find a ride to UH Mānoa\.)$/ });
+    return this.page.getByRole('heading', { level: 1, name: /^(Manoa Carpool|Aloha(, .+)?|Find a ride to UH Mānoa\.)$/ });
   }
 
   /** Signed-out story: the first sign-up button, in the hero. */
@@ -32,6 +32,14 @@ export class LandingPage extends BasePage {
     // Scroll only once the page's scripts have loaded: a scroll made before hydration is lost.
     await this.page.waitForLoadState('networkidle');
     await this.page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  }
+
+  nextRide(): Locator {
+    return this.page.getByRole('main').getByRole('region', { name: 'Next ride' });
+  }
+
+  riderPass(): Locator {
+    return this.page.getByRole('main').getByTestId('my-profile');
   }
 
   topAreasCard(): Locator {

@@ -1,0 +1,46 @@
+/* Phone tab bar (#229). Hidden on wide screens, where the top navbar shows every link. */
+.bar {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    display: flex;
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #e7e4da;
+    background: #fffdf8;
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  .tab {
+    display: flex;
+    min-width: 0;
+    min-height: 50px;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    margin: 0 2px;
+    border-radius: 14px;
+    color: #5f675f;
+    font-size: .72rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .tab svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tab[aria-current='page'] {
+    background: #e7f0e9;
+    color: #0d4033;
+  }
+}

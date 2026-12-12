@@ -52,6 +52,8 @@ test('a driver can place pins on Oʻahu and see them on the posted ride', async 
     await drive.postedRide(notes).getByRole('link', { name: `Ride #${ride.id}` }).click();
     const details = new RideDetailsPage(page, ride.id);
     await details.isDisplayed();
+    // the driver's own ride leads with the trip card; the route and note are under Ride details (#229)
+    await details.openDetails();
     await expect(details.notes(notes)).toBeVisible();
     await expect(page.locator('.ride-route-map .leaflet-interactive')).toHaveCount(2);
     await routeRequest;

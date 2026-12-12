@@ -1,0 +1,393 @@
+/* Ride page by stage (#229). Colors follow the Mānoa Premium prototype (docs/prototypes/flows.html). */
+.page {
+  --pine: #0d4033;
+  --emerald: #197653;
+  --accent: #ad5116;
+  --ink: #1d2420;
+  --muted: #5f675f;
+  --line: #e7e4da;
+  --soft: #f5f3eb;
+  --chip: #f2efe6;
+  --paper: #fffefb;
+  --nav: 68px;
+  flex: 1;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.back {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--pine);
+}
+
+.title {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pine);
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.mapPane[hidden] {
+  display: none;
+}
+
+.mapPane :global(.ride-route-map) {
+  height: clamp(170px, 24dvh, 260px);
+}
+
+.mapPane :global(.px-4) {
+  padding: 8px 16px 26px !important;
+  background: var(--paper);
+}
+
+.mapLoading {
+  display: grid;
+  height: 240px;
+  place-items: center;
+  color: var(--muted);
+}
+
+.sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px 32px;
+  border-radius: 20px 20px 0 0;
+  background: var(--paper);
+}
+
+.mapPane:not([hidden]) + .sheet {
+  margin-top: -20px;
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 8%);
+}
+
+.big {
+  margin: 0;
+  color: var(--pine);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.15;
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink);
+  font-size: .95rem;
+}
+
+.sub svg {
+  flex: none;
+  color: var(--emerald);
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: .92rem;
+}
+
+.status {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff1e4;
+  color: #7a3a0f;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.quote {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--soft);
+  font-size: .92rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.personName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--pine);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.rating {
+  font-size: .78rem;
+}
+
+.car {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.action {
+  position: sticky;
+  bottom: var(--tabbar, 0px);
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  margin: 4px -16px 0;
+  padding: 12px 16px;
+  background: var(--paper);
+}
+
+.request,
+.primary {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  box-shadow: 0 3px 7px -4px #103c3040;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--pine);
+}
+
+.request:disabled {
+  background: #c9c4b8;
+  box-shadow: none;
+}
+
+.request:not(:disabled):hover {
+  background: #964512;
+  color: #fff;
+}
+
+.actionNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: .85rem;
+  text-align: center;
+}
+
+.driverLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.driverLine a {
+  color: var(--pine);
+  font-weight: 600;
+}
+
+.fold {
+  border-top: 1px solid var(--line);
+}
+
+.fold summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  color: var(--pine);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.foldBody {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.foldMap {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.foldMap :global(.ride-route-map) {
+  height: 220px;
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: .92rem;
+}
+
+.rows > div:last-child {
+  border-bottom: 0;
+}
+
+.rows dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.rows dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.rows .wide {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rows .wide dd {
+  text-align: left;
+}
+
+.note {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.foldHead {
+  margin: 4px 0 0;
+  color: var(--pine);
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.riders {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riders li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.riders span {
+  display: grid;
+}
+
+.riders small {
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .layout {
+    flex-direction: row-reverse;
+    min-height: calc(100dvh - var(--nav) - 65px);
+  }
+
+  .mapPane {
+    position: sticky;
+    top: var(--nav);
+    flex: 1;
+    align-self: flex-start;
+  }
+
+  .mapPane :global(.ride-route-map) {
+    height: calc(100dvh - var(--nav) - 65px - 76px);
+  }
+
+  .sheet {
+    width: 460px;
+    flex: none;
+    padding: 24px;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .mapPane:not([hidden]) + .sheet {
+    margin-top: 0;
+    box-shadow: none;
+  }
+
+  .mapPane[hidden] + .sheet {
+    width: min(100%, 720px);
+    margin-inline: auto;
+    border: 1px solid var(--line);
+    border-top: 0;
+  }
+
+  .action {
+    position: static;
+    margin: 4px 0 0;
+    padding: 0;
+  }
+}

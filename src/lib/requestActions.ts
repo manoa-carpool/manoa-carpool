@@ -134,7 +134,7 @@ async function requestSeatAction(
   await notify([ride.driverId], {
     kind: 'seat-requested',
     text: `${personName(riderInfo)} requested a seat on ${rideCode(ride.id)}.`,
-    href: '/drive',
+    href: '/drive?view=rides',
   });
 
   revalidatePath('/drive');
@@ -183,7 +183,7 @@ async function cancelRequestAction(
     await notify([request.ride.driverId], {
       kind: 'rider-cancelled',
       text: `${personName(riderInfo)} cancelled their seat on ${rideCode(request.rideId)}.`,
-      href: '/drive',
+      href: '/drive?view=rides',
     }, tx);
 
     // Reopen a full ride when an accepted rider cancels.
@@ -325,7 +325,7 @@ async function respondToRequestAction(
       await notify(backups.map((b) => b.ride.driverId), {
         kind: 'rider-cancelled',
         text: `A rider who asked for a seat took another ride around the same time, so their request was withdrawn.`,
-        href: '/drive',
+        href: '/drive?view=rides',
       }, tx);
     }
 

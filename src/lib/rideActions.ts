@@ -132,6 +132,13 @@ export async function getRidesForDriver(driverEmail: string) {
         select: {
           id: true,
           status: true,
+          pickedUpAt: true,
+          driverConfirmed: true,
+          riderConfirmed: true,
+          driverLocVerified: true,
+          riderLocVerified: true,
+          driverLocMiles: true,
+          pointsAwarded: true,
           rider: { select: { id: true, firstName: true, lastName: true, email: true, avatar: true } },
         },
       },

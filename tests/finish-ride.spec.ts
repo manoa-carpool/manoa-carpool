@@ -63,7 +63,8 @@ test('trip mode: start, check in, change the drop-off, arrive, finish, and both 
     // (the arrival pop-up may also be showing its own Finish button; use the Trip card's)
     await trip.getByTestId('trip-now').getByRole('button', { name: 'Finish trip' }).click();
     await expect(trip).toContainText('Location verified ✓');
-    await expect(trip).toContainText('Points arrive when your rider finishes too.');
+    // the rider's phone isn't sharing, so the one-tap finish can't vouch for them (#226)
+    await expect(trip).toContainText('Rider T. isn’t sharing location at the drop-off, so points arrive when they tap Finish too.');
 
     // the rider shares, arrives, gets the pop-up, finishes, and celebrates +5 (#216, #218)
     await riderPage.reload();
@@ -82,6 +83,54 @@ test('trip mode: start, check in, change the drop-off, arrive, finish, and both 
   } finally {
     await removeTestUser(driver.id);
     await removeTestUser(rider.id);
+  }
+});
+
+test('one tap finishes for both when the other phone is at the drop-off, but not right after pickup (#226)', async ({ getUserPage }, testInfo) => {
+  const driver = await makeTestUser('One', testInfo.project.name);
+  const rider = await makeTestUser('Tap', testInfo.project.name);
+  const late = await makeTestUser('Soon', testInfo.project.name);
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60 * 1000);
+  // Hamilton Library to Mānoa Marketplace: the pickup was about a mile from the drop-off
+  const ride = await prisma.ride.create({
+    data: {
+      driverId: driver.id,
+      origin: 'uh-hamilton',
+      destination: 'manoa-marketplace',
+      seats: 2,
+      departureTime: minutesAgo(10),
+      startedAt: minutesAgo(10),
+      requests: {
+        create: [
+          { riderId: rider.id, status: 'ACCEPTED', pickedUpAt: minutesAgo(8), pickupDropoffMiles: 1.2 },
+          // checked in seconds ago: too soon for anyone else to finish their seat
+          { riderId: late.id, status: 'ACCEPTED', pickedUpAt: new Date(), pickupDropoffMiles: 1.2 },
+        ],
+      },
+    },
+  });
+  try {
+    // both riders' phones are sharing from the Marketplace
+    await prisma.liveLocation.createMany({
+      data: [rider.id, late.id].map((userId) => ({ rideId: ride.id, userId, lat: 21.3105, lng: -157.8094, accuracy: 20 })),
+    });
+    const driverPage = await getUserPage(driver.email, 'changeme');
+    await at(driverPage, 21.3106, -157.8095);
+    await driverPage.goto(`/rides/${ride.id}`);
+    const trip = driverPage.getByTestId('trip-card');
+    await trip.getByTestId('trip-now').getByRole('button', { name: 'Finish trip' }).click();
+    await expect(trip).toContainText('Also finished for Tap T.');
+    await expect(trip).toContainText('Soon T. isn’t sharing location at the drop-off');
+    await expect(driverPage.getByTestId('ride-complete')).toContainText('+15 points');
+
+    const seats = await prisma.rideRequest.findMany({ where: { rideId: ride.id }, orderBy: { id: 'asc' } });
+    expect(seats.map((seat) => [seat.driverConfirmed, seat.riderConfirmed, seat.riderLocVerified])).toEqual([[true, true, true], [true, false, null]]);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: rider.id } })).points).toBe(5);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: late.id } })).points).toBe(0);
+  } finally {
+    await removeTestUser(driver.id);
+    await removeTestUser(rider.id);
+    await removeTestUser(late.id);
   }
 });
 

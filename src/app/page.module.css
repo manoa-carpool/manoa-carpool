@@ -678,3 +678,163 @@
     font-size: 0.69rem;
   }
 }
+
+/* Signed-in Home (prototype "hub"): next ride and actions beside the rider pass. */
+.hub {
+  padding: 28px max(4%, calc((100% - 1120px) / 2)) 8px;
+}
+
+.hubTitle {
+  margin: 0 0 18px;
+  color: #10392b;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.hubGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: 24px;
+  align-items: start;
+}
+
+.hubLabel {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hubNext {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hubNext .hubLabel {
+  margin: 0;
+}
+
+.nextCard {
+  display: grid;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 5px solid #c4622d;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgb(20 47 35 / 6%);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.nextCard:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgb(20 47 35 / 10%);
+  color: var(--ink);
+}
+
+.nextWhen {
+  color: #c4622d;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.nextRoute {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.nextMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.nextRole {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #e7f0e9;
+  color: #10392b;
+  font-weight: 700;
+}
+
+.nextOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--forest);
+  font-weight: 700;
+}
+
+.nextEmpty {
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px dashed #c9d3cf;
+  border-radius: 16px;
+  color: var(--muted);
+}
+
+.hubActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hubAction {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: #10392b;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hubAction:hover {
+  background: #07543a;
+  color: #fff;
+}
+
+.hubAction + .hubAction {
+  background: #fff;
+  border: 1px solid #10392b;
+  color: #10392b;
+}
+
+.hubAction + .hubAction:hover {
+  background: #e7f0e9;
+  color: #10392b;
+}
+
+.hubAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--forest);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 860px) {
+  .hub {
+    padding: 20px 16px 4px;
+  }
+
+  .hubGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

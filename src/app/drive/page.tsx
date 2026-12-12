@@ -1,12 +1,14 @@
+import { personName } from '@/lib/notify';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { getArea } from '@/lib/areas';
 import { prisma } from '@/lib/prisma';
 import { getAverageRatings } from '@/lib/ratings';
 import { getRidesForDriver } from '@/lib/rideActions';
+import type { FeedbackEntry } from '@/app/my-rides/RideFeedback';
 import DriveClient from './DriveClient';
 
-/** Server-rendered driver dashboard. */
+/** Server-rendered driver page: Offer a Ride in three steps, plus the driver's posted rides (#229). */
 const DrivePage = async () => {
   const session = await auth();
   const email = session?.user?.email;
@@ -21,6 +23,7 @@ const DrivePage = async () => {
       homeArea: true,
       activeCar: { select: { description: true, seats: true } },
       points: true,
+      ratingsGiven: { select: { rideId: true, rateeId: true } },
     },
   });
 
@@ -29,6 +32,7 @@ const DrivePage = async () => {
   const rides = await getRidesForDriver(email);
   const riderIds = rides.flatMap((ride) => ride.requests.map((request) => request.rider.id));
   const ratings = await getAverageRatings(riderIds);
+  const rated = new Set(user.ratingsGiven.map((rating) => `${rating.rideId}:${rating.rateeId}`));
 
   return (
     <DriveClient
@@ -46,8 +50,29 @@ const DrivePage = async () => {
           (request) => request.status !== 'CANCELLED',
         );
 
+        const feedback: FeedbackEntry[] = requests
+          .filter((request) => ride.status !== 'CANCELLED'
+            && request.status === 'ACCEPTED'
+            && request.pickedUpAt !== null
+            && request.driverConfirmed && request.riderConfirmed)
+          .map((request) => ({
+            requestId: request.id,
+            rideId: ride.id,
+            otherId: request.rider.id,
+            otherName: personName(request.rider),
+            myRole: 'Driver',
+            myConfirmed: request.driverConfirmed,
+            otherConfirmed: request.riderConfirmed,
+            myVerified: request.driverLocVerified ?? false,
+            otherVerified: request.riderLocVerified ?? false,
+            myMiles: request.driverLocMiles,
+            pointsAwarded: request.pointsAwarded,
+            rated: rated.has(`${ride.id}:${request.rider.id}`),
+          }));
+
         return {
           id: ride.id,
+          feedback,
           from: getArea(ride.origin)?.name ?? ride.origin,
           to: getArea(ride.destination)?.name ?? ride.destination,
           departureTime: ride.departureTime.toISOString(),
@@ -62,14 +87,8 @@ const DrivePage = async () => {
             id: request.id,
             riderId: request.rider.id,
             status: request.status,
-            riderName: request.rider.firstName
-              ? [
-                request.rider.firstName,
-                request.rider.lastName
-                  ? `${request.rider.lastName.charAt(0)}.`
-                  : '',
-              ].filter(Boolean).join(' ')
-              : request.rider.email,
+            // never show the rider's email to the driver: "Kai S." or the part before the @
+            riderName: personName(request.rider),
             riderAvatar: request.rider.avatar,
             riderRating: ratings.get(request.rider.id),
           })),

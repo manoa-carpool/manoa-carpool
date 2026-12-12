@@ -49,6 +49,7 @@ test('a new rider can request a ride and see the driver confirm their seat', asy
 
     await drive.goto();
     await drive.navbar().waitFor();
+    await drive.showPostedRides();
     // sign-up asks for a name now (#192), so the driver sees "Test S." (SignUpPage's default name)
     await drive.accept(notes, 'Test S.');
     await expect(drive.seatRequest(notes, 'Test S.')).toContainText('Accepted');

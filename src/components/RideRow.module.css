@@ -1,5 +1,9 @@
 /* Departure-board ride row in the exp-8 hierarchy (#143). Colors come from page tokens
    (--pine, --line, ...) with fallbacks so the row reads the same on any page. */
+.shell {
+  container-type: inline-size;
+}
+
 .row {
   display: grid;
   grid-template-columns: 112px 52px minmax(0, 1fr) 124px auto;
@@ -11,7 +15,7 @@
   transition: background-color 150ms ease;
 }
 
-.row:last-child {
+.shell:last-child .row {
   border-bottom: 0;
 }
 
@@ -319,7 +323,8 @@
   color: #fff;
 }
 
-@media (max-width: 720px) {
+/* sized by the row's own width, so it fits a narrow list column on a wide screen (#229) */
+@container (max-width: 720px) {
   .row {
     grid-template-columns: auto 44px minmax(0, 1fr);
     grid-template-areas:

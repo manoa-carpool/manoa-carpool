@@ -67,7 +67,7 @@ test('the driver and a rider see each other live on the ride map', async ({ getU
     // someone who isn't on the ride never gets the live panel
     const outsiderPage = await getUserPage(outsider.email, PASSWORD);
     await outsiderPage.goto(`/rides/${ride.id}`);
-    await expect(outsiderPage.getByRole('heading', { name: 'Ride Details' })).toBeVisible();
+    await expect(outsiderPage.getByRole('main').getByTestId('ride-code')).toHaveText(`Ride #${ride.id}`);
     await expect(outsiderPage.getByTestId('live-ride')).toHaveCount(0);
   } finally {
     await prisma.user.deleteMany({ where: { id: { in: [driver.id, rider.id, outsider.id] } } });

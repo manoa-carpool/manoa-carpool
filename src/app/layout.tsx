@@ -4,6 +4,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import "./globals.css";
 import Footer from '@/components/Footer';
 import NavBar from '@/components/Navbar';
+import BottomNav from '@/components/BottomNav';
 import NameNudge from '@/components/NameNudge';
 import Providers from './providers';
 
@@ -37,6 +38,7 @@ export default function RootLayout({
           <NameNudge />
           {children}
           <Footer />
+          <BottomNav />
         </Providers>
       </body>
     </html>

@@ -45,6 +45,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
   ].filter(Boolean).join(' · ');
 
   return (
+    <div className={styles.shell}>
     <article
       id={`ride-row-${ride.id}`}
       className={`${styles.row} ${open ? styles.open : ''} ${highlighted ? styles.highlighted : ''}`}
@@ -142,6 +143,7 @@ const RideRow = ({ ride, match, best = false, highlighted = false, showDay = tru
         </div>
       )}
     </article>
+    </div>
   );
 };
 

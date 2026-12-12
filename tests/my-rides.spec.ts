@@ -33,13 +33,19 @@ test('My Rides shows only the signed-in user\'s rides, split into upcoming and p
   await expect(page.getByTestId('my-ride')).toHaveCount(3);
 });
 
+// Sam also has a past, accepted request on John's earlier ride; only touch the upcoming one.
+const upcomingSamRequest = {
+  rider: { email: 'sam@foo.com' },
+  ride: { driver: { email: 'john@foo.com' }, departureTime: { gt: new Date() } },
+};
+
 test.describe('cancelling a seat request', () => {
   // Cancelling changes the shared test database, so run it in one browser only, and put Sam's request
   // back to PENDING first so the test can run again. (Test setup only; the app writes through src/lib.)
   test.beforeEach(async ({ browserName }) => {
     test.skip(browserName !== 'chromium', 'Changes the database; one browser is enough.');
     await prisma.rideRequest.updateMany({
-      where: { rider: { email: 'sam@foo.com' }, ride: { driver: { email: 'john@foo.com' } } },
+      where: upcomingSamRequest,
       data: { status: RequestStatus.PENDING },
     });
   });
@@ -57,7 +63,7 @@ test.describe('cancelling a seat request', () => {
     await expect(myRides.cancelButton('Pearl City → UH Mānoa')).toHaveCount(0);
 
     const saved = await prisma.rideRequest.findFirst({
-      where: { rider: { email: 'sam@foo.com' }, ride: { driver: { email: 'john@foo.com' } } },
+      where: upcomingSamRequest,
     });
     expect(saved?.status).toBe(RequestStatus.CANCELLED);
   });

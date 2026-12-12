@@ -27,6 +27,7 @@ test('a driver can open a rider’s profile card from a seat request', async ({ 
   const drivePage = new DrivePage(await getUserPage('john@foo.com', 'changeme'));
   await drivePage.goto();
   await drivePage.isDisplayed();
+  await drivePage.showPostedRides();
   const { page } = drivePage;
   await page.getByRole('button', { name: /^View .+'s profile$/ }).first().click();
   const card = page.getByRole('dialog').getByTestId('profile-card');

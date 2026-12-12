@@ -4,12 +4,31 @@ import { prisma } from '@/lib/prisma';
 import { getOpenRides } from '@/lib/rideQueries';
 import { currentLeaderboardSemester, getAreaLeaderboard } from '@/lib/points';
 import SignedOutLanding from '@/components/landing/SignedOutLanding';
-import HomeClient from './HomeClient';
+import { formatRideDate } from './my-rides/formatRideDate';
+import { loadMyRides } from './my-rides/loadMyRides';
+import HomeClient, { type Hub } from './HomeClient';
 
 // always read fresh rides, so the map and Rides Leaving Soon show what is open right now
 export const dynamic = 'force-dynamic';
 
-/* #204: signed-out visitors get the scroll story; signed-in users keep the ride home page */
+const loadHub = async (email: string | null | undefined): Promise<Hub | null> => {
+  if (!email) return null;
+  const data = await loadMyRides(email);
+  if (!data) return null;
+  const next = data.upcoming.find((ride) => ride.status !== 'Cancelled' && ride.status !== 'Declined');
+  return {
+    profile: data.profile,
+    next: next ? {
+      rideId: next.rideId,
+      role: next.role,
+      route: next.route,
+      when: formatRideDate(next.start),
+      detail: next.detail,
+      status: next.status,
+    } : null,
+  };
+};
+
 const Home = async () => {
   const session = await auth();
 
@@ -34,8 +53,8 @@ const Home = async () => {
     );
   }
 
-  const [rides, areas] = await Promise.all([getOpenRides(), getAreaLeaderboard()]);
-  return <HomeClient rides={rides} topAreas={areas.slice(0, 3)} />;
+  const [rides, areas, hub] = await Promise.all([getOpenRides(), getAreaLeaderboard(), loadHub(session?.user?.email)]);
+  return <HomeClient rides={rides} topAreas={areas.slice(0, 3)} hub={hub} />;
 };
 
 export default Home;

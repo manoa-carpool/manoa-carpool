@@ -52,6 +52,7 @@ test('the first driver to accept wins, and the rider’s backup request is cance
   try {
     const drive = new DrivePage(await getUserPage(driverA.email, PASSWORD));
     await drive.goto();
+    await drive.showPostedRides();
     await expect(drive.postedRide(rideA.notes)).toContainText(`Ride #${rideA.id}`);
     await drive.accept(rideA.notes, 'Rue O.');
     await expect.poll(async () => (await prisma.rideRequest.findFirstOrThrow({ where: { rideId: rideA.id } })).status).toBe('ACCEPTED');
@@ -60,7 +61,7 @@ test('the first driver to accept wins, and the rider’s backup request is cance
     // with a seat already, the rider can't grab a third look-alike ride
     const riderPage = await getUserPage(rider.email, PASSWORD);
     await riderPage.goto(`/rides/${rideC.id}`);
-    await expect(riderPage.getByTestId('ride-code')).toHaveText(`Ride #${rideC.id}`);
+    await expect(riderPage.getByRole('main').getByTestId('ride-code')).toHaveText(`Ride #${rideC.id}`);
     await riderPage.getByRole('button', { name: 'Request Seat', exact: true }).click();
     await expect(riderPage.getByText(`You already have a seat on Ride #${rideA.id} around that time.`)).toBeVisible();
     expect(await prisma.rideRequest.count({ where: { rideId: rideC.id } })).toBe(0);

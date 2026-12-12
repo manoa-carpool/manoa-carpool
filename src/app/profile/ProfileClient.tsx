@@ -17,6 +17,7 @@ import { unwrap } from '@/lib/actionResult';
 import type { RatingSummary } from '@/lib/ratings';
 import { ProfileSchema, type ProfileFormValues } from '@/lib/validationSchemas';
 import styles from './profile.module.css';
+import InviteFriends, { type InviteData } from './InviteFriends';
 
 type Props = {
   avatar: string | null;
@@ -29,6 +30,7 @@ type Props = {
   initial: ProfileFormValues;
   cars: { id: number; description: string; seats: number }[];
   activeCarId: number | null;
+  invite?: InviteData | null;
 };
 
 type Tab = 'rider' | 'driver';
@@ -51,7 +53,7 @@ function resetPass(event: PointerEvent<HTMLDivElement>) {
   delete event.currentTarget.dataset.tilt;
 }
 
-const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven, ridesTaken, initial, cars, activeCarId }: Props) => {
+const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven, ridesTaken, initial, cars, activeCarId, invite }: Props) => {
   const router = useRouter();
   const [chosenAvatar, setChosenAvatar] = useState(avatar);
   const [savingAvatar, setSavingAvatar] = useState(false);
@@ -223,6 +225,8 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
                 </p>
               )}
             </section>
+
+            <InviteFriends invite={invite} />
 
             <nav className={styles.settings} aria-label="Account settings">
               <h2>Settings</h2>

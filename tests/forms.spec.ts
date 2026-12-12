@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './auth-utils';
-import { ChangePasswordPage, DrivePage, FindRidePage, ProfilePage, SignInPage, SignUpPage } from './pages';
+import { ChangePasswordPage, DrivePage, FindRidePage, ProfilePage, RideDetailsPage, SignInPage, SignUpPage } from './pages';
 import { makeTestUser, removeTestUser } from './test-users';
 
 // M2 (E62) availability tests for submitting forms with valid input.
@@ -31,8 +31,12 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
 
     const findRide = new FindRidePage(drivePage.page);
     await findRide.goto();
+    await findRide.showAllRides();
     await findRide.openRideWithNotes(notes, 'Silver Toyota Corolla');
-    await expect(findRide.page.getByText('Car: Silver Toyota Corolla', { exact: true })).toBeVisible();
+    // the driver's own ride page leads with the trip card; the car is under Ride details (#229)
+    const details = new RideDetailsPage(findRide.page);
+    await details.openDetails();
+    await expect(details.detail('Car')).toHaveText('Silver Toyota Corolla');
   } finally {
     await removeTestUser(driver.id);
   }
@@ -60,8 +64,12 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await expect(page.getByRole('group', { name: 'Class-time presets' })).toHaveCount(0);
 
   // To campus: the ride leaves before class, never at class time.
+  // The route is step 1 of Offer a Ride, the time is step 2 (#229).
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  const back = page.getByRole('button', { name: 'Back', exact: true });
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
+  await next.click();
   for (const pattern of ['Mon/Wed/Fri', 'Tue/Thu']) {
     await page.getByRole('button', { name: pattern, exact: true }).click();
     const allowedDays = pattern === 'Mon/Wed/Fri' ? [1, 3, 5] : [2, 4];
@@ -75,14 +83,18 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   }
 
   // From campus: the ride leaves 15 minutes after class ends.
+  await back.click();
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'Kailua' });
+  await next.click();
   await page.getByRole('button', { name: 'After 3:00', exact: true }).click();
   await checkDay([2, 4], '15:15');
 
   // Back to campus for the saved ride.
+  await back.click();
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
+  await next.click();
   const selected = await departure.inputValue();
   await departure.fill(`${selected.slice(0, 10)}T23:45`);
   await expect(departure).toHaveValue(`${selected.slice(0, 10)}T23:45`);
@@ -90,6 +102,7 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   const savedTime = await departure.inputValue();
   const notes = `Preset ride ${randomUUID()}`;
   await page.getByLabel('Open Seats').fill('2');
+  await next.click();
   await page.getByLabel('Notes (optional)').fill(notes);
   await page.getByRole('button', { name: 'Post Ride', exact: true }).click();
   await expect(drivePage.statusMessage()).toHaveText('Ride posted!');
@@ -108,6 +121,7 @@ test('a rider can filter available rides by location', async ({ page }) => {
   const findRidePage = new FindRidePage(page);
   await findRidePage.goto();
   await findRidePage.isDisplayed();
+  await findRidePage.showAllRides();
 
   // open rides from the seed data (config/settings.development.json): Kai drives Kapolei -> UH Mānoa
   const rides = findRidePage.rideListings();

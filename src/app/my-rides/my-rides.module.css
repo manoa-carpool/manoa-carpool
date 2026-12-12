@@ -1,4 +1,6 @@
-.page {
+/* The pass also appears on Home, outside .page, so it carries the palette too. */
+.page,
+.passShell {
   --pine: #103c30;
   --emerald: #197653;
   --accent: #ad5116;
@@ -8,6 +10,10 @@
   --line: #e6e1d6;
   --cream: #faf8f3;
   --mono: var(--font-geist-mono), monospace;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+.page {
   flex: 1;
   background: var(--cream);
   color: var(--ink);
