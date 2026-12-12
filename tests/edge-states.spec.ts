@@ -254,10 +254,14 @@ test('past rides with two riders list each rider on one line with Rate and Repor
       const rate = line.getByRole('button', { name: `Rate ${name}` });
       await expect(rate).toBeVisible();
       await expect(line.getByRole('button', { name: `Report ${name}` })).toBeVisible();
-      // name and buttons share one line, not a stacked block
-      const nameBox = await line.getByText(name, { exact: true }).boundingBox();
-      const rateBox = await rate.boundingBox();
-      expect(Math.abs((nameBox!.y + nameBox!.height / 2) - (rateBox!.y + rateBox!.height / 2))).toBeLessThan(12);
+      // Measure both centers in the same frame as the page settles.
+      const pair = line.getByText(name, { exact: true }).or(rate);
+      await expect(pair).toHaveCount(2);
+      const [nameY, rateY] = await pair.evaluateAll(elements => elements.map((element) => {
+        const box = element.getBoundingClientRect();
+        return box.y + box.height / 2;
+      }));
+      expect(Math.abs(nameY - rateY)).toBeLessThan(12);
     }
     await new MyRidesPage(page).hasCleanLayout(isMobile);
   });
