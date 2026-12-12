@@ -5,9 +5,21 @@ import { BasePage } from './BasePage';
 export class LandingPage extends BasePage {
   readonly path = '/';
 
-  /** Signed out the welcome hero says "Manoa Carpool"; signed in, Home greets the user ("Aloha, John"). */
+  /** Signed out the welcome hero describes the service; signed in, Home greets the user ("Aloha, John"). */
   heading(): Locator {
-    return this.page.getByRole('heading', { level: 1, name: /^(Manoa Carpool|Aloha(, .+)?)$/ });
+    return this.page.getByRole('heading', { level: 1, name: /^(Find or share a ride to UH Mānoa|Aloha(, .+)?)$/ });
+  }
+
+  steps(): Locator {
+    return this.page.getByRole('region', { name: 'How it works' });
+  }
+
+  recentRides(): Locator {
+    return this.page.getByRole('region', { name: 'Recent rides' });
+  }
+
+  people(): Locator {
+    return this.page.getByRole('region', { name: /People you.ve ridden with/ });
   }
 
   nextRide(): Locator {

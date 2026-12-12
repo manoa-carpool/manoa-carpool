@@ -16,6 +16,11 @@ const loadHub = async (email: string | null | undefined): Promise<Hub | null> =>
   const next = data.upcoming.find((ride) => ride.status !== 'Cancelled' && ride.status !== 'Declined');
   return {
     profile: data.profile,
+    recent: data.past.slice(0, 3).map(({ rideId, route, start }) => ({
+      rideId, route, when: formatRideDate(start),
+    })),
+    people: [...new Map(data.past.flatMap((ride) => ride.people.map((person) => [person.id, person] as const)))
+      .values()].slice(0, 6),
     next: next ? {
       rideId: next.rideId,
       role: next.role,
