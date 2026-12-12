@@ -10,8 +10,8 @@ test('a rider can drop pickup and drop-off pins and see rides ranked by distance
   await findRidePage.goto();
   await findRidePage.isDisplayed();
 
-  // every open ride from the seed data has a car marker on its pickup area
-  await expect(findRidePage.map().locator('.leaflet-marker-icon').first()).toBeVisible();
+  await expect(findRidePage.map().locator('.leaflet-container')).toBeVisible();
+  await expect(findRidePage.map().locator('.leaflet-marker-icon')).toHaveCount(0);
 
   // pins only go on Oʻahu: a phone that says it's on Maui doesn't set a pickup
   await page.context().grantPermissions(['geolocation']);
@@ -40,6 +40,11 @@ test('a rider can drop pickup and drop-off pins and see rides ranked by distance
 
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(findRidePage.matchDetails()).toHaveCount(0);
+  // After clearing both pins, the remaining markers belong to open rides.
+  await expect(findRidePage.map().locator('.leaflet-marker-icon').first()).toBeVisible();
+  const row = findRidePage.rideListings().first();
+  await row.getByRole('button', { name: 'Details', exact: true }).focus();
+  await expect(row).toHaveAttribute('data-preview', 'true');
 });
 
 // #229: the question step comes first, Back returns to it with the answers kept.
@@ -73,6 +78,7 @@ test('UH Mānoa finds campus-spot rides, and a picked day and time narrow the li
     const findRidePage = new FindRidePage(page);
     await findRidePage.goto();
     const main = page.getByRole('main');
+    await expect(main.getByRole('button', { name: 'Pick a day' })).toBeHidden();
     await main.getByRole('group', { name: 'Popular places' }).getByRole('button', { name: 'UH Mānoa' }).click();
     await main.getByRole('button', { name: 'Pick a day' }).click();
     await main.getByLabel('Day').fill(day);

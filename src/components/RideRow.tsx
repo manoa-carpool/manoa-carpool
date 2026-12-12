@@ -1,149 +1,114 @@
 'use client';
 
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import { useState } from 'react';
-import { CheckCircleFill, ChevronDown, GeoAltFill } from 'react-bootstrap-icons';
-import type { DemoRide } from '@/app/rides/demoRides';
+import { CheckCircleFill, ChevronDown, Cursor, PersonFill } from 'react-bootstrap-icons';
+import ProfileLink from '@/components/ProfileCard';
+import RatingBadge from '@/components/RatingBadge';
 import type { RideMatch } from '@/lib/matching';
 import { RIDE_NOTE_MAX, truncateText } from '@/lib/textChecks';
-import Avatar from './Avatar';
-import ProfileLink from './ProfileCard';
-import RatingBadge from './RatingBadge';
+import type { DemoRide } from '@/app/rides/demoRides';
 import styles from './RideRow.module.css';
-
-/* One ride as a departure-board row, in the exp-8 hierarchy (#143): time and trip length first,
-   then the driver's face, the route in bold, pickup and arrival, the driver line, seats, and actions.
-   Details opens the pickup, car and note in place, with a link to the full ride page.
-   Shared by Home (Rides Leaving Soon) and Find a Ride so both pages stay in step (issue #129). */
-type RowProps = {
-  ride: DemoRide;
-  /* Find a Ride's pin matching (#188): distances from the rider's pins, and whether this is the top match. */
-  match?: RideMatch;
-  best?: boolean;
-  highlighted?: boolean;
-  /* Find a Ride groups rows by day, so it hides the day on each row. */
-  showDay?: boolean;
-};
 
 const miles = (value: number) => `${value < 0.1 ? '<0.1' : value.toFixed(1)} mi`;
 
-const RideRow = ({ ride, match, best = false, highlighted = false, showDay = true }: RowProps) => {
+/**
+ * Home and Find a Ride share one result in the prototype's compact layout (#229): departure and arrival times,
+ * where it starts, distance, driver and rating, and a seat count. The whole row opens the ride page;
+ * Details unfolds the pickup, car and note in place.
+ */
+const RideRow = ({ ride, match, onPreview, showDay = false, best = false, highlighted = false, routeKnown = false }: {
+  ride: DemoRide;
+  onPreview?: (id: number) => void;
+  showDay?: boolean;
+  match?: RideMatch;
+  best?: boolean;
+  highlighted?: boolean;
+  /** the search already names the destination, so the row only says where the ride starts */
+  routeKnown?: boolean;
+}) => {
+  const { status } = useSession();
   const [open, setOpen] = useState(false);
-  const panelId = `ride-details-${ride.id}`;
   const [clock, meridiem] = ride.time.split(' ');
+  const panelId = `ride-details-${ride.id}`;
   const seatLabel = `${ride.seats} ${ride.seats === 1 ? 'seat' : 'seats'} open`;
-  const avatar = (
-    <span className={styles.avatar} aria-hidden={ride.driverId ? undefined : true}>
-      <Avatar name={ride.driver} avatar={ride.driverAvatar} className={styles.avatarContent} />
-      {ride.verified && <CheckCircleFill className={styles.verified} aria-label="Verified driver" />}
-    </span>
-  );
-  const meta = [
-    showDay ? ride.day : null,
-    ride.pickup && ride.pickup !== ride.from ? ride.pickup : null,
-    ride.arrive && ride.arrive !== '—' ? `arrives ${ride.arrive}` : null,
-  ].filter(Boolean).join(' · ');
+  const close = match?.pickupMiles !== undefined ? match.pickupMiles : undefined;
 
   return (
-    <div className={styles.shell}>
+    // the row's link covers the whole card on purpose; Details and the driver sit above it
     <article
       id={`ride-row-${ride.id}`}
-      className={`${styles.row} ${open ? styles.open : ''} ${highlighted ? styles.highlighted : ''}`}
+      className={`${styles.row} ${highlighted ? styles.selected : ''} ${open ? styles.open : ''}`}
+      onMouseEnter={() => onPreview?.(ride.id)}
+      onFocus={() => onPreview?.(ride.id)}
+      data-preview={highlighted || undefined}
+      data-overlap-ok
     >
       <div className={styles.when}>
-        <time className={styles.clock}>
-          {clock}
-          <span className={styles.meridiem}>{meridiem}</span>
-        </time>
-        <span className={styles.day}>{ride.minutes ? `${ride.minutes} min` : ride.day}</span>
-        <span className={styles.code}>Ride #{ride.id}</span>
+        {showDay && <span className={styles.arrive}>{ride.day}</span>}
+        <time className={styles.clock}>{clock}<small>{meridiem}</small></time>
+        {ride.arrive && ride.arrive !== '—' && <span className={styles.arrive}>→ {ride.arrive}</span>}
       </div>
 
-      <div className={styles.face}>
-        {ride.driverId ? <ProfileLink userId={ride.driverId} label={ride.driver}>{avatar}</ProfileLink> : avatar}
-      </div>
-
-      <div className={styles.route}>
+      <div className={styles.body}>
         <p className={styles.title}>
-          <b>{ride.from}</b>
-          <span className={styles.arrow} aria-hidden="true">→</span>
-          <span className="visually-hidden"> to </span>
-          <b>{ride.to}</b>
+          {routeKnown ? <>From <b>{ride.from}</b></> : <><b>{ride.from}</b> → <b>{ride.to}</b></>}
         </p>
-        {meta && (
-          <p className={styles.meta}>
-            <GeoAltFill aria-hidden="true" />
-            {meta}
-          </p>
-        )}
-        <p className={styles.driver}>
-          {ride.driverId
-            ? <ProfileLink userId={ride.driverId} label={ride.driver} className={styles.driverName}>{ride.driver}</ProfileLink>
-            : <span className={styles.driverName}>{ride.driver}</span>}
+        <p className={styles.meta}>
+          {close !== undefined && <span><Cursor aria-hidden="true" className={styles.icon} /> {miles(close)}</span>}
+          {ride.driverId && status === 'authenticated'
+            ? <ProfileLink userId={ride.driverId} label={ride.driver} className={styles.driver}>{ride.driver}</ProfileLink>
+            : <span className={styles.driver}>{ride.driver}</span>}
+          {ride.verified && <CheckCircleFill aria-label="Verified driver" />}
           <RatingBadge rating={ride.driverRating} className={styles.rating} />
-          {ride.car && ride.car !== 'Not listed' && <span className={`${styles.dim} ${styles.clamp}`}>· {ride.car}</span>}
         </p>
         {match && (match.pickupMiles !== undefined || match.dropoffMiles !== undefined) && (
-          <span className={styles.match} data-testid="ride-match">
+          <p className={styles.match} data-testid="ride-match">
             {best && <strong className={styles.best}>Best match</strong>}
-            {!best && match.close && <strong className={styles.close}>Close match</strong>}
+            {!best && match.close && <strong className={styles.closeMatch}>Close match</strong>}
             {match.pickupMiles !== undefined && <span>Pickup {miles(match.pickupMiles)} from you</span>}
             {match.dropoffMiles !== undefined && <span>Drop-off {miles(match.dropoffMiles)} from yours</span>}
-          </span>
+          </p>
         )}
       </div>
 
-      <div className={styles.seats} data-low={ride.seats === 1}>
-        <span className={styles.seatDots} aria-hidden="true">
-          {Array.from({ length: Math.min(ride.seats, 7) }, (_, i) => <span key={i} />)}
-        </span>
-        <span>{seatLabel}</span>
-      </div>
+      <span className={styles.seats} data-low={ride.seats === 1} title={seatLabel}>
+        <PersonFill aria-hidden="true" /> {ride.seats}
+        <span className="visually-hidden"> {ride.seats === 1 ? 'seat' : 'seats'} open</span>
+      </span>
 
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.details}
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          Details
-          <ChevronDown className={styles.chevron} aria-hidden="true" />
-        </button>
-        <Link className={styles.request} href={`/rides/${ride.id}`}>Request Ride</Link>
-      </div>
+      <button
+        type="button"
+        className={styles.details}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        Details <ChevronDown aria-hidden="true" className={styles.chevron} />
+      </button>
+
+      <Link className={styles.cover} href={`/rides/${ride.id}`}>
+        <span className="visually-hidden">Request Ride</span>
+      </Link>
 
       {open && (
         <div className={styles.panel} id={panelId}>
-          <dl className={styles.facts}>
-            <div>
-              <dt className={styles.micro}>Pickup spot</dt>
-              <dd>{ride.pickup}</dd>
-            </div>
-            <div>
-              <dt className={styles.micro}>Arrives</dt>
-              <dd className={styles.mono}>{ride.arrive}</dd>
-            </div>
-            <div>
-              <dt className={styles.micro}>Car</dt>
-              <dd className={styles.clamp}>{ride.car}</dd>
-            </div>
+          <dl>
+            <div><dt>Pickup spot</dt><dd>{ride.pickup}</dd></div>
+            <div><dt>Day</dt><dd>{ride.day}</dd></div>
+            <div><dt>Car</dt><dd>{ride.car}</dd></div>
             {ride.note && (
               <div className={styles.note}>
-                <dt className={styles.micro}>Driver&apos;s note</dt>
-                {/* at most 2 lines here (#206); the full note is on the ride page */}
-                <dd className={styles.clamp} data-testid="ride-note">{truncateText(ride.note, RIDE_NOTE_MAX)}</dd>
+                <dt>Driver&apos;s note</dt>
+                <dd data-testid="ride-note">{truncateText(ride.note, RIDE_NOTE_MAX)}</dd>
               </div>
             )}
           </dl>
-          <Link className={styles.fullPage} href={`/rides/${ride.id}`}>
-            Full ride page →
-          </Link>
+          <Link className={styles.fullPage} href={`/rides/${ride.id}`}>Full ride page →</Link>
         </div>
       )}
     </article>
-    </div>
   );
 };
 

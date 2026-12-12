@@ -8,7 +8,7 @@ import type { PinMode } from '@/components/FindRideMap';
 import { AREAS } from '@/lib/areas';
 import { isOnOahu, MATCH_RADIUS_MILES, nearestArea, rankRides, type Point } from '@/lib/matching';
 import type { DemoRide } from './demoRides';
-import FindRideRow from './FindRideRow';
+import RideRow from '@/components/RideRow';
 import styles from './find.module.css';
 
 // Leaflet needs the browser, so the map loads on the client only (#188)
@@ -189,6 +189,7 @@ const FindRideClient = ({
   const anyClose = ranked.some(({ match }) => match.close);
 
   const showResults = (filters: Filters) => {
+    setSelectedId(undefined);
     setSearch(filters);
     setDraft(filters);
     setStep('results');
@@ -214,6 +215,7 @@ const FindRideClient = ({
   };
 
   const backToAsk = () => {
+    setSelectedId(undefined);
     setDraft(search);
     setPickingDay(DATE.test(search.day));
     setStep('ask');
@@ -240,7 +242,7 @@ const FindRideClient = ({
         mode={mode}
         selectedId={selectedId}
         onPick={pick}
-        onSelectRide={selectRide}
+        onSelectRide={step === 'results' ? selectRide : undefined}
         onOutside={() => setLocationError('Pick a spot on Oʻahu. Rides only run on the island.')}
       />
     </div>
@@ -325,38 +327,42 @@ const FindRideClient = ({
               {mode === 'pickup' ? 'Tap the map to drop your pickup pin.' : 'Tap the map to drop where you’re going.'}
             </p>
 
-            <div className={styles.label} id="when-label">When?</div>
-            <div className={styles.chips} role="group" aria-labelledby="when-label">
-              {dayChoice('Today')}
-              {dayChoice('Tomorrow')}
-              <button type="button" aria-pressed={pickingDay} onClick={() => {
-                setPickingDay(!pickingDay);
-                if (pickingDay || !DATE.test(draft.day)) setDraft({ ...draft, day: '' });
-              }}>
-                Pick a day
-              </button>
-            </div>
-            {pickingDay && (
-              <label className={styles.inputBox}>
-                <span className="visually-hidden">Day</span>
-                <input
-                  type="date"
-                  value={DATE.test(draft.day) ? draft.day : ''}
-                  min={hstDate(new Date().toISOString())}
-                  onChange={(event) => setDraft({ ...draft, day: event.target.value })}
-                />
-              </label>
+            {(draft.to.trim() || dropoff || draft.day || draft.time || pickingDay) && (
+              <>
+                <div className={styles.label} id="when-label">When?</div>
+                <div className={styles.chips} role="group" aria-labelledby="when-label">
+                  {dayChoice('Today')}
+                  {dayChoice('Tomorrow')}
+                  <button type="button" aria-pressed={pickingDay} onClick={() => {
+                    setPickingDay(!pickingDay);
+                    if (pickingDay || !DATE.test(draft.day)) setDraft({ ...draft, day: '' });
+                  }}>
+                    Pick a day
+                  </button>
+                </div>
+                {pickingDay && (
+                  <label className={styles.inputBox}>
+                    <span className="visually-hidden">Day</span>
+                    <input
+                      type="date"
+                      value={DATE.test(draft.day) ? draft.day : ''}
+                      min={hstDate(new Date().toISOString())}
+                      onChange={(event) => setDraft({ ...draft, day: event.target.value })}
+                    />
+                  </label>
+                )}
+                <div className={styles.timeRow}>
+                  <div className={styles.segmented} role="group" aria-label="Arrive by or leave at">
+                    <button type="button" aria-pressed={draft.timeMode === 'arrive'} onClick={() => setDraft({ ...draft, timeMode: 'arrive' })}>Arrive by</button>
+                    <button type="button" aria-pressed={draft.timeMode === 'leave'} onClick={() => setDraft({ ...draft, timeMode: 'leave' })}>Leave at</button>
+                  </div>
+                  <label className={styles.inputBox}>
+                    <span className="visually-hidden">Time</span>
+                    <input type="time" value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} />
+                  </label>
+                </div>
+              </>
             )}
-            <div className={styles.timeRow}>
-              <div className={styles.segmented} role="group" aria-label="Arrive by or leave at">
-                <button type="button" aria-pressed={draft.timeMode === 'arrive'} onClick={() => setDraft({ ...draft, timeMode: 'arrive' })}>Arrive by</button>
-                <button type="button" aria-pressed={draft.timeMode === 'leave'} onClick={() => setDraft({ ...draft, timeMode: 'leave' })}>Leave at</button>
-              </div>
-              <label className={styles.inputBox}>
-                <span className="visually-hidden">Time</span>
-                <input type="time" value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} />
-              </label>
-            </div>
 
             <div className={styles.extras}>
               <button type="button" onClick={useMyLocation} disabled={locating}>
@@ -467,11 +473,12 @@ const FindRideClient = ({
                   {order === 'soonest' && !search.day && ride.day !== listed[index - 1]?.ride.day && (
                     <h3 className={styles.dayHead}>{ride.day}</h3>
                   )}
-                  <FindRideRow
+                  <RideRow
                     ride={ride}
                     match={pinned ? match : undefined}
                     best={ride.id === bestId}
                     highlighted={ride.id === selectedId}
+                    onPreview={setSelectedId}
                     routeKnown={routeKnown}
                   />
                 </div>

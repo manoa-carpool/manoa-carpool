@@ -121,7 +121,7 @@ const Community = ({ rides, topAreas }: Pick<Props, 'rides' | 'topAreas'>) => {
         <div className={styles.rideList}>
           {!rides.length && <p>No open rides right now.</p>}
           {rides.slice(0, 3).map((ride) => (
-            <RideRow ride={ride} key={ride.id} />
+            <RideRow ride={ride} key={ride.id} showDay />
           ))}
         </div>
       </section>

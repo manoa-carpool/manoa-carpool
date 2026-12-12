@@ -1,432 +1,213 @@
-/* Departure-board ride row in the exp-8 hierarchy (#143). Colors come from page tokens
-   (--pine, --line, ...) with fallbacks so the row reads the same on any page. */
-.shell {
-  container-type: inline-size;
-}
-
+/* A Find a Ride result, after the prototype's #results .ride rows (docs/prototypes/flows.html). */
 .row {
+  position: relative;
   display: grid;
-  grid-template-columns: 112px 52px minmax(0, 1fr) 124px auto;
-  grid-template-areas: "when face route seats actions";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'when body seats'
+    'when body details'
+    'panel panel panel';
   align-items: center;
-  gap: 8px 16px;
-  padding: 16px 12px;
-  border-bottom: 1px solid var(--line, #e6e1d6);
-  transition: background-color 150ms ease;
+  gap: 2px 12px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--line, #e7e4da);
+  color: var(--ink, #1d2420);
 }
 
-.shell:last-child .row {
-  border-bottom: 0;
-}
+.row:last-child:not(:only-child) { border-bottom: 0; }
 
 .row:hover,
-.row.open {
-  background: var(--surface-tint, #f4f1e9);
+.selected {
+  border-radius: 12px;
+  background: var(--soft, #f5f3eb);
 }
 
 .when {
+  display: grid;
   grid-area: when;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-left: 12px;
-  border-left: 3px solid var(--accent, #ad5116);
+  align-self: start;
+  min-width: 64px;
 }
 
 .clock {
-  color: var(--pine, #103c30);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 1.7rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.meridiem {
-  margin-left: 3px;
-  font-size: 0.62rem;
+  color: var(--pine, #0d4033);
+  font-size: 1.03rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  line-height: 1.3;
 }
 
-.day {
-  color: var(--accent, #ad5116);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.clock small {
+  margin-left: 2px;
+  font-size: .7rem;
+  font-weight: 700;
 }
 
-.micro {
+.arrive {
   color: var(--muted, #5f675f);
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: .75rem;
 }
 
-.face {
-  grid-area: face;
-}
-
-.face > button {
-  border-radius: 50%;
-}
-
-.avatar {
-  position: relative;
-  display: grid;
-  width: 52px;
-  height: 52px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--pine, #103c30);
-  color: #fff;
-  font-size: 1.05rem;
-  font-weight: 700;
-  transition: transform 150ms ease;
-}
-
-.avatarContent {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.face > button:hover .avatar {
-  transform: scale(1.05);
-}
-
-.verified {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--paper, #fffdf9);
-  border-radius: 50%;
-  background: var(--paper, #fffdf9);
-  color: var(--emerald, #197653);
-}
-
-.route {
-  grid-area: route;
-  display: grid;
+.body {
+  grid-area: body;
   min-width: 0;
-  gap: 4px;
 }
 
 .title {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 10px;
+  display: -webkit-box;
   margin: 0;
-  color: var(--pine, #103c30);
-  font-size: 1.08rem;
-  line-height: 1.25;
+  overflow: hidden;
+  color: var(--pine, #0d4033);
+  font-size: .95rem;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .title b {
   font-weight: 700;
 }
 
-.arrow {
-  color: var(--pine, #103c30);
-  font-weight: 500;
-}
-
-.meta,
-.driver {
+.meta {
   display: flex;
-  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
-  margin: 0;
+  gap: 2px 8px;
+  margin: 4px 0 0;
   color: var(--muted, #5f675f);
-  font-size: 0.85rem;
+  font-size: .82rem;
 }
 
-.meta svg {
-  flex: 0 0 auto;
-  color: var(--emerald, #197653);
-  font-size: 0.8rem;
+.icon {
+  width: 11px;
+  transform: rotate(90deg);
 }
 
-.driverName {
-  color: var(--ink, #1d2420);
+/* above the row's cover link, so the name still opens the profile card */
+.driver {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pine, #0d4033);
+  font-size: .82rem;
   font-weight: 650;
 }
 
 .rating {
-  color: var(--accent, #ad5116);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-weight: 650;
+  position: relative;
+  z-index: 1;
 }
 
-.dim {
+.match {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 4px 0 0;
   color: var(--muted, #5f675f);
+  font-size: .78rem;
+}
+
+.best,
+.closeMatch {
+  color: var(--emerald, #197653);
 }
 
 .seats {
+  display: inline-flex;
   grid-area: seats;
-  display: grid;
-  gap: 6px;
-  color: var(--muted, #5f675f);
-  font-size: 0.82rem;
-  white-space: nowrap;
+  justify-self: end;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #e8f3ec;
+  color: var(--emerald, #197653);
+  font-size: .85rem;
+  font-weight: 700;
 }
 
 .seats[data-low='true'] {
+  background: #fbece2;
   color: var(--accent, #ad5116);
-  font-weight: 650;
-}
-
-.seatDots {
-  display: flex;
-  gap: 5px;
-}
-
-.seatDots span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--emerald, #197653);
-}
-
-.seats[data-low='true'] .seatDots span {
-  background: var(--accent, #ad5116);
-}
-
-.actions {
-  grid-area: actions;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .details {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
-  min-height: 44px;
+  grid-area: details;
+  justify-self: end;
   align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  border: 1px solid var(--line, #e6e1d6);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--pine, #103c30);
-  font-size: 0.88rem;
-  font-weight: 650;
-  white-space: nowrap;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.details:hover {
-  border-color: var(--emerald, #197653);
-  background: #fff;
-}
-
-.details:focus-visible,
-.request:focus-visible,
-.fullPage:focus-visible {
-  outline: 3px solid var(--emerald, #197653);
-  outline-offset: 2px;
+  gap: 3px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted, #5f675f);
+  font-size: .76rem;
+  font-weight: 600;
 }
 
 .chevron {
-  width: 12px;
-  transition: transform 150ms ease;
+  width: 10px;
+  transition: transform .15s;
 }
 
 .open .chevron {
   transform: rotate(180deg);
 }
 
-.panel {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin: 2px 0 0 15px;
-  padding: 12px 0 2px 16px;
-  border-top: 1px dashed var(--line, #e6e1d6);
+.cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
 }
 
-.facts {
+.cover:focus-visible {
+  outline: 3px solid var(--emerald, #197653);
+  outline-offset: -3px;
+}
+
+.panel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-area: panel;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line, #e7e4da);
+}
+
+.panel dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 32px;
+  gap: 8px 24px;
   margin: 0;
 }
 
-.facts dd {
+.panel dt {
+  color: var(--muted, #5f675f);
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.panel dd {
   margin: 2px 0 0;
-  color: var(--ink, #1d2420);
-  font-size: 0.92rem;
+  font-size: .88rem;
   font-weight: 600;
 }
 
-.facts dt {
-  display: block;
-}
-
-.note dd {
-  max-width: 42ch;
-  font-weight: 500;
-}
-
-.mono {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
+.note {
+  flex-basis: 100%;
 }
 
 .fullPage {
-  color: var(--emerald, #197653);
-  font-size: 0.88rem;
+  justify-self: start;
+  color: var(--pine, #0d4033);
+  font-size: .85rem;
   font-weight: 650;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.fullPage:hover {
-  text-decoration: underline;
-}
-
-.request {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 18px;
-  border-radius: 10px;
-  background: var(--pine, #103c30);
-  color: #fff;
-  font-size: 0.88rem;
-  font-weight: 650;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 150ms ease;
-}
-
-.request:hover {
-  background: var(--emerald, #197653);
-  color: #fff;
-}
-
-/* sized by the row's own width, so it fits a narrow list column on a wide screen (#229) */
-@container (max-width: 720px) {
-  .row {
-    grid-template-columns: auto 44px minmax(0, 1fr);
-    grid-template-areas:
-      "when face route"
-      "seats seats actions";
-    gap: 12px;
-    padding: 14px 4px;
-  }
-
-  .clock {
-    font-size: 1.4rem;
-  }
-
-  .avatar {
-    width: 44px;
-    height: 44px;
-    font-size: 0.92rem;
-  }
-
-  .title {
-    font-size: 1rem;
-  }
-
-  .seats {
-    align-self: center;
-  }
-
-  .actions {
-    justify-content: flex-end;
-  }
-
-  .panel {
-    margin-left: 0;
-    padding-left: 0;
-  }
-
-  .facts {
-    gap: 10px 24px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .row,
-  .request,
-  .details,
-  .chevron {
-    transition: none;
-  }
-}
-
-/* Find a Ride pin matching (#188) */
-.highlighted {
-  border-radius: 12px;
-  background: #eef7f0;
-  box-shadow: inset 4px 0 0 #197653;
-}
-
-.match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin-top: 4px;
-  color: #3f5a4f;
-  font-size: 0.82rem;
-}
-
-.best,
-.close {
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.74rem;
-  letter-spacing: 0.02em;
-}
-
-.best {
-  background: #197653;
-  color: #fff;
-}
-
-.close {
-  background: #dff1e4;
-  color: #103c30;
-}
-
-/* ride code (#191) */
-.code {
-  display: block;
-  margin-top: 2px;
-  color: #7a837d;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-/* long notes and car names (#206): wrap long words and show at most 2 lines */
-.clamp {
-  display: -webkit-box;
-  min-width: 0;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }

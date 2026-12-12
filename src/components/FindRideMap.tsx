@@ -129,7 +129,8 @@ export default function FindRideMap({
       {editable && <ClickToPin mode={mode} onPick={onPick} onOutside={onOutside} />}
       <FitView start={start} focus={focus} />
 
-      {groups.map((group) => {
+      {/* Keep the same map bounds while choosing places, then show matches after search. */}
+      {onSelectRide && groups.map((group) => {
         const active = group.rides.some((ride) => ride.id === selectedId);
         return (
           <Marker
