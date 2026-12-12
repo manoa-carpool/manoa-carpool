@@ -2,9 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
-import { ArrowLeft, CalendarEvent, CarFrontFill, Clock, GeoAltFill, PeopleFill } from 'react-bootstrap-icons';
+import { ArrowLeft, ArrowsAngleContract, ArrowsAngleExpand, CalendarEvent, CarFrontFill, Clock, GeoAltFill, PeopleFill } from 'react-bootstrap-icons';
 import Avatar from '@/components/Avatar';
 import RatingBadge from '@/components/RatingBadge';
 import TripCard from '@/components/TripCard';
@@ -65,6 +65,14 @@ const seatsText = (count: number) => `${count} ${count === 1 ? 'seat' : 'seats'}
 export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; viewer: Viewer }) {
   const [status, setStatus] = useState(viewer.requestStatus);
   const [busy, setBusy] = useState(false);
+  // "Bigger map" fills the window with the route map; Escape or the same button closes it
+  const [bigMap, setBigMap] = useState(false);
+  useEffect(() => {
+    if (!bigMap) return undefined;
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setBigMap(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [bigMap]);
 
   const askForSeat = async () => {
     if (!viewer.email) return;
@@ -224,9 +232,14 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
         <span className={styles.code} data-testid="ride-code">Ride #{ride.id}</span>
       </header>
       <div className={styles.layout}>
-        <div className={styles.mapPane} hidden={stage === 'trip'}>
+        <div className={styles.mapPane} hidden={stage === 'trip'} data-big={bigMap}>
           {stage !== 'trip' && (
-            <RideRouteMap pickup={ride.pickup} destination={ride.destination} from={ride.from} to={ride.to} />
+            <>
+              <RideRouteMap pickup={ride.pickup} destination={ride.destination} from={ride.from} to={ride.to} />
+              <button type="button" className={styles.bigger} aria-pressed={bigMap} onClick={() => setBigMap(!bigMap)}>
+                {bigMap ? <><ArrowsAngleContract aria-hidden="true" /> Smaller map</> : <><ArrowsAngleExpand aria-hidden="true" /> Bigger map</>}
+              </button>
+            </>
           )}
         </div>
         <div className={styles.sheet}>

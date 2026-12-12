@@ -30,6 +30,11 @@ export class RideDetailsPage extends BasePage {
     return this.page.getByRole('main').locator('dl > div').filter({ has: this.page.getByText(name, { exact: true }) }).locator('dd');
   }
 
+  /** The "Bigger map" / "Smaller map" toggle over the route map (#229). */
+  mapSizeButton(): Locator {
+    return this.page.getByRole('main').getByRole('button', { name: /(Bigger|Smaller) map/ });
+  }
+
   ratingBadges(driver: string): Locator {
     return this.page.getByTestId('ride-driver').filter({ hasText: driver }).getByTestId('rating-badge');
   }

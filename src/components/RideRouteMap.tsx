@@ -26,12 +26,26 @@ function ZoomToRoute({ points }: { points: LatLngTuple[] }) {
   useEffect(() => {
     if (points.length > 1) map.fitBounds(points, { padding: [35, 35] });
   }, [map, points]);
+  // the ride page can enlarge the map (#229); redraw tiles and refit when the box changes size
+  useEffect(() => {
+    const box = map.getContainer();
+    let last = `${box.clientWidth}x${box.clientHeight}`;
+    const observer = new ResizeObserver(() => {
+      const size = `${box.clientWidth}x${box.clientHeight}`;
+      if (size === last) return;
+      last = size;
+      map.invalidateSize();
+      if (points.length > 1) map.fitBounds(points, { padding: [35, 35] });
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [map, points]);
   return null;
 }
 
 export default function RideRouteMap({ pickup, destination, from, to }: Props) {
   const [route, setRoute] = useState<LatLngTuple[]>([]);
-  const [details, setDetails] = useState<{ miles: number; minutes: number } | null>(null);
+  const [details, setDetails] = useState<{ miles: number } | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -47,7 +61,7 @@ export default function RideRouteMap({ pickup, destination, from, to }: Props) {
         const first = data.routes?.[0];
         if (data.code !== 'Ok' || !first) throw new Error('No driving route found');
         setRoute(first.geometry.coordinates.map(([lon, lat]) => [lat, lon]));
-        setDetails({ miles: first.distance / 1609.344, minutes: first.duration / 60 });
+        setDetails({ miles: first.distance / 1609.344 });
       })
       .catch((err: unknown) => {
         if (!(err instanceof Error && err.name === 'AbortError')) setError(true);
@@ -74,7 +88,8 @@ export default function RideRouteMap({ pickup, destination, from, to }: Props) {
         <ZoomToRoute points={bounds} />
       </MapContainer>
       <div className="px-4 py-3 small">
-        {details && <strong>Estimated route: {details.miles.toFixed(1)} miles · {Math.round(details.minutes)} minutes</strong>}
+        {/* distance only: the arrival time on the ride page and Find comes from one estimate (tripMinutes), so two different times never show */}
+        {details && <strong>Estimated route: {details.miles.toFixed(1)} miles</strong>}
         {!details && !error && <span className="text-muted">Loading driving route...</span>}
         {error && <span className="text-muted">Route unavailable right now. Pickup and destination markers are still shown.</span>}
         <div className="text-muted mt-1">Demo route only. Traffic and travel times may vary.</div>

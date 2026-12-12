@@ -217,6 +217,14 @@ test('signed out, an open ride asks you to sign in to request, and an empty sear
     const title = page.getByRole('heading', { level: 1 });
     expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await details.hasCleanLayout(isMobile);
+    // Bigger map fills the window; Escape puts it back
+    await details.mapSizeButton().click();
+    await expect(details.mapSizeButton()).toHaveText('Smaller map');
+    const map = page.getByRole('main').locator('.leaflet-container');
+    const viewport = page.viewportSize()!;
+    await expect.poll(async () => (await map.boundingBox())?.height ?? 0).toBeGreaterThan(viewport.height * 0.8);
+    await page.keyboard.press('Escape');
+    await expect(details.mapSizeButton()).toHaveText('Bigger map');
 
     const find = new FindRidePage(page);
     await page.goto('/rides?from=Nowhere%20Town&to=Nowhere%20Else');
