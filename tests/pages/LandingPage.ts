@@ -6,7 +6,7 @@ export class LandingPage extends BasePage {
   readonly path = '/';
 
   heading(): Locator {
-    return this.page.getByRole('heading', { level: 1, name: /^(Manoa Carpool|Never be late to class again\.)$/ });
+    return this.page.getByRole('heading', { level: 1, name: /^(Manoa Carpool|Find a ride to UH Mānoa\.)$/ });
   }
 
   /** Signed-out story: the first sign-up button, in the hero. */

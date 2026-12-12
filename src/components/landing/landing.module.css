@@ -441,7 +441,12 @@
 @keyframes nudge { 50% { transform: translateY(6px); } }
 
 /* ---------- hero: lands as it is, with a soft map and floating things around the title ---------- */
-.heroSection { min-height: calc(100svh - 72px); place-items: center; }
+.heroSection {
+  min-height: calc(100svh - 72px);
+  place-items: center;
+  color: var(--paper);
+  background: linear-gradient(var(--pine) 85%, transparent);
+}
 
 /* Fades the map out toward the bottom, so it never ends at a hard edge when Safari's toolbar
    hides and the screen grows taller than the hero. */
@@ -489,7 +494,7 @@
   backdrop-filter: blur(6px);
   translate: -50% -50%;
   rotate: var(--tilt);
-  animation: drift 9s ease-in-out infinite alternate;
+  animation: drift 14s ease-in-out infinite alternate;
 }
 
 .heroSection[data-paused] .floater,
@@ -499,8 +504,8 @@
 
 @keyframes drift {
   0% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(6px, -14px, 0) rotate(4deg); }
-  100% { transform: translate3d(-5px, 8px, 0) rotate(-3deg); }
+  50% { transform: translate3d(4px, -8px, 0) rotate(2deg); }
+  100% { transform: translate3d(-3px, 5px, 0) rotate(-2deg); }
 }
 
 
@@ -868,7 +873,7 @@
 
 .bigAsk {
   margin: 0;
-  font-size: clamp(2.2rem, 6.5vw, 4.75rem);
+  font-size: clamp(1.8rem, 4vw, 3rem);
   font-weight: 650;
   letter-spacing: -0.045em;
   line-height: 1;
@@ -925,7 +930,7 @@
   margin: 0;
   padding: 8px 0;
   list-style: none;
-  animation: marquee 48s linear infinite;
+  animation: marquee 80s linear infinite;
 }
 
 .marquee[data-reverse] { rotate: 2deg; margin-top: -6px; }
@@ -1011,6 +1016,10 @@
 
 @media (max-width: 760px) and (max-height: 760px) {
   .miniMap { display: none; }
+  .heroSection { padding-block: 30px 60px; }
+  .hero, .heroCta { gap: 10px; }
+  .titleLogo { width: 56px; }
+  .floater:nth-child(n + 3) { display: none; }
 }
 
 .landing[data-reduced] :is(.marqueeTrack, .riderHalo, .dots i, .floater, .scrollHint, .nextHint svg) { animation: none; }

@@ -21,7 +21,7 @@ function mapHeadline({ rides, ridesSharedThisSemester, semesterLabel }: Props) {
     return `${ridesSharedThisSemester} ${ridesSharedThisSemester === 1 ? 'ride' : 'rides'} shared in ${semesterLabel}.`;
   }
   if (rides.length > 0) return `${rides.length} ${rides.length === 1 ? 'ride' : 'rides'} open on the board right now.`;
-  return 'Rides to UH Mānoa from every side of Oʻahu.';
+  return 'No open rides right now. Driving to UH Mānoa? Offer a seat.';
 }
 
 /* The texts between sections. Times are seconds into each exchange. */
@@ -41,7 +41,7 @@ const HOW_LONG: readonly Message[] = [
 const POINTS: readonly Message[] = [
   { from: 'them', text: 'how much points u get', at: 0.5 },
   { from: 'me', text: 'brah what u mean points???', at: 3.2 },
-  { from: 'them', text: 'wait lemme flex on you rq', at: 5.5 },
+  { from: 'them', text: 'wait lemme flex on you rq', at: 5.1 },
 ];
 
 /**
@@ -224,7 +224,7 @@ const SignedOutLanding = (props: Props) => {
               <PickupScene />
               <RatingsScene />
             </Row>
-            {shows('points') && <Interlude part="points" label="Points" messages={POINTS} seconds={8.5} />}
+            {shows('points') && <Interlude part="points" label="Points" messages={POINTS} seconds={7.8} />}
             <Row part="leaderboard-prizes" tone="dark">
               <PodiumScene />
               <PrizesScene />

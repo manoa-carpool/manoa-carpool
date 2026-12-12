@@ -83,8 +83,8 @@ export const BrandHero = () => {
       <div className={styles.hero} data-story-content>
         <Image src="/logo.svg" alt="" width={96} height={96} className={styles.titleLogo} priority />
         <p className={styles.wordmark}>Mānoa Carpool</p>
-        <h1>Never be late to class again.</h1>
-        <p className={styles.heroSub}>Find UH Mānoa students already driving your way.</p>
+        <h1>Find a ride to UH Mānoa.</h1>
+        <p className={styles.heroSub}>Sign up with your @hawaii.edu email to find a driver or offer a seat.</p>
         <div className={styles.heroCta}>
           <Link href="/auth/signup" className={styles.primaryButton}>Sign up</Link>
           <p className={styles.heroAccount}>
@@ -98,8 +98,8 @@ export const BrandHero = () => {
   );
 };
 
-/** Texts play this much of their written time: a touch quicker than real life. */
-export const TEXT_PACE = 0.8;
+/** Scale the four chats before sign-up without changing the closing conversation. */
+export const TEXT_PACE = 0.56;
 
 export type Message = {
   from: 'me' | 'them';
@@ -316,6 +316,7 @@ export const Interlude = ({ part, label, messages, seconds }: { part: string; la
 /** Keep one hint on screen across gaps, until the next scene has visible content. */
 export const NextHint = ({ root }: { root: RefObject<HTMLElement | null> }) => {
   const show = useMotionValue(0);
+  const opacity = useSpring(show, { stiffness: 70, damping: 18 });
   const lastCheck = useRef(-80);
   useAnimationFrame((time) => {
     const landing = root.current;
@@ -332,13 +333,13 @@ export const NextHint = ({ root }: { root: RefObject<HTMLElement | null> }) => {
         const visibleHeight = Math.min(rect.bottom, viewport) - Math.max(rect.top, 72);
         if (visibleHeight >= 16 && rect.right > 0 && rect.left < window.innerWidth && Number(getComputedStyle(content).opacity) >= 0.2) {
           show.set(0);
+          if (content.closest('[data-story-chat]') && opacity.get() > 0) opacity.jump(0);
           return;
         }
       }
     }
     show.set(landing.getBoundingClientRect().bottom > viewport ? 1 : 0);
   });
-  const opacity = useSpring(show, { stiffness: 70, damping: 18 });
   const y = useTransform(opacity, [0, 1], [10, 0]);
   const visibility = useTransform(opacity, (value) => value > 0.04 ? 'visible' : 'hidden');
   return (
