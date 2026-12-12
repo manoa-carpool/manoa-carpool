@@ -119,7 +119,7 @@
 }
 
 .mapPane :global(.ride-route-map) {
-  height: clamp(220px, 40dvh, 380px);
+  height: clamp(210px, 35dvh, 380px);
 }
 
 /* phones: the whole route name wraps onto a second line instead of being cut off */
@@ -152,8 +152,8 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px 16px 32px;
+  gap: 10px;
+  padding: 16px 16px 32px;
   border-radius: 20px 20px 0 0;
   background: var(--paper);
 }
@@ -318,6 +318,13 @@
   font-weight: 650;
   cursor: pointer;
 }
+
+.fold summary::after {
+  content: '+';
+  margin-left: auto;
+}
+
+.fold[open] summary::after { content: '−'; }
 
 .foldBody {
   display: grid;

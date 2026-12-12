@@ -177,6 +177,8 @@ const FindRideClient = ({
 
   const ranked = useMemo(() => rankRides(visibleRides, pickup, dropoff), [visibleRides, pickup, dropoff]);
   const pinned = Boolean(pickup || dropoff);
+  const hasDestination = Boolean(draft.to.trim() || dropoff);
+  const hasTime = Boolean(draft.day || draft.time);
   // pins rank by distance unless the rider picked another order
   const order: Sort = sort === 'closest' && !pinned ? 'soonest' : pinned && sort === 'soonest' ? 'closest' : sort;
   const listed = useMemo(() => {
@@ -274,7 +276,7 @@ const FindRideClient = ({
             list="ride-areas"
             value={draft[key]}
             onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
-            placeholder={isPickup ? 'Starting from (optional)' : 'Where to?'}
+            placeholder={isPickup ? 'Start (optional)' : 'Where to?'}
             autoComplete="off"
           />
         )}
@@ -327,7 +329,7 @@ const FindRideClient = ({
               {mode === 'pickup' ? 'Tap the map to drop your pickup pin.' : 'Tap the map to drop where you’re going.'}
             </p>
 
-            {(draft.to.trim() || dropoff || draft.day || draft.time || pickingDay) && (
+            {(hasDestination || hasTime || pickingDay) && (
               <>
                 <div className={styles.label} id="when-label">When?</div>
                 <div className={styles.chips} role="group" aria-labelledby="when-label">
@@ -372,7 +374,13 @@ const FindRideClient = ({
             </div>
             {locationError && <p className={styles.error} role="alert">{locationError}</p>}
 
-            <button className={styles.primary} type="submit">Show rides</button>
+            <button
+              className={styles.primary}
+              type="submit"
+              disabled={!hasDestination && !draft.from.trim() && !pickup && !hasTime && !draft.seats && !draft.dir}
+            >
+              Show rides
+            </button>
             <button className={styles.textButton} type="button" onClick={browseAll}>Or browse all rides</button>
           </form>
         </div>

@@ -12,6 +12,7 @@ test('a rider can drop pickup and drop-off pins and see rides ranked by distance
 
   await expect(findRidePage.map().locator('.leaflet-container')).toBeVisible();
   await expect(findRidePage.map().locator('.leaflet-marker-icon')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Show rides' })).toBeDisabled();
 
   // pins only go on Oʻahu: a phone that says it's on Maui doesn't set a pickup
   await page.context().grantPermissions(['geolocation']);

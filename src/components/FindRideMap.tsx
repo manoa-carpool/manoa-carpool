@@ -159,7 +159,7 @@ export default function FindRideMap({
                 <ul className={styles.popupList}>
                   {group.rides.map((ride) => (
                     <li key={ride.id}>
-                      <button type="button" onClick={() => onSelectRide?.(ride.id)}>
+                      <button type="button" onClick={() => onSelectRide(ride.id)}>
                         {ride.day} {ride.time} → {ride.to}
                         <span>{ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} · Driver {ride.driver}</span>
                       </button>

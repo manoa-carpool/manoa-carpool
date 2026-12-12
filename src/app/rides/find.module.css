@@ -271,7 +271,7 @@
 
 .chips button {
   min-height: 38px;
-  padding: 7px 10px;
+  padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: #fff;
@@ -332,7 +332,13 @@
   font-weight: 700;
 }
 
-.primary:hover {
+.primary:disabled {
+  background: #d1d9d3;
+  color: #405346;
+  box-shadow: none;
+}
+
+.primary:hover:not(:disabled) {
   background: #0a3328;
 }
 
@@ -683,6 +689,9 @@ button.pill::after {
 /* the phone header is one slim row (#229) */
 @media (max-width: 767.98px) {
   .sheet { gap: 10px; padding-top: 16px; }
+  .sheet:has(.timeRow) .mapHint { display: none; }
+  .sheet:has(.timeRow) .primary { margin-top: 0; }
+  .sheet:has(.timeRow) { gap: 6px; }
   .mapPane { height: clamp(180px, 32dvh, 320px); }
 
   .page {
