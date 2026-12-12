@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './auth-utils';
-import { ChangePasswordPage, DrivePage, FindRidePage, ProfilePage, SignInPage, SignUpPage } from './pages';
+import { ChangePasswordPage, DrivePage, FindRidePage, ProfilePage, RideDetailsPage, SignInPage, SignUpPage } from './pages';
 import { makeTestUser, removeTestUser } from './test-users';
 
 // M2 (E62) availability tests for submitting forms with valid input.
@@ -33,7 +33,10 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
     await findRide.goto();
     await findRide.showAllRides();
     await findRide.openRideWithNotes(notes, 'Silver Toyota Corolla');
-    await expect(findRide.page.getByText('Car: Silver Toyota Corolla', { exact: true })).toBeVisible();
+    // the driver's own ride page leads with the trip card; the car is under Ride details (#229)
+    const details = new RideDetailsPage(findRide.page);
+    await details.openDetails();
+    await expect(details.detail('Car')).toHaveText('Silver Toyota Corolla');
   } finally {
     await removeTestUser(driver.id);
   }

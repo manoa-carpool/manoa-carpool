@@ -59,8 +59,10 @@ export class FindRidePage extends BasePage {
   async search(from: string, to: string): Promise<void> {
     // The navbar appears after client hydration and the session check.
     await this.navbar().waitFor({ state: 'visible' });
-    await this.page.getByLabel('Starting location').fill(from);
-    await this.page.getByLabel('Destination').fill(to);
+    // scoped to main: React streams the page into a hidden copy first, which also matches
+    const main = this.page.getByRole('main');
+    await main.getByLabel('Starting location').fill(from);
+    await main.getByLabel('Destination').fill(to);
     await this.page.getByRole('button', { name: 'Show rides' }).click();
   }
 

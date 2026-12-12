@@ -497,8 +497,7 @@ input:focus-visible {
 }
 
 @media (max-width: 767.98px) {
-  .drive-mobile .container,
-  .ride-details-mobile .container {
+  .drive-mobile .container {
     width: 100%;
     max-width: 100%;
     padding-inline: 12px;
@@ -526,8 +525,7 @@ input:focus-visible {
     min-width: 0;
   }
 
-  .drive-mobile .btn,
-  .ride-details-mobile .btn {
+  .drive-mobile .btn {
     min-height: 44px;
     min-width: 44px;
     white-space: normal;
@@ -540,34 +538,6 @@ input:focus-visible {
 
   .drive-mobile [data-testid='seat-request'] > div {
     flex-wrap: wrap;
-  }
-
-  .ride-details-mobile .ride-route-map {
-    height: 220px;
-    isolation: isolate;
-  }
-
-  .ride-details-mobile.has-seat-action {
-    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .ride-details-mobile .ride-seat-action {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 1020;
-    padding: 12px 16px;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    background: #fff;
-    border-top: 1px solid #e6e1d6;
-    box-shadow: 0 -4px 16px rgb(0 0 0 / 10%);
-  }
-
-  .ride-details-mobile .ride-seat-action .btn {
-    width: 100%;
-    min-height: 48px;
-    font-size: 16px;
   }
 }
 
@@ -678,35 +648,4 @@ input:focus-visible {
 
 @keyframes site-toast-in {
   from { transform: translateY(-10px); opacity: 0; }
-}
-
-/* #216: ride info folds under the Trip card for people on the ride */
-.ride-info-open > summary {
-  display: none;
-}
-
-.ride-info-fold > summary {
-  padding: 14px 18px;
-  margin-bottom: 1rem;
-  border: 1px solid #e1e8e3;
-  border-radius: 14px;
-  background: #fffdf9;
-  color: #103c30;
-  cursor: pointer;
-  font-weight: 700;
-}
-
-/* #216: rows inside the Ride info section must not stick out past a phone screen */
-@media (max-width: 767.98px) {
-  .ride-info-fold,
-  .ride-info-open {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .ride-info-fold .row,
-  .ride-info-open .row {
-    --bs-gutter-x: 0;
-    margin-inline: 0;
-  }
 }

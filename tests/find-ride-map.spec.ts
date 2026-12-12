@@ -44,7 +44,7 @@ test('a rider answers where to and when, then sees only matching rides', async (
   await expect(findRidePage.availableRides()).toHaveCount(0);
 
   await page.getByRole('group', { name: 'Popular places' }).getByRole('button', { name: 'UH Mānoa' }).click();
-  await page.getByLabel('Starting location').fill('Kapolei');
+  await page.getByRole('main').getByLabel('Starting location').fill('Kapolei');
   await page.getByRole('button', { name: 'Show rides' }).click();
 
   const rides = findRidePage.rideListings();
@@ -52,5 +52,5 @@ test('a rider answers where to and when, then sees only matching rides', async (
   await expect(rides.filter({ hasNotText: 'Kapolei' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Back to search' }).click();
-  await expect(page.getByLabel('Starting location')).toHaveValue('Kapolei');
+  await expect(page.getByRole('main').getByLabel('Starting location')).toHaveValue('Kapolei');
 });

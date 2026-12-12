@@ -10,12 +10,28 @@ export class RideDetailsPage extends BasePage {
     this.path = `/rides/${rideId}`;
   }
 
+  /** The route title, e.g. "Kapolei to UH Mānoa" (#229). */
   heading(): Locator {
-    return this.page.getByRole('heading', { name: 'Ride Details', exact: true });
+    return this.page.getByRole('main').getByRole('heading', { level: 1, name: / to / });
+  }
+
+  /** Scoped to main: React streams the page into a hidden copy first, which also matches. */
+  rideCode(): Locator {
+    return this.page.getByRole('main').getByTestId('ride-code');
+  }
+
+  /** Opens the "Ride details" fold (car, seats, note, riders). */
+  async openDetails(): Promise<void> {
+    await this.page.getByRole('main').getByText('Ride details', { exact: true }).click();
+  }
+
+  /** One row in the "Ride details" fold, e.g. detail('Car'). */
+  detail(name: string): Locator {
+    return this.page.getByRole('main').locator('dl > div').filter({ has: this.page.getByText(name, { exact: true }) }).locator('dd');
   }
 
   ratingBadges(driver: string): Locator {
-    return this.page.getByRole('heading', { level: 3 }).filter({ hasText: driver }).getByTestId('rating-badge');
+    return this.page.getByTestId('ride-driver').filter({ hasText: driver }).getByTestId('rating-badge');
   }
 
   currentPath(): string {
@@ -23,7 +39,7 @@ export class RideDetailsPage extends BasePage {
   }
 
   notes(text: string): Locator {
-    return this.page.getByText(text, { exact: true });
+    return this.page.getByRole('main').getByText(text, { exact: true });
   }
 
   async requestSeat(): Promise<void> {
