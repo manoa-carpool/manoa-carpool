@@ -341,10 +341,13 @@
 
 .presets {
   margin-bottom: 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--soft);
+}
+
+.presets summary {
+  padding-block: 6px;
+  color: var(--pine);
+  font-size: .9rem;
+  font-weight: 600;
 }
 
 .presets .chips {

@@ -36,6 +36,12 @@ export class DrivePage extends BasePage {
   }
 
   /** Back to the Offer a Ride steps. */
+  async openClassTimes(): Promise<void> {
+    const summary = this.page.locator('summary').filter({ hasText: 'Use a class time' });
+    await expect(summary).toBeVisible();
+    if (!await this.page.getByRole('group', { name: 'Class days' }).isVisible()) await summary.click();
+  }
+
   async showOfferForm(): Promise<void> {
     await this.page.getByRole('group', { name: 'Drive' }).getByRole('button', { name: 'Offer a ride' }).click();
     await this.page.getByRole('main').getByRole('heading', { level: 1, name: 'Where are you driving?' }).waitFor();

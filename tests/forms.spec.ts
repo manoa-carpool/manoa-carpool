@@ -70,6 +70,7 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await next.click();
+  await drivePage.openClassTimes();
   if ((page.viewportSize()?.width ?? 0) >= 900) await drivePage.checkRouteLocked();
   for (const pattern of ['Mon/Wed/Fri', 'Tue/Thu']) {
     await page.getByRole('button', { name: pattern, exact: true }).click();
@@ -88,6 +89,7 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'Kailua' });
   await next.click();
+  await drivePage.openClassTimes();
   await page.getByRole('button', { name: 'After 3:00', exact: true }).click();
   await checkDay([2, 4], '15:15');
 
@@ -96,6 +98,7 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await next.click();
+  await drivePage.openClassTimes();
   const selected = await departure.inputValue();
   await departure.fill(`${selected.slice(0, 10)}T23:45`);
   await expect(departure).toHaveValue(`${selected.slice(0, 10)}T23:45`);

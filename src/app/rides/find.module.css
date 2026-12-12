@@ -692,7 +692,7 @@ button.pill::after {
   .sheet:has(.timeRow) .mapHint { display: none; }
   .sheet:has(.timeRow) .primary { margin-top: 0; }
   .sheet:has(.timeRow) { gap: 6px; }
-  .mapPane { height: clamp(180px, 32dvh, 320px); }
+  .mapPane { height: clamp(180px, 30dvh, 320px); }
 
   .page {
     --nav: 52px;

@@ -558,7 +558,8 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
               ))}
             </div>
             {presets.length > 0 && (
-              <div className={styles.presets}>
+              <details className={styles.presets}>
+                <summary>Use a class time</summary>
                 <div className={styles.presetsHead}>
                   <span>{toCampus ? 'Get me there for a' : 'Leave campus'}</span>
                   <div className={styles.days} role="group" aria-label="Class days">
@@ -587,7 +588,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
                     </button>
                   ))}
                 </div>
-              </div>
+              </details>
             )}
             <Controller
               name="departureTime"
