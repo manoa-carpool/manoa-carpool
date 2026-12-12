@@ -221,3 +221,32 @@ test('signed out, an open ride asks you to sign in to request, and an empty sear
     await find.hasCleanLayout(isMobile);
   });
 });
+
+test('past rides with two riders list each rider on one line with Rate and Report', async ({ getUserPage, isMobile }, testInfo) => {
+  await withUsers(['Twoseat', 'Lineone', 'Linetwo'], testInfo.project.name, async ([driver, first, second]) => {
+    // both confirmed at the drop-off, so only rating and reporting are left (the screenshot in #229)
+    const done = {
+      status: 'ACCEPTED' as const, pickedUpAt: hoursFromNow(-26), driverConfirmed: true, riderConfirmed: true,
+      driverLocVerified: true, riderLocVerified: true, pointsAwarded: true,
+    };
+    const ride = await makeRide(driver.id, -26, [
+      { riderId: first.id, pickupCode: '1234', ...done },
+      { riderId: second.id, pickupCode: '5678', ...done },
+    ], { status: 'COMPLETED' });
+    const page = await getUserPage(driver.email, 'changeme');
+    const lists = new MyRidesLists(page);
+    await lists.goto();
+    const row = lists.rowById(lists.past, ride.id);
+    for (const name of ['Lineone T.', 'Linetwo T.']) {
+      const line = row.getByTestId('ride-feedback').filter({ hasText: name });
+      const rate = line.getByRole('button', { name: `Rate ${name}` });
+      await expect(rate).toBeVisible();
+      await expect(line.getByRole('button', { name: `Report ${name}` })).toBeVisible();
+      // name and buttons share one line, not a stacked block
+      const nameBox = await line.getByText(name, { exact: true }).boundingBox();
+      const rateBox = await rate.boundingBox();
+      expect(Math.abs((nameBox!.y + nameBox!.height / 2) - (rateBox!.y + rateBox!.height / 2))).toBeLessThan(12);
+    }
+    await new MyRidesPage(page).hasCleanLayout(isMobile);
+  });
+});

@@ -71,7 +71,16 @@ function Entry({ entry, showName, ratingOnly }: { entry: FeedbackEntry; showName
 
   return (
     <div className={styles.feedback} data-testid="ride-feedback">
-      {showName && <span className={styles.feedbackName}>{entry.otherName}</span>}
+      {/* who this line is about, with its status notes under the name, so the buttons keep one line */}
+      <div className={styles.feedbackWho}>
+        {showName && <span className={styles.feedbackName}>{entry.otherName}</span>}
+        {!ratingOnly && myConfirmed && myVerified && (
+          <span className={styles.feedbackNote} data-testid="location-verified"><GeoAltFill aria-hidden="true" /> Verified by location</span>
+        )}
+        {!ratingOnly && myConfirmed && !otherConfirmed && (
+          <span className={styles.feedbackNote}>Waiting for {entry.otherName} to confirm</span>
+        )}
+      </div>
       <div className={styles.feedbackActions}>
         {!ratingOnly && !myConfirmed && (
           <button
@@ -108,20 +117,16 @@ function Entry({ entry, showName, ratingOnly }: { entry: FeedbackEntry; showName
             <GeoAltFill aria-hidden="true" /> Verify at drop-off
           </button>
         )}
-        {!ratingOnly && myConfirmed && myVerified && (
-          <span className={styles.feedbackNote} data-testid="location-verified"><GeoAltFill aria-hidden="true" /> Verified by location</span>
-        )}
-        {!ratingOnly && myConfirmed && !otherConfirmed && (
-          <span className={styles.feedbackNote}>Waiting for {entry.otherName} to confirm</span>
-        )}
         {bothConfirmed && !rated && (
           <button
             type="button"
             className={`btn ${styles.rateButton}`}
             aria-expanded={panel === 'rate'}
+            aria-label={showName ? rateLabel : undefined}
             onClick={() => setPanel(panel === 'rate' ? null : 'rate')}
           >
-            {rateLabel}
+            {/* the name is already on this line, so the button just says Rate */}
+            {showName ? 'Rate' : rateLabel}
           </button>
         )}
         {bothConfirmed && rated && (
@@ -131,10 +136,11 @@ function Entry({ entry, showName, ratingOnly }: { entry: FeedbackEntry; showName
           <button
             type="button"
             className={styles.reportLink}
+            aria-label={showName ? `Report ${entry.otherName}` : undefined}
             aria-expanded={panel === 'report'}
             onClick={() => setPanel(panel === 'report' ? null : 'report')}
           >
-            <Flag aria-hidden="true" /> Report
+            <Flag aria-hidden="true" /> <span className={showName ? styles.reportWord : undefined}>Report</span>
           </button>
         )}
       </div>
