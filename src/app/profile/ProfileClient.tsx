@@ -33,8 +33,6 @@ type Props = {
   invite?: InviteData | null;
 };
 
-type Tab = 'rider' | 'driver';
-
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 // Same cursor tilt as the My Rides pass; written straight to CSS so pointer moves don't re-render.
@@ -58,10 +56,10 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
   const [chosenAvatar, setChosenAvatar] = useState(avatar);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [avatarStatus, setAvatarStatus] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
-  const [editingCarId, setEditingCarId] = useState<number | null>(null);
+  // A new car has no id. Undefined keeps the form closed.
+  const [editingCarId, setEditingCarId] = useState<number | null>();
   const [carPending, setCarPending] = useState(false);
   const [carStatus, setCarStatus] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
-  const [tab, setTab] = useState<Tab>('rider');
   const [status, setStatus] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
   const {
     register,
@@ -124,7 +122,7 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
       : await changeCar(() => addCar(values), 'Car added.');
     if (saved) {
       form.reset();
-      setEditingCarId(null);
+      setEditingCarId(undefined);
     }
   };
 
@@ -152,10 +150,133 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
       <div className={styles.container}>
         <header className={styles.header}>
           <h1>Profile</h1>
-          <p>What other UH students see when you ride or drive together.</p>
         </header>
 
         <div className={styles.layout}>
+          <details className={styles.avatarPicker}>
+            <summary>
+              <Avatar name={name} initials={initials} avatar={chosenAvatar} size={36} />
+              Change avatar
+            </summary>
+            <div className={styles.avatarGrid}>
+              {PRESET_AVATARS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={chosenAvatar === key}
+                  disabled={savingAvatar}
+                  onClick={() => chooseAvatar(key)}
+                >
+                  <Avatar name={label} avatar={key} />
+                </button>
+              ))}
+            </div>
+            {avatarStatus && (
+              <p className={avatarStatus.kind === 'error' ? styles.error : undefined}
+                role={avatarStatus.kind === 'error' ? 'alert' : 'status'}
+              >
+                {avatarStatus.text}
+              </p>
+            )}
+          </details>
+
+          <section className={styles.editor} aria-labelledby="name-heading">
+            <form onSubmit={handleSubmit(save)} noValidate aria-label="Edit profile">
+              <div className={styles.panel}>
+                <h2 id="name-heading">Name and area</h2>
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label htmlFor="firstName">First name</label>
+                    <input id="firstName" autoComplete="given-name" aria-invalid={!!errors.firstName} {...register('firstName')} />
+                    {fieldError(errors.firstName?.message)}
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="lastName">Last name</label>
+                    <input id="lastName" autoComplete="family-name" aria-invalid={!!errors.lastName} {...register('lastName')} />
+                    {fieldError(errors.lastName?.message)}
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="homeArea">Home area</label>
+                  <select id="homeArea" {...register('homeArea')}>
+                    <option value="">Choose your area</option>
+                    {AREAS.filter((item) => item.id !== 'manoa-campus').map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                  <p className={styles.hint}>Just the neighborhood. We never ask for your street address.</p>
+                </div>
+              </div>
+              <div className={styles.saveBar}>
+                <p role="status" className={status?.kind === 'error' ? styles.statusError : styles.status}>
+                  {status?.text ?? (isDirty ? 'Unsaved changes' : '')}
+                </p>
+                <button type="submit" className={styles.save} disabled={isSubmitting}>
+                  {isSubmitting ? 'Saving…' : 'Save profile'}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className={`${styles.editor} ${styles.panel}`} aria-labelledby="cars-heading">
+            <h2 id="cars-heading">Cars</h2>
+            {cars.length === 0 && <p className={styles.hint}>Add a car to offer rides.</p>}
+            {cars.length > 0 && (
+              <ul className={styles.cars} aria-label="Saved cars">
+                {cars.map((car) => (
+                  <li key={car.id}>
+                    <div><b>{car.description}</b><p>{plural(car.seats, 'seat')}</p></div>
+                    <div className={styles.carControls}>
+                      {car.id === activeCarId ? <span>Active car</span> : (
+                        <button type="button" disabled={carPending} onClick={() => changeCar(() => setActiveCar(car.id), 'Active car changed.')}>
+                          Use this car
+                        </button>
+                      )}
+                      <button type="button" disabled={carPending} onClick={() => setEditingCarId(car.id)}>Edit</button>
+                      <button
+                        type="button"
+                        disabled={carPending}
+                        onClick={async () => {
+                          if (await changeCar(() => removeCar(car.id), 'Car removed.') && editingCarId === car.id) {
+                            setEditingCarId(undefined);
+                          }
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {editingCarId === undefined ? (
+              <div className={styles.carControls}>
+                <button type="button" onClick={() => setEditingCarId(null)} disabled={carPending}>Add car</button>
+              </div>
+            ) : (
+              <form key={editingCar?.id ?? 'new'} className={styles.carForm} onSubmit={saveCar} aria-label={editingCar ? 'Edit car' : 'Add a car'}>
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label htmlFor="car-description">Car description</label>
+                    <input id="car-description" name="description" placeholder="e.g. Silver Toyota Corolla" maxLength={80} required defaultValue={editingCar?.description} disabled={carPending} />
+                  </div>
+                  <div className={`${styles.field} ${styles.narrow}`}>
+                    <label htmlFor="car-seats">Seats to offer</label>
+                    <input id="car-seats" name="seats" type="number" min={1} max={7} required defaultValue={editingCar?.seats} disabled={carPending} />
+                  </div>
+                </div>
+                <div className={styles.carControls}>
+                  <button type="submit" className={styles.save} disabled={carPending}>Save car</button>
+                  <button type="button" disabled={carPending} onClick={() => setEditingCarId(undefined)}>Cancel</button>
+                </div>
+              </form>
+            )}
+            <p role="status" className={carStatus?.kind === 'error' ? styles.statusError : styles.status}>{carStatus?.text}</p>
+            <Link className={styles.textLink} href="/drive">Go to Offer a Ride <ChevronRight aria-hidden="true" /></Link>
+          </section>
+
           <div className={styles.passShell} onPointerMove={tiltPass} onPointerLeave={resetPass}>
             <article className={styles.pass} aria-label="Your pass" data-testid="profile-pass">
               <div className={styles.passTop}>
@@ -197,148 +318,6 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
               </dl>
               <p className={styles.since}>Member since {memberSince}</p>
             </article>
-          </div>
-
-          <details className={styles.avatarPicker}>
-            <summary>Change avatar</summary>
-            <div className={styles.avatarGrid}>
-              {PRESET_AVATARS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={chosenAvatar === key}
-                  disabled={savingAvatar}
-                  onClick={() => chooseAvatar(key)}
-                >
-                  <Avatar name={label} avatar={key} />
-                </button>
-              ))}
-            </div>
-            {avatarStatus && (
-              <p className={avatarStatus.kind === 'error' ? styles.error : undefined}
-                role={avatarStatus.kind === 'error' ? 'alert' : 'status'}
-              >
-                {avatarStatus.text}
-              </p>
-            )}
-          </details>
-
-          <div className={styles.editor}>
-            <div className={styles.tabs} role="tablist" aria-label="Profile type">
-              {(['rider', 'driver'] as Tab[]).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  id={`tab-${value}`}
-                  aria-selected={tab === value}
-                  aria-controls={`panel-${value}`}
-                  onClick={() => setTab(value)}
-                >
-                  {value === 'rider' ? <PersonFill aria-hidden="true" /> : <CarFrontFill aria-hidden="true" />}
-                  {value === 'rider' ? 'Rider profile' : 'Driver profile'}
-                </button>
-              ))}
-            </div>
-
-            <section id="panel-rider" role="tabpanel" aria-labelledby="tab-rider" hidden={tab !== 'rider'}>
-              <form onSubmit={handleSubmit(save)} noValidate aria-label="Edit profile">
-                <div className={styles.panel}>
-                  <div className={styles.row}>
-                    <div className={styles.field}>
-                      <label htmlFor="firstName">First name</label>
-                      <input id="firstName" autoComplete="given-name" aria-invalid={!!errors.firstName} {...register('firstName')} />
-                      {fieldError(errors.firstName?.message)}
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor="lastName">Last name</label>
-                      <input id="lastName" autoComplete="family-name" aria-invalid={!!errors.lastName} {...register('lastName')} />
-                      {fieldError(errors.lastName?.message)}
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <label htmlFor="homeArea">Home area</label>
-                    <select id="homeArea" {...register('homeArea')}>
-                      <option value="">Choose your area</option>
-                      {AREAS.filter((item) => item.id !== 'manoa-campus').map((item) => (
-                        <option key={item.id} value={item.id}>{item.name}</option>
-                      ))}
-                    </select>
-                    <p className={styles.hint}>Just the neighborhood. We never ask for your street address.</p>
-                  </div>
-                </div>
-                <div className={styles.saveBar}>
-                  <p role="status" className={status?.kind === 'error' ? styles.statusError : styles.status}>
-                    {status?.text ?? (isDirty ? 'Unsaved changes' : '')}
-                  </p>
-                  <button type="submit" className={styles.save} disabled={isSubmitting}>
-                    {isSubmitting ? 'Saving…' : 'Save profile'}
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <section id="panel-driver" role="tabpanel" aria-labelledby="tab-driver" hidden={tab !== 'driver'} className={styles.panel}>
-              <p className={styles.lede}>
-                Fill these in to offer rides. Riders see your car so they can find you at pickup.
-              </p>
-              {cars.length > 0 && (
-                <ul className={styles.cars} aria-label="Saved cars">
-                  {cars.map((car) => (
-                    <li key={car.id}>
-                      <div><b>{car.description}</b><p>{plural(car.seats, 'seat')}</p></div>
-                      <div className={styles.carControls}>
-                        {car.id === activeCarId ? <span>Active car</span> : (
-                          <button type="button" disabled={carPending} onClick={() => changeCar(() => setActiveCar(car.id), 'Active car changed.')}>
-                            Use this car
-                          </button>
-                        )}
-                        <button type="button" disabled={carPending} onClick={() => setEditingCarId(car.id)}>Edit</button>
-                        <button
-                          type="button"
-                          disabled={carPending}
-                          onClick={async () => {
-                            if (await changeCar(() => removeCar(car.id), 'Car removed.') && editingCarId === car.id) {
-                              setEditingCarId(null);
-                            }
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <form key={editingCar?.id ?? 'new'} className={styles.carForm} onSubmit={saveCar} aria-label={editingCar ? 'Edit car' : 'Add a car'}>
-                <div className={styles.row}>
-                  <div className={styles.field}>
-                    <label htmlFor="car-description">Car description</label>
-                    <input id="car-description" name="description" placeholder="e.g. Silver Toyota Corolla" maxLength={80} required defaultValue={editingCar?.description} disabled={carPending} />
-                  </div>
-                  <div className={`${styles.field} ${styles.narrow}`}>
-                    <label htmlFor="car-seats">Seats to offer</label>
-                    <input id="car-seats" name="seats" type="number" min={1} max={7} required defaultValue={editingCar?.seats} disabled={carPending} />
-                  </div>
-                </div>
-                <div className={styles.carControls}>
-                  <button type="submit" className={styles.save} disabled={carPending}>{editingCar ? 'Save car' : 'Add car'}</button>
-                  {editingCar && <button type="button" disabled={carPending} onClick={() => setEditingCarId(null)}>Cancel</button>}
-                </div>
-              </form>
-              <p role="status" className={carStatus?.kind === 'error' ? styles.statusError : styles.status}>{carStatus?.text}</p>
-              <div className={styles.driverCard} aria-label="Driver card preview">
-                <Avatar name={name} initials={initials} avatar={chosenAvatar} className={styles.avatarSmall} />
-                <p>
-                  <b>{name}</b>
-                  <span className={styles.clamp}>{activeCar ? `${activeCar.description} · ${plural(activeCar.seats, 'seat')}` : 'Add a car and seats to show up as a driver'}</span>
-                </p>
-                <span className={styles.ratingChip}>{ratingText === 'New' ? 'New' : `★ ${ratingText}`}</span>
-              </div>
-              <Link className={styles.textLink} href="/drive">Go to Offer a Ride <ChevronRight aria-hidden="true" /></Link>
-            </section>
           </div>
 
           <InviteFriends invite={invite} />

@@ -184,7 +184,6 @@ test('a new user can fill in their profile and see it on their pass', async ({ p
   await expect(profilePage.pass()).toContainText('Home area: Kaimukī');
   await expect(profilePage.pass()).toContainText('Silver Toyota Corolla · 2 seats');
   await expect(profilePage.pass()).toContainText('Driver Pass');
-  await profilePage.tab('Driver profile').click();
   await profilePage.removeCar('Silver Toyota Corolla');
   await expect(profilePage.pass()).toContainText('Blue Honda Fit');
   await profilePage.removeCar('Blue Honda Fit');
