@@ -1,0 +1,186 @@
+import { RequestStatus, RideStatus } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
+import { areaName } from './areaName';
+import type { FeedbackEntry } from './RideFeedback';
+
+export type Status = 'Confirmed' | 'Requested' | 'Open' | 'Full' | 'Cancelled' | 'Declined';
+export type Role = 'Driver' | 'Rider';
+
+export type Ride = {
+  key: string;
+  rideId: number;
+  role: Role;
+  start: Date;
+  route: string;
+  detail: string;
+  /** The other people on the ride: the driver for a seat, or the accepted riders for a drive. */
+  people: { id: number; name: string }[];
+  status: Status;
+  isPast: boolean;
+  /** False for a drive nobody joined, so there is no one to rate. */
+  canRate: boolean;
+  /** Set for the user's own PENDING request, so the row can offer Cancel. */
+  cancellableRequestId?: number;
+  /** Past rides: confirm, rate, or report each person on the ride (#134, #139, #140). */
+  feedback: FeedbackEntry[];
+};
+
+const requestStatus: Record<RequestStatus, Status> = {
+  PENDING: 'Requested',
+  ACCEPTED: 'Confirmed',
+  DECLINED: 'Declined',
+  CANCELLED: 'Cancelled',
+};
+
+const rideStatus: Record<RideStatus, Status> = {
+  OPEN: 'Open',
+  FULL: 'Full',
+  COMPLETED: 'Confirmed',
+  CANCELLED: 'Cancelled',
+};
+
+/** "John F." style short name, so other users' full names aren't shown. */
+const shortName = (user: { firstName: string; lastName: string; email: string }): string => {
+  if (!user.firstName) return user.email.split('@')[0];
+  return user.lastName ? `${user.firstName} ${user.lastName.charAt(0)}.` : user.firstName;
+};
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** Loads the signed-in user's profile, the rides they drive, and their seat requests, as My Rides rows. */
+export const loadMyRides = async (email: string) => {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: {
+      activeCar: { select: { description: true, seats: true } },
+      ratingsReceived: { select: { score: true } },
+      ratingsGiven: { select: { rideId: true, rateeId: true } },
+      ridesDriven: {
+        include: {
+          requests: {
+            select: {
+              id: true,
+              status: true,
+              riderId: true,
+              driverConfirmed: true,
+              riderConfirmed: true,
+              driverLocVerified: true,
+              riderLocVerified: true,
+              driverLocMiles: true,
+              pointsAwarded: true,
+              rider: { select: { firstName: true, lastName: true, email: true } },
+            },
+          },
+        },
+      },
+      rideRequests: { include: { ride: { include: { driver: true } } } },
+    },
+  });
+  if (!user) return null;
+
+  const now = new Date();
+  const rated = new Set(user.ratingsGiven.map((rating) => `${rating.rideId}:${rating.rateeId}`));
+  const hasEnded = (ride: { departureTime: Date; status: RideStatus }) => (
+    ride.departureTime < now || ride.status === RideStatus.COMPLETED
+  );
+
+  const driving: Ride[] = user.ridesDriven.map((ride) => {
+    const riders = ride.requests.filter((r) => r.status === RequestStatus.ACCEPTED).length;
+    const waiting = ride.requests.filter((r) => r.status === RequestStatus.PENDING).length;
+    const isPast = hasEnded(ride);
+    let detail = riders > 0 ? plural(riders, 'rider') : 'No riders yet';
+    if (isPast) detail = riders > 0 ? `Gave ${plural(riders, 'rider')} a ride` : 'No riders';
+    else if (waiting > 0) detail += ` · ${plural(waiting, 'request')} waiting`;
+    return {
+      key: `ride-${ride.id}`,
+      rideId: ride.id,
+      role: 'Driver',
+      start: ride.departureTime,
+      route: `${areaName(ride.origin)} → ${areaName(ride.destination)}`,
+      detail,
+      people: ride.requests
+        .filter((r) => r.status === RequestStatus.ACCEPTED)
+        .map((r) => ({ id: r.riderId, name: shortName(r.rider) })),
+      status: rideStatus[ride.status],
+      isPast,
+      canRate: riders > 0,
+      feedback: ride.requests
+        .filter((r) => r.status === RequestStatus.ACCEPTED)
+        .map((r) => ({
+          requestId: r.id,
+          rideId: ride.id,
+          otherId: r.riderId,
+          otherName: shortName(r.rider),
+          myRole: 'Driver' as const,
+          myConfirmed: r.driverConfirmed,
+          otherConfirmed: r.riderConfirmed,
+          myVerified: Boolean(r.driverLocVerified),
+          otherVerified: Boolean(r.riderLocVerified),
+          myMiles: r.driverLocMiles,
+          pointsAwarded: r.pointsAwarded,
+          rated: rated.has(`${ride.id}:${r.riderId}`),
+        })),
+    };
+  });
+
+  const riding: Ride[] = user.rideRequests.map((request) => ({
+    key: `request-${request.id}`,
+    rideId: request.rideId,
+    role: 'Rider',
+    start: request.ride.departureTime,
+    route: `${areaName(request.ride.origin)} → ${areaName(request.ride.destination)}`,
+    detail: `With ${shortName(request.ride.driver)}`,
+    people: [{ id: request.ride.driverId, name: shortName(request.ride.driver) }],
+    status: request.ride.status === RideStatus.CANCELLED ? 'Cancelled' : requestStatus[request.status],
+    isPast: hasEnded(request.ride),
+    canRate: true,
+    cancellableRequestId: request.status === RequestStatus.PENDING ? request.id : undefined,
+    feedback: request.status === RequestStatus.ACCEPTED ? [{
+      requestId: request.id,
+      rideId: request.rideId,
+      otherId: request.ride.driverId,
+      otherName: shortName(request.ride.driver),
+      myRole: 'Rider' as const,
+      myConfirmed: request.riderConfirmed,
+      otherConfirmed: request.driverConfirmed,
+      myVerified: Boolean(request.riderLocVerified),
+      otherVerified: Boolean(request.driverLocVerified),
+      myMiles: request.riderLocMiles,
+      pointsAwarded: request.pointsAwarded,
+      rated: rated.has(`${request.rideId}:${request.ride.driverId}`),
+    }] : [],
+  }));
+
+  const all = [...driving, ...riding];
+  const upcoming = all.filter((r) => !r.isPast).sort((a, b) => a.start.getTime() - b.start.getTime());
+  // Past rides only list rides that happened: not cancelled, and only seats the driver accepted.
+  const past = all
+    .filter((r) => r.isPast && r.status !== 'Cancelled' && (r.role === 'Driver' || r.status === 'Confirmed'))
+    .sort((a, b) => b.start.getTime() - a.start.getTime());
+
+  const scores = user.ratingsReceived.map((r) => r.score);
+  const rating = scores.length > 0 ? (scores.reduce((sum, s) => sum + s, 0) / scores.length).toFixed(1) : null;
+  const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
+  const initials = (user.firstName.charAt(0) + user.lastName.charAt(0)).toUpperCase() || user.email.charAt(0).toUpperCase();
+
+  return {
+    profile: {
+      initials,
+      name,
+      email: user.email,
+      homeArea: areaName(user.homeArea),
+      car: user.activeCar?.description ?? null,
+      seats: user.activeCar?.seats ?? 0,
+      rating,
+      points: user.points,
+      ridesTaken: user.rideRequests.filter((request) => (
+        request.status === RequestStatus.ACCEPTED && request.ride.status === RideStatus.COMPLETED
+      )).length,
+      ridesGiven: user.ridesDriven.filter((ride) => (
+        ride.status === RideStatus.COMPLETED && ride.requests.some((request) => request.status === RequestStatus.ACCEPTED)
+      )).length,
+    },
+    upcoming,
+    past,
+  };
+};
