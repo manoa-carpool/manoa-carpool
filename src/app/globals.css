@@ -544,3 +544,16 @@ input:focus-visible {
 @keyframes site-toast-in {
   from { transform: translateY(-10px); opacity: 0; }
 }
+
+/* #229: the phone tab bar is fixed to the bottom; pages leave room for it, and sticky
+   action buttons sit just above it through --tabbar. */
+body {
+  --tabbar: 0px;
+}
+
+@media (max-width: 767.98px) {
+  body:has(.bottom-nav) {
+    --tabbar: calc(65px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--tabbar);
+  }
+}

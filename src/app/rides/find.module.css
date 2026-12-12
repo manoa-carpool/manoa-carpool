@@ -21,7 +21,7 @@
 .askLayout {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--nav));
+  min-height: calc(100dvh - var(--nav) - var(--tabbar, 0px));
 }
 
 .mapPane {
