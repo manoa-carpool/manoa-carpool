@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button, Form } from 'react-bootstrap';
-import { ArrowLeft } from 'react-bootstrap-icons';
+import { ArrowLeft, GeoAltFill } from 'react-bootstrap-icons';
 import Swal from 'sweetalert2';
 import Avatar from '@/components/Avatar';
 import type { PinMode } from '@/components/FindRideMap';
@@ -453,7 +453,7 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
   }
 
   return (
-    <main className={`${styles.page} drive-mobile`}>
+    <main className={`${styles.page} ${styles.offer} drive-mobile`}>
       <header className={styles.top}>
         {step > 0 ? (
           <button type="button" className={styles.back} aria-label="Back" onClick={() => goTo((step - 1) as Step)}>
@@ -470,30 +470,44 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
 
       <Form noValidate onSubmit={handleSubmit(postRide, onInvalid)} className={styles.form}>
         <div className={styles.body} hidden={step !== 0}>
-          <div className={styles.pinModes} role="group" aria-label="Which pin the map sets">
-            <button type="button" data-kind="pickup" aria-pressed={pinMode === 'pickup'} onClick={() => setPinMode('pickup')}>
-              <span aria-hidden="true">A</span> Pickup
-            </button>
-            <button type="button" data-kind="dropoff" aria-pressed={pinMode === 'dropoff'} onClick={() => setPinMode('dropoff')}>
-              <span aria-hidden="true">B</span> Drop-off
-            </button>
+          {/* Find-style rows (#229): dot, From/To, area list, and a Pin button that picks which pin the next map tap sets */}
+          <div className={styles.fields}>
+            {(['pickup', 'dropoff'] as const).map((which) => {
+              const isPickup = which === 'pickup';
+              const field = isPickup ? 'origin' : 'destination';
+              const error = errors[field]?.message;
+              return (
+                <div key={which}>
+                  <div className={styles.field} data-kind={which} data-active={pinMode === which} data-invalid={!!error}>
+                    <span className={styles.dot} aria-hidden="true" />
+                    <label className={styles.fieldLabel} htmlFor={isPickup ? 'rideFrom' : 'rideTo'}>
+                      {isPickup ? 'From' : 'To'}
+                    </label>
+                    <select
+                      id={isPickup ? 'rideFrom' : 'rideTo'}
+                      aria-label={isPickup ? undefined : 'Destination'}
+                      aria-invalid={!!error}
+                      aria-describedby={error ? `${field}-error` : undefined}
+                      {...register(field, { onChange: () => chooseArea(which) })}
+                    >
+                      <option value="">{isPickup ? 'Starting from' : 'Where to?'}</option>
+                      {areaOptions}
+                    </select>
+                    <button
+                      type="button"
+                      className={styles.pinButton}
+                      aria-pressed={pinMode === which}
+                      aria-label={isPickup ? 'Pin pickup on the map' : 'Pin drop-off on the map'}
+                      onClick={() => setPinMode(which)}
+                    >
+                      <GeoAltFill aria-hidden="true" /> Pin
+                    </button>
+                  </div>
+                  {error && <p id={`${field}-error`} className={styles.error}>{error}</p>}
+                </div>
+              );
+            })}
           </div>
-          <Form.Group controlId="rideFrom">
-            <Form.Label>From</Form.Label>
-            <Form.Select aria-invalid={!!errors.origin} isInvalid={!!errors.origin} {...register('origin', { onChange: () => chooseArea('pickup') })}>
-              <option value="">Choose starting area</option>
-              {areaOptions}
-            </Form.Select>
-            <Form.Control.Feedback type="invalid">{errors.origin?.message}</Form.Control.Feedback>
-          </Form.Group>
-          <Form.Group controlId="rideTo">
-            <Form.Label>Destination</Form.Label>
-            <Form.Select aria-invalid={!!errors.destination} isInvalid={!!errors.destination} {...register('destination', { onChange: () => chooseArea('dropoff') })}>
-              <option value="">Choose destination</option>
-              {areaOptions}
-            </Form.Select>
-            <Form.Control.Feedback type="invalid">{errors.destination?.message}</Form.Control.Feedback>
-          </Form.Group>
           {pastRoutes.length > 0 && (
             <details className={styles.pastRoutes}>
               <summary>Drive a past route again</summary>
@@ -506,19 +520,20 @@ const DriveClient = ({ driverEmail, profile, rides }: DriveClientProps) => {
               </div>
             </details>
           )}
-          <p className={styles.hint}>Tap the map to drop the {pinMode === 'pickup' ? 'pickup (A)' : 'drop-off (B)'} pin, or choose areas above. The ride page shows the pins you place.</p>
-          <div role="region" aria-label="Ride pin map" className={styles.map}>
-            <RidePinMap
-              pickup={pins.pickup ?? getArea(origin) ?? null}
-              dropoff={pins.dropoff ?? getArea(destination) ?? null}
-              mode={pinMode}
-              scrollWheelZoom={false}
-              doubleClickZoom={false}
-              onPick={pickPin}
-              onOutside={() => setPinError(true)}
-            />
-          </div>
+          <p className={styles.hint}>Choose an area, or press Pin and tap the map to set the {pinMode === 'pickup' ? 'pickup' : 'drop-off'} spot. The ride page shows the pins you place.</p>
           {pinError && <p role="alert" className={styles.error}>Choose a point on Oʻahu.</p>}
+        </div>
+        {/* on wide screens the map fills the right side on every step; on phones it sits under step 1 */}
+        <div role="region" aria-label="Ride pin map" className={styles.map} data-step={step}>
+          <RidePinMap
+            pickup={pins.pickup ?? getArea(origin) ?? null}
+            dropoff={pins.dropoff ?? getArea(destination) ?? null}
+            mode={pinMode}
+            scrollWheelZoom={false}
+            doubleClickZoom={false}
+            onPick={pickPin}
+            onOutside={() => setPinError(true)}
+          />
         </div>
 
         <div className={styles.body} hidden={step !== 1}>
