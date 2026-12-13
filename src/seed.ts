@@ -11,6 +11,7 @@ type Account = {
   firstName?: string;
   lastName?: string;
   homeArea?: string;
+  homeAreaPublic?: boolean;
   carDescription?: string;
   seatsAvailable?: number;
   sameGenderOnly?: boolean;
@@ -54,6 +55,7 @@ async function seedUsers(): Promise<Map<string, number>> {
       firstName: account.firstName ?? '',
       lastName: account.lastName ?? '',
       homeArea: account.homeArea ?? null,
+      homeAreaPublic: account.homeAreaPublic ?? false,
       sameGenderOnly: account.sameGenderOnly ?? false,
       gender: account.gender ?? null,
       points: account.points ?? 0,

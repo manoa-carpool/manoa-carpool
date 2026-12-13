@@ -28,7 +28,7 @@ export class ProfilePage extends BasePage {
   async saveProfile(values: ProfileValues): Promise<void> {
     await this.page.getByLabel('First name').fill(values.firstName);
     await this.page.getByLabel('Last name').fill(values.lastName);
-    await this.page.getByLabel('Home area').selectOption({ label: values.homeArea });
+    await this.page.getByLabel('Home area', { exact: true }).selectOption({ label: values.homeArea });
     await this.page.getByRole('button', { name: 'Save profile' }).click();
     await expect(this.page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
   }
@@ -41,7 +41,7 @@ export class ProfilePage extends BasePage {
     bio: string;
     publicFields: PublicField[];
   }): Promise<void> {
-    if (values.homeArea) await this.page.getByLabel('Home area').selectOption({ label: values.homeArea });
+    if (values.homeArea) await this.page.getByLabel('Home area', { exact: true }).selectOption({ label: values.homeArea });
     await this.page.getByLabel('Pronouns').fill(values.pronouns);
     await this.page.getByLabel('Gender').fill(values.gender);
     await this.page.getByLabel('Hobbies').fill(values.hobbies);
