@@ -153,37 +153,41 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
         </header>
 
         <div className={styles.layout}>
-          <details className={styles.avatarPicker}>
-            <summary>
-              <Avatar name={name} initials={initials} avatar={chosenAvatar} size={36} />
-              Change avatar
-            </summary>
-            <div className={styles.avatarGrid}>
-              {PRESET_AVATARS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={chosenAvatar === key}
-                  disabled={savingAvatar}
-                  onClick={() => chooseAvatar(key)}
+          <form className={styles.profileForm} onSubmit={handleSubmit(save)} noValidate aria-label="Edit profile">
+            <details className={styles.avatarPicker}>
+              <summary>
+                <Avatar name={name} initials={initials} avatar={chosenAvatar} size={36} />
+                Change avatar
+              </summary>
+              <div className={styles.avatarGrid}>
+                {PRESET_AVATARS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={chosenAvatar === key}
+                    disabled={savingAvatar}
+                    onClick={() => chooseAvatar(key)}
+                  >
+                    <Avatar name={label} avatar={key} />
+                  </button>
+                ))}
+              </div>
+              <label className={styles.visibility}>
+                <input type="checkbox" {...register('avatarPublic')} />
+                Show profile photo publicly
+              </label>
+              {avatarStatus && (
+                <p className={avatarStatus.kind === 'error' ? styles.error : undefined}
+                  role={avatarStatus.kind === 'error' ? 'alert' : 'status'}
                 >
-                  <Avatar name={label} avatar={key} />
-                </button>
-              ))}
-            </div>
-            {avatarStatus && (
-              <p className={avatarStatus.kind === 'error' ? styles.error : undefined}
-                role={avatarStatus.kind === 'error' ? 'alert' : 'status'}
-              >
-                {avatarStatus.text}
-              </p>
-            )}
-          </details>
+                  {avatarStatus.text}
+                </p>
+              )}
+            </details>
 
-          <section className={styles.editor} aria-labelledby="name-heading">
-            <form onSubmit={handleSubmit(save)} noValidate aria-label="Edit profile">
+            <section className={styles.editor} aria-labelledby="name-heading">
               <div className={styles.panel}>
                 <h2 id="name-heading">Name and area</h2>
                 <div className={styles.row}>
@@ -206,9 +210,50 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
                       <option key={item.id} value={item.id}>{item.name}</option>
                     ))}
                   </select>
+                  <label className={styles.visibility}>
+                    <input type="checkbox" {...register('homeAreaPublic')} />
+                    Show home area publicly
+                  </label>
                   <p className={styles.hint}>Just the neighborhood. We never ask for your street address.</p>
                 </div>
               </div>
+
+              <div className={styles.panel}>
+                <h2>About you</h2>
+                <div className={styles.field}>
+                  <label htmlFor="pronouns">Pronouns</label>
+                  <input id="pronouns" maxLength={40} {...register('pronouns')} />
+                  <label className={styles.visibility}>
+                    <input type="checkbox" {...register('pronounsPublic')} />
+                    Show pronouns publicly
+                  </label>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="gender">Gender</label>
+                  <input id="gender" maxLength={60} {...register('gender')} />
+                  <label className={styles.visibility}>
+                    <input type="checkbox" {...register('genderPublic')} />
+                    Show gender publicly
+                  </label>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="hobbies">Hobbies</label>
+                  <input id="hobbies" maxLength={200} {...register('hobbies')} />
+                  <label className={styles.visibility}>
+                    <input type="checkbox" {...register('hobbiesPublic')} />
+                    Show hobbies publicly
+                  </label>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="bio">Short bio</label>
+                  <textarea id="bio" maxLength={280} rows={4} {...register('bio')} />
+                  <label className={styles.visibility}>
+                    <input type="checkbox" {...register('bioPublic')} />
+                    Show bio publicly
+                  </label>
+                </div>
+              </div>
+
               <div className={styles.saveBar}>
                 <p role="status" className={status?.kind === 'error' ? styles.statusError : styles.status}>
                   {status?.text ?? (isDirty ? 'Unsaved changes' : '')}
@@ -217,8 +262,8 @@ const ProfileClient = ({ avatar, email, memberSince, points, rating, ridesGiven,
                   {isSubmitting ? 'Saving…' : 'Save profile'}
                 </button>
               </div>
-            </form>
-          </section>
+            </section>
+          </form>
 
           <section className={`${styles.editor} ${styles.panel}`} aria-labelledby="cars-heading">
             <h2 id="cars-heading">Cars</h2>

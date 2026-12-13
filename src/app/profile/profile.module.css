@@ -20,6 +20,7 @@
 .header h1 { margin: 0; color: var(--pine); font-size: 1.5rem; font-weight: 700; letter-spacing: -.045em; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+.profileForm { display: grid; gap: 16px; min-width: 0; }
 
 /* Pass */
 .passShell { perspective: 900px; }
@@ -85,11 +86,15 @@
 .row:has(.narrow) { grid-template-columns: minmax(0, 1fr) 140px; }
 .field { display: grid; gap: 6px; min-width: 0; }
 .field label { color: var(--pine); font-size: .875rem; font-weight: 600; }
-.field :is(input, select) { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #d4d9d4; border-radius: 10px; background: #fff; color: var(--ink); }
-.field :is(input, select):focus-visible { border-color: var(--emerald); outline: 3px solid rgb(25 118 83 / .2); outline-offset: 0; }
+.field :is(input, select, textarea) { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #d4d9d4; border-radius: 10px; background: #fff; color: var(--ink); }
+.field textarea { padding-block: 10px; resize: vertical; }
+.field :is(input, select, textarea):focus-visible { border-color: var(--emerald); outline: 3px solid rgb(25 118 83 / .2); outline-offset: 0; }
 .field [aria-invalid='true'] { border-color: #b42318; }
 .hint { margin: 0; color: var(--muted); font-size: .84rem; }
 .error { margin: 0; color: #b42318; font-size: .82rem; }
+.visibility { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .84rem; font-weight: 500; }
+.visibility input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--emerald); }
+.avatarPicker .visibility { padding: 0 18px 14px; }
 .textLink { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 44px; color: var(--emerald); font-weight: 650; text-decoration: none; }
 .saveBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px; padding: 14px clamp(16px, 3vw, 26px); border-top: 1px solid var(--line); background: #fbf9f4; }
 .status:empty { display: none; }

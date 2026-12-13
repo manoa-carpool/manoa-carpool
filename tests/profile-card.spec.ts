@@ -1,5 +1,6 @@
 import { test, expect } from './auth-utils';
 import { DrivePage, LandingPage, ProfilePage, RideDetailsPage } from './pages';
+import { prisma } from '../src/lib/prisma';
 import { makeTestUser, removeTestUser } from './test-users';
 
 test('the ride page opens a public driver card only for signed-in riders', async ({ page, getUserPage }) => {
@@ -30,6 +31,53 @@ test('a saved preset avatar appears on the profile pass after reload', async ({ 
     await expect(profile.avatarChoice('Honu')).toHaveAttribute('aria-pressed', 'true');
   } finally {
     await removeTestUser(user.id);
+  }
+});
+
+test('only public profile details appear on another user’s card', async ({ getUserPage }) => {
+  const driver = await makeTestUser('Kalea', 'privacy-driver');
+  const rider = await makeTestUser('Nohea', 'privacy-rider');
+  let rideId: number | undefined;
+  try {
+    const profile = new ProfilePage(await getUserPage(driver.email, 'changeme'));
+    await profile.goto();
+    await profile.openAvatars();
+    await profile.avatarChoice('Honu').click();
+    await profile.saveDetails({
+      homeArea: 'Kailua',
+      pronouns: 'they/them',
+      gender: 'private gender',
+      hobbies: 'Hiking and canoeing',
+      bio: 'private biography',
+      publicFields: ['pronouns', 'hobbies'],
+    });
+
+    const ride = await prisma.ride.create({
+      data: {
+        driverId: driver.id,
+        origin: 'kailua',
+        destination: 'manoa-campus',
+        departureTime: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        seats: 1,
+      },
+    });
+    rideId = ride.id;
+
+    const ridePage = new RideDetailsPage(await getUserPage(rider.email, 'changeme'), ride.id);
+    await ridePage.goto();
+    await ridePage.driverProfile().click();
+    const card = ridePage.page.getByRole('dialog').getByTestId('profile-card');
+    await expect(card).toContainText('they/them');
+    await expect(card).toContainText('Hiking and canoeing');
+    await expect(card).toContainText('Home area not shared');
+    await expect(card).not.toContainText('Kailua');
+    await expect(card).not.toContainText('private gender');
+    await expect(card).not.toContainText('private biography');
+    await expect(card.locator('img')).toHaveCount(0);
+  } finally {
+    if (rideId !== undefined) await prisma.ride.delete({ where: { id: rideId } });
+    await removeTestUser(driver.id);
+    await removeTestUser(rider.id);
   }
 });
 

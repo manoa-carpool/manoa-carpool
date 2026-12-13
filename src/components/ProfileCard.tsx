@@ -38,6 +38,14 @@ export function ProfileCardBody({ userId, quiet = false }: { userId: number; qui
           <p><HouseDoor aria-hidden="true" /> {card.homeArea ? `From ${card.homeArea}` : 'Home area not shared'}</p>
           {card.isDriver && <p><CarFrontFill aria-hidden="true" /> <span className={styles.clamp}>{card.car} · {plural(card.seats, 'seat')}</span></p>}
         </div>
+        {(card.pronouns || card.gender || card.hobbies) && (
+          <dl className={styles.profileDetails}>
+            {card.pronouns && <div><dt>Pronouns</dt><dd>{card.pronouns}</dd></div>}
+            {card.gender && <div><dt>Gender</dt><dd>{card.gender}</dd></div>}
+            {card.hobbies && <div><dt>Hobbies</dt><dd>{card.hobbies}</dd></div>}
+          </dl>
+        )}
+        {card.bio && <p className={styles.bio}>{card.bio}</p>}
         <dl className={styles.stats}>
           <div><dt>Rating</dt><dd>{rating}</dd></div>
           <div><dt>Given</dt><dd>{card.ridesGiven}</dd></div>

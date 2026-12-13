@@ -104,6 +104,16 @@ async function updateProfileAction(values: ProfileFormValues): Promise<void> {
       firstName: data.firstName,
       lastName: data.lastName,
       homeArea: data.homeArea || null,
+      pronouns: data.pronouns || null,
+      gender: data.gender || null,
+      hobbies: data.hobbies || null,
+      bio: data.bio || null,
+      avatarPublic: data.avatarPublic,
+      homeAreaPublic: data.homeAreaPublic,
+      pronounsPublic: data.pronounsPublic,
+      genderPublic: data.genderPublic,
+      hobbiesPublic: data.hobbiesPublic,
+      bioPublic: data.bioPublic,
     },
   });
 }

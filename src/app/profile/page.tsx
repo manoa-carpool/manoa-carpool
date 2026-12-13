@@ -42,6 +42,16 @@ const ProfilePage = async () => {
         firstName: user.firstName,
         lastName: user.lastName,
         homeArea: user.homeArea && getArea(user.homeArea) ? user.homeArea : '',
+        pronouns: user.pronouns ?? '',
+        gender: user.gender ?? '',
+        hobbies: user.hobbies ?? '',
+        bio: user.bio ?? '',
+        avatarPublic: user.avatarPublic,
+        homeAreaPublic: user.homeAreaPublic,
+        pronounsPublic: user.pronounsPublic,
+        genderPublic: user.genderPublic,
+        hobbiesPublic: user.hobbiesPublic,
+        bioPublic: user.bioPublic,
       }}
     />
   );

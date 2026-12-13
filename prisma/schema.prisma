@@ -43,12 +43,21 @@ model User {
   firstName      String   @default("")
   lastName       String   @default("")
   avatar         String?
+  avatarPublic   Boolean  @default(false)
   homeArea       String?
+  homeAreaPublic Boolean  @default(false)
+  pronouns       String?
+  pronounsPublic Boolean  @default(false)
+  hobbies        String?
+  hobbiesPublic  Boolean  @default(false)
+  bio            String?
+  bioPublic      Boolean  @default(false)
   // Legacy columns retained for compatibility with the previous deployment.
   carDescription String?
   seatsAvailable Int      @default(0)
   sameGenderOnly Boolean  @default(false)
   gender         String?
+  genderPublic   Boolean  @default(false)
   points         Int      @default(0)
   createdAt      DateTime @default(now())
 

@@ -1,14 +1,13 @@
 'use server';
 
 // The small public profile card shown when you tap a rider or driver (#190).
-// Only fields that are already public in the app leave the server: short name, home area,
-// car and seats, rating (after 5 ratings), points, and ride counts. Never the email or full last name.
-// #177 can extend this with the optional bio/photo fields once they exist.
+// Never return private profile fields, the email, or a full last name.
 import { RequestStatus, RideStatus } from '@prisma/client';
 import { getArea } from './areas';
 import { auth } from './auth';
 import { prisma } from './prisma';
 import { getAverageRating, type RatingSummary } from './ratings';
+import { publicProfileDetails } from './profileVisibility';
 
 export type ProfileCard = {
   id: number;
@@ -16,6 +15,10 @@ export type ProfileCard = {
   initials: string;
   avatar: string | null;
   homeArea: string | null;
+  pronouns: string | null;
+  gender: string | null;
+  hobbies: string | null;
+  bio: string | null;
   car: string | null;
   seats: number;
   isDriver: boolean;
@@ -38,7 +41,17 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
       firstName: true,
       lastName: true,
       avatar: true,
+      avatarPublic: true,
       homeArea: true,
+      homeAreaPublic: true,
+      pronouns: true,
+      pronounsPublic: true,
+      gender: true,
+      genderPublic: true,
+      hobbies: true,
+      hobbiesPublic: true,
+      bio: true,
+      bioPublic: true,
       activeCar: { select: { description: true, seats: true } },
       points: true,
       createdAt: true,
@@ -49,12 +62,13 @@ export async function getProfileCard(userId: number): Promise<ProfileCard | null
   if (!user) return null;
   const first = user.firstName || user.email.split('@')[0];
   const name = user.lastName ? `${first} ${user.lastName.charAt(0)}.` : first;
+  const details = publicProfileDetails(user);
   return {
     id: user.id,
     name,
     initials: `${first[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase(),
-    avatar: user.avatar,
-    homeArea: user.homeArea ? getArea(user.homeArea)?.name ?? null : null,
+    ...details,
+    homeArea: details.homeArea ? getArea(details.homeArea)?.name ?? null : null,
     car: user.activeCar?.description ?? null,
     seats: user.activeCar?.seats ?? 0,
     isDriver: Boolean(user.activeCar?.description) && (user.activeCar?.seats ?? 0) > 0,

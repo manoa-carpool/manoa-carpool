@@ -11,6 +11,7 @@ import {
   truncateText,
 } from '../src/lib/textChecks';
 import { CarSchema, ChatMessageSchema, ProfileSchema, RideSchema } from '../src/lib/validationSchemas';
+import { publicProfileDetails } from '../src/lib/profileVisibility';
 
 // Unit tests for the spam checks (#206). They need no browser or database, so they run once.
 test.skip(({ browserName }) => browserName !== 'chromium', 'Plain unit tests run in one project only.');
@@ -96,7 +97,40 @@ test.describe('text checks (#206)', () => {
 
     await expect(ProfileSchema.validate({ firstName: 'aaaaaaaaaaaaaa' })).rejects.toThrow(/repeated text/);
     await expect(ProfileSchema.validate({ firstName: 'Kealoha', lastName: 'Nakamura' })).resolves.toBeTruthy();
+    await expect(ProfileSchema.validate({
+      firstName: 'Kealoha',
+      pronouns: 'they/them',
+      gender: 'nonbinary',
+      hobbies: 'Hiking and paddling',
+      bio: 'A short introduction.',
+      bioPublic: true,
+    })).resolves.toMatchObject({ pronouns: 'they/them', bioPublic: true, avatarPublic: false });
+    await expect(ProfileSchema.validate({ firstName: 'Kealoha', bio: 'x'.repeat(281) })).rejects.toThrow(/280 characters/);
     await expect(CarSchema.validate({ description: 'car car car car car', seats: 3 })).rejects.toThrow(/repeated text/);
     await expect(CarSchema.validate({ description: 'Silver Toyota Corolla', seats: 3 })).resolves.toBeTruthy();
+  });
+
+  test('private profile details are omitted from the public profile projection', () => {
+    expect(publicProfileDetails({
+      avatar: 'honu',
+      avatarPublic: false,
+      homeArea: 'kailua',
+      homeAreaPublic: false,
+      pronouns: 'they/them',
+      pronounsPublic: true,
+      gender: 'private gender',
+      genderPublic: false,
+      hobbies: 'Paddling',
+      hobbiesPublic: true,
+      bio: 'private biography',
+      bioPublic: false,
+    })).toEqual({
+      avatar: null,
+      homeArea: null,
+      pronouns: 'they/them',
+      gender: null,
+      hobbies: 'Paddling',
+      bio: null,
+    });
   });
 });

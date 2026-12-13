@@ -48,6 +48,16 @@ export const ProfileSchema = yup.object({
   lastName: yup.string().trim().default('').max(40, 'Use 40 characters or fewer.')
     .test('not-repeated', 'This looks like repeated text. Please enter your real name.', notRepeated),
   homeArea: yup.string().default(''),
+  pronouns: yup.string().trim().default('').max(40, 'Use 40 characters or fewer.'),
+  gender: yup.string().trim().default('').max(60, 'Use 60 characters or fewer.'),
+  hobbies: yup.string().trim().default('').max(200, 'Use 200 characters or fewer.'),
+  bio: yup.string().trim().default('').max(280, 'Use 280 characters or fewer.'),
+  avatarPublic: yup.boolean().default(false),
+  homeAreaPublic: yup.boolean().default(false),
+  pronounsPublic: yup.boolean().default(false),
+  genderPublic: yup.boolean().default(false),
+  hobbiesPublic: yup.boolean().default(false),
+  bioPublic: yup.boolean().default(false),
 });
 
 export type ProfileFormValues = yup.InferType<typeof ProfileSchema>;

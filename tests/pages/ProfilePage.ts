@@ -2,6 +2,7 @@ import { expect, type Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export type ProfileValues = { firstName: string; lastName: string; homeArea: string };
+type PublicField = 'avatar' | 'homeArea' | 'pronouns' | 'gender' | 'hobbies' | 'bio';
 
 /** Profile page (`/profile`, #190): the user's pass, name, area and car forms, and settings. */
 export class ProfilePage extends BasePage {
@@ -28,6 +29,38 @@ export class ProfilePage extends BasePage {
     await this.page.getByLabel('First name').fill(values.firstName);
     await this.page.getByLabel('Last name').fill(values.lastName);
     await this.page.getByLabel('Home area').selectOption({ label: values.homeArea });
+    await this.page.getByRole('button', { name: 'Save profile' }).click();
+    await expect(this.page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+  }
+
+  async saveDetails(values: {
+    homeArea?: string;
+    pronouns: string;
+    gender: string;
+    hobbies: string;
+    bio: string;
+    publicFields: PublicField[];
+  }): Promise<void> {
+    if (values.homeArea) await this.page.getByLabel('Home area').selectOption({ label: values.homeArea });
+    await this.page.getByLabel('Pronouns').fill(values.pronouns);
+    await this.page.getByLabel('Gender').fill(values.gender);
+    await this.page.getByLabel('Hobbies').fill(values.hobbies);
+    await this.page.getByLabel('Short bio').fill(values.bio);
+
+    const toggles = [
+      ['avatar', 'Show profile photo publicly'],
+      ['homeArea', 'Show home area publicly'],
+      ['pronouns', 'Show pronouns publicly'],
+      ['gender', 'Show gender publicly'],
+      ['hobbies', 'Show hobbies publicly'],
+      ['bio', 'Show bio publicly'],
+    ] as const;
+    for (const [field, label] of toggles) {
+      const checkbox = this.page.getByRole('checkbox', { name: label });
+      if (values.publicFields.includes(field)) await checkbox.check();
+      else await checkbox.uncheck();
+    }
+
     await this.page.getByRole('button', { name: 'Save profile' }).click();
     await expect(this.page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
   }

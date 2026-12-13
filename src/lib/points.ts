@@ -125,9 +125,11 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
       firstName: true,
       lastName: true,
       avatar: true,
+      avatarPublic: true,
       email: true,
       points: true,
       homeArea: true,
+      homeAreaPublic: true,
       ridesDriven: {
         orderBy: { departureTime: 'asc' },
         select: {
@@ -180,7 +182,13 @@ export async function getLeaderboard(periods: Period[] = leaderboardPeriods()): 
     const name = user.firstName
       ? `${user.firstName}${user.lastName ? ` ${user.lastName[0]}.` : ''}`
       : user.email.split('@')[0];
-    return { id: user.id, name, avatar: user.avatar, homeArea: user.homeArea, stats };
+    return {
+      id: user.id,
+      name,
+      avatar: user.avatarPublic ? user.avatar : null,
+      homeArea: user.homeAreaPublic ? user.homeArea : null,
+      stats,
+    };
   });
 }
 
