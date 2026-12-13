@@ -35,8 +35,9 @@ We build on the course's [nextjs-application-template](https://github.com/ics-so
 | Decision | What we chose | Why |
 |---|---|---|
 | Where backend code lives | Server actions + Prisma, like the template and BowFolios | What everyone already knows; no API routes needed |
-| Backend files | Split by area: `dbActions.ts` (accounts), `rideActions.ts`, `requestActions.ts`, `points.ts`, `feedbackActions.ts` | Fewer merge conflicts with four people |
+| Backend files | Split by area: `dbActions.ts` (accounts), `rideActions.ts`, `requestActions.ts`, `points.ts`, `feedbackActions.ts`, `directMessageActions.ts` | Fewer merge conflicts with four people |
 | Sign-up | `@hawaii.edu` emails only, checked in `createUser`; real email verification is a possible M3 upgrade | Our "UH students only" safety feature |
+| Direct messaging | One-to-one requests must be accepted before either person can message; 200-character messages and in-app polling; no email or push notifications | Keeps conversations private and text-like |
 | Locations | A fixed list of Oahu areas (Kapolei, Ewa, Waipahu, Pearl City, Aiea, Mililani, Kaneohe, Kailua, Hawaii Kai, Kaimuki, Waikiki, Manoa campus, and so on), each with a map point and an approximate distance to campus | Easy search and filters, no home addresses stored |
 | Map | Leaflet + OpenStreetMap (`react-leaflet`); the home page animates demo rides on straight lines between approximate community centers, while ride maps use area-level locations | Free and needs no API key; demo activity never exposes exact locations |
 | Points | Awarded only when both driver and rider confirm the ride: 10 per rider, +5 the first time a driver drives that rider, at most 2 counted rides per driver per day; miles come from the area-to-campus distance | Hard to farm points with a friend if there's a real prize |
@@ -54,6 +55,8 @@ Based on Donald's draft (issue #6), adjusted to fit the template: ids are `Int` 
 | `RideRequest` | `id`, `rideId` → Ride, `riderId` → User, `status` (PENDING/ACCEPTED/DECLINED/CANCELLED), `driverConfirmed`, `riderConfirmed`, `pointsAwarded`, `createdAt` | Unique on (`rideId`, `riderId`). A driver can't request their own ride (checked in `requestSeat`). |
 | `Rating` | `id`, `rideId` → Ride, `raterId` → User, `rateeId` → User, `score` (1–5), `comment`, `createdAt` | Unique on (`rideId`, `raterId`, `rateeId`). Only people who shared a confirmed ride can rate (checked in `rateUser`). |
 | `Report` | `id`, `reporterId` → User, `reportedUserId` → User, `rideId` (optional), `reason`, `details`, `status` (OPEN/RESOLVED/DISMISSED), `createdAt` | Only admins see all reports. |
+| `DirectConversation` | Canonical pair of user ids, `requestedById`, `status` (PENDING/ACCEPTED/DECLINED), read timestamps | One row per user pair; only accepted participants can read or send messages. |
+| `DirectMessage` | `id`, `conversationId`, `senderId`, `body` (up to 200 characters), `createdAt` | Messages are delivered by in-app polling; no email or push notifications. |
 
 Deleting a user or ride deletes their rides, requests and ratings (cascade); a report keeps its row if its ride is deleted.
 
@@ -71,6 +74,7 @@ All writes are server actions. Reads are Prisma queries called from server pages
 | Points | `pointsForRide` (10 per rider, +5 first ride with that rider, max 2 counted rides per day), `getLeaderboard` | `src/lib/points.ts` |
 | Areas and map | `AREAS` list with map points and distance to campus | `src/lib/areas.ts` |
 | Ratings and reports | `rateUser`, `getAverageRating`, `reportUser`, `resolveReport` (admin only) | `src/lib/feedbackActions.ts` |
+| Direct messaging | Search by public first name/surname initial, request/accept/decline a conversation, list unread conversations, read and send messages | `src/lib/directMessageActions.ts` |
 
 Rule of thumb: pages and forms never call Prisma directly to write. They call one of these functions, so the rules (UH email, seat limits, points once) live in one place.
 
@@ -84,6 +88,7 @@ Rule of thumb: pages and forms never call Prisma directly to write. They call on
 | `/rides/[id]` | Ride details: driver, seats left, request or cancel | Signed in |
 | `/drive` | Drive: post a ride, see and answer seat requests | Signed in |
 | `/my-rides` | My Rides: upcoming and past rides, confirm a ride, rate | Signed in |
+| `/messages` | Search public names, manage conversation requests, and exchange direct messages | Signed in |
 | `/profile` | Edit profile | Signed in |
 | `/leaderboard` | Driver leaderboard | Signed in |
 | `/admin` | Reports and users | Admin |

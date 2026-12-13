@@ -10,8 +10,10 @@ import { usePathname } from 'next/navigation';
 import { NavDropdown } from 'react-bootstrap';
 import NotificationBell from './NotificationBell';
 import { SignOutDialog } from './SignOutDialog';
+import MessagesNavLink from './MessagesNavLink';
 import {
   BoxArrowRight,
+  ChatDots,
   Lock,
   PersonCircle,
   PersonFill,
@@ -48,6 +50,10 @@ const NavBar: React.FC = () => {
     { name: 'My Rides', href: '/my-rides', to: signedIn('/my-rides') },
     { name: 'Leaderboard', href: '/leaderboard' },
   ];
+
+  if (session) {
+    navLinks.push({ name: 'Messages', href: '/messages' });
+  }
 
   if (currentUser && role === 'ADMIN') {
     navLinks.push({ name: 'Admin', href: '/admin' });
@@ -95,7 +101,13 @@ const NavBar: React.FC = () => {
           className={`site-nav-links ${menuOpen ? 'is-open' : ''}`}
           aria-label="Main navigation"
         >
-          {navLinks.map((link) => (
+          {navLinks.map((link) => link.name === 'Messages' ? (
+            <MessagesNavLink
+              key={link.name}
+              active={pathName === link.href}
+              onClick={closeMenu}
+            />
+          ) : (
             <Link
               key={link.name}
               className={pathName === link.href ? 'active' : ''}
@@ -133,6 +145,9 @@ const NavBar: React.FC = () => {
                   <ShieldLock aria-hidden="true" /> Admin
                 </NavDropdown.Item>
               )}
+              <NavDropdown.Item id="login-dropdown-messages" className="site-phone-only" as={Link} href="/messages">
+                <ChatDots aria-hidden="true" /> Messages
+              </NavDropdown.Item>
               <NavDropdown.Item id="login-dropdown-sign-out" as="button" onClick={() => setAskSignOut(true)}>
                 <BoxArrowRight aria-hidden="true" /> Sign Out
               </NavDropdown.Item>

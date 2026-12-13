@@ -34,6 +34,12 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum DirectConversationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 // template fields (email, password, role) keep sign-in working; the rest is the profile
 model User {
   id             Int      @id @default(autoincrement())
@@ -64,6 +70,10 @@ model User {
   liveLocations   LiveLocation[]
   notifications   Notification[]
   rideMessages    RideMessage[]
+  directConversationsA DirectConversation[] @relation("DirectConversationUserA")
+  directConversationsB DirectConversation[] @relation("DirectConversationUserB")
+  directRequests       DirectConversation[] @relation("DirectConversationRequester")
+  directMessages       DirectMessage[]
 }
 
 model Car {
@@ -233,4 +243,37 @@ model RideMessage {
   createdAt DateTime @default(now())
 
   @@index([rideId, createdAt])
+}
+
+// Direct messages (#232): requests are private until the recipient accepts.
+model DirectConversation {
+  id            Int                     @id @default(autoincrement())
+  userAId       Int
+  userA         User                    @relation("DirectConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId       Int
+  userB         User                    @relation("DirectConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  requestedById Int
+  requestedBy   User                    @relation("DirectConversationRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  status        DirectConversationStatus @default(PENDING)
+  userAReadAt   DateTime?
+  userBReadAt   DateTime?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  messages      DirectMessage[]
+
+  @@unique([userAId, userBId])
+  @@index([userAId, status])
+  @@index([userBId, status])
+}
+
+model DirectMessage {
+  id             Int              @id @default(autoincrement())
+  conversationId Int
+  conversation   DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       Int
+  sender         User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  createdAt      DateTime         @default(now())
+
+  @@index([conversationId, createdAt])
 }

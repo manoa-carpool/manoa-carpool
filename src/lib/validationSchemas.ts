@@ -1,5 +1,5 @@
 import * as yup from 'yup';
-import { CHAT_MESSAGE_MAX, looksRepeated, messageProblem, RIDE_NOTE_MAX } from './textChecks';
+import { CHAT_MESSAGE_MAX, DIRECT_MESSAGE_MAX, looksRepeated, messageProblem, RIDE_NOTE_MAX } from './textChecks';
 
 /** Length, line-break, link and repetition checks for notes and chat (#206), with the problem as the message. */
 function spamFree(label: string, max: number) {
@@ -69,4 +69,14 @@ export type CarFormValues = yup.InferType<typeof CarSchema>;
 export const ChatMessageSchema = yup.object({
   body: yup.string().trim().required('Type a message first.')
     .test('spam-free', 'Check your message.', spamFree('Messages', CHAT_MESSAGE_MAX)),
+});
+
+/** Direct messages are kept short for a text-like conversation (#232). */
+export const DirectMessageSchema = yup.object({
+  body: yup.string().trim().required('Type a message first.')
+    .test('spam-free', 'Check your message.', spamFree('Messages', DIRECT_MESSAGE_MAX)),
+});
+
+export const MessageSearchSchema = yup.object({
+  query: yup.string().trim().max(40, 'Search names using 40 characters or fewer.').default(''),
 });

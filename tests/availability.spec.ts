@@ -8,6 +8,7 @@ import {
   FindRidePage,
   LandingPage,
   LeaderboardPage,
+  MessagesPage,
   MyRidesPage,
   NotAuthorizedPage,
   NotFoundPage,
@@ -34,6 +35,7 @@ const userPages: PageFactory[] = [
   { name: 'Ride Details', make: (page) => new RideDetailsPage(page, 1) },
   { name: 'My Rides', make: (page) => new MyRidesPage(page) },
   { name: 'Leaderboard', make: (page) => new LeaderboardPage(page) },
+  { name: 'Messages', make: (page) => new MessagesPage(page) },
   { name: 'Profile', make: (page) => new ProfilePage(page) },
   { name: 'Change Password', make: (page) => new ChangePasswordPage(page) },
   { name: 'Sign Out', make: (page) => new SignOutPage(page) },
@@ -61,6 +63,13 @@ test.describe('signed in as john@foo.com', () => {
       await target.hasCleanLayout(isMobile);
     });
   }
+
+  test('the Messages page has a navbar entry', async ({ getUserPage }) => {
+    const messages = new MessagesPage(await getUserPage('john@foo.com', 'changeme'));
+    await messages.goto();
+    await messages.isDisplayed();
+    await messages.hasMessageNavigation();
+  });
 
   test('the Not Authorized page loads when a regular user opens Admin', async ({ getUserPage, isMobile }) => {
     const page = await getUserPage('john@foo.com', 'changeme');

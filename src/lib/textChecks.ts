@@ -8,6 +8,7 @@ export const LINK_MESSAGE = 'Links aren’t allowed here. Please describe it in 
 export const MAX_LINE_BREAKS = 3;
 export const RIDE_NOTE_MAX = 200;
 export const CHAT_MESSAGE_MAX = 300;
+export const DIRECT_MESSAGE_MAX = 200;
 
 /** The same character more than this many times in a row counts as spam ("!!!!!!!!!!!"). */
 const MAX_RUN = 10;

@@ -7,6 +7,7 @@ export { DrivePage } from './DrivePage';
 export { FindRidePage } from './FindRidePage';
 export { LandingPage } from './LandingPage';
 export { LeaderboardPage } from './LeaderboardPage';
+export { MessagesPage } from './MessagesPage';
 export { MyRidesLists } from './MyRidesLists';
 export { MyRidesPage } from './MyRidesPage';
 export { NotAuthorizedPage } from './NotAuthorizedPage';

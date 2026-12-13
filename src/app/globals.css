@@ -132,6 +132,24 @@ input:focus-visible {
   display: none;
 }
 
+.site-nav-links > a.message-nav-link {
+  gap: 7px;
+}
+
+.message-nav-count {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d66a4c;
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 750;
+}
+
 .site-account {
   display: flex;
   min-height: 40px;
