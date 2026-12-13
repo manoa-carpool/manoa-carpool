@@ -1,10 +1,46 @@
 import { expect, test } from '@playwright/test';
+import { IntroPage } from './pages/IntroPage';
 import { LandingPage } from './pages';
 
-// #204: signed-out visitors get the scroll story on `/`.
+test('first visit, dismissal, reload and explicit replay', async ({ page }) => {
+  await page.context().clearCookies({ name: 'introSeen' });
+  const home = new LandingPage(page);
+  const intro = new IntroPage(page);
+  await home.goto();
+  await intro.isDisplayed();
+  await expect(intro.skip()).toBeFocused();
+  await intro.lookAround().click();
+  await home.isDisplayed();
+  await page.reload();
+  await home.isDisplayed();
+  await expect(intro.heading()).toHaveCount(0);
+
+  await home.watchIntro().click();
+  await intro.isDisplayed();
+  await expect(intro.skip()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await home.isDisplayed();
+  await home.watchIntro().click();
+  await intro.skip().click();
+  await home.isDisplayed();
+});
+
+test('a visitor can leave the intro with cookies blocked', async ({ page }) => {
+  await page.context().clearCookies({ name: 'introSeen' });
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'cookie', { get: () => '', set: () => {} });
+  });
+  const intro = new IntroPage(page);
+  const home = new LandingPage(page);
+  await home.goto();
+  await intro.skip().click();
+  await home.isDisplayed();
+  await expect(page).toHaveURL(/welcome=1/);
+});
+
 test.describe('signed-out landing story', () => {
   test('scrolling reaches the hero and the closing sign-up', async ({ page }) => {
-    const landing = new LandingPage(page);
+    const landing = new IntroPage(page);
     await landing.goto();
     await landing.isDisplayed();
     await expect(page.getByRole('list', { name: 'Text conversation', exact: true })).toBeVisible();
@@ -23,7 +59,7 @@ test.describe('signed-out landing story', () => {
 
   test('under reduced motion every scene is shown finished, with no pinned scrolling', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const landing = new LandingPage(page);
+    const landing = new IntroPage(page);
     await landing.goto();
     await landing.isDisplayed();
 
@@ -37,7 +73,7 @@ test.describe('signed-out landing story', () => {
   test('simple mode turns the story animations off and remembers the choice', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 390, height: 844 });
-    const landing = new LandingPage(page);
+    const landing = new IntroPage(page);
     await landing.goto();
 
     const toggle = landing.simpleMode();
@@ -76,7 +112,7 @@ test.describe('signed-out landing story', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     const secondPage = await page.context().newPage();
     try {
-      const secondLanding = new LandingPage(secondPage);
+      const secondLanding = new IntroPage(secondPage);
       await secondLanding.goto();
       await expect(secondLanding.simpleMode()).toHaveAttribute('aria-pressed', 'true');
       await secondLanding.simpleMode().click();
@@ -93,7 +129,7 @@ test.describe('signed-out landing story', () => {
   });
 
   test('the scroll hint stays through the gap and fades when the map appears', async ({ page }) => {
-    const landing = new LandingPage(page);
+    const landing = new IntroPage(page);
     await landing.goto();
     await landing.isDisplayed();
     await page.waitForLoadState('networkidle');
@@ -125,7 +161,7 @@ test.describe('signed-out landing story', () => {
   });
 
   test('the email scene autoplays after one short scroll, then waits with the cue visible', async ({ page }) => {
-    const landing = new LandingPage(page);
+    const landing = new IntroPage(page);
     await landing.goto();
     await page.waitForLoadState('networkidle');
 
@@ -147,7 +183,7 @@ test.describe('signed-out landing story', () => {
   });
 
   test('the pickup demo retires the ETA when the driver arrives', async ({ page }) => {
-    const landing = new LandingPage(page);
+    const landing = new IntroPage(page);
     await landing.goto();
     await page.waitForLoadState('networkidle');
     const pickup = page.getByRole('region', { name: 'Pickup', exact: true });
@@ -162,7 +198,7 @@ test.describe('signed-out landing story', () => {
 
   test('fits a phone screen without sideways scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const landing = new LandingPage(page);
+    const landing = new IntroPage(page);
     await landing.goto();
     await landing.isDisplayed();
     await landing.hasNoSideScroll();

@@ -9,6 +9,14 @@ export class LeaderboardPage extends BasePage {
     return this.page.getByRole('heading', { name: 'Leaderboard', exact: true });
   }
 
+  rankings(): Locator {
+    return this.page.getByRole('table', { name: 'Driver rankings' });
+  }
+
+  async sortDrivers(name: string): Promise<void> {
+    await this.page.getByRole('group', { name: 'Sort drivers by' }).getByRole('button', { name, exact: true }).click();
+  }
+
   areasTab(): Locator {
     return this.page.getByRole('tab', { name: 'Areas', exact: true });
   }

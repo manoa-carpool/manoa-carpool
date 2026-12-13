@@ -18,7 +18,7 @@ const statusClass: Record<Status, string> = {
   Confirmed: styles.statusConfirmed,
   Full: styles.statusConfirmed,
   Requested: styles.statusRequested,
-  Open: styles.statusOpen,
+  Open: 'visually-hidden',
   Cancelled: styles.statusMuted,
   Declined: styles.statusMuted,
 };
@@ -34,12 +34,17 @@ const RideRow = ({ ride, action }: { ride: MyRide; action: ReactNode }) => {
   const faces = ride.people.slice(0, 2);
 
   return (
-    <div className={ride.isPast ? `${styles.rideRow} ${styles.pastRow}` : styles.rideRow} data-testid="my-ride">
+    <div
+      className={ride.isPast ? `${styles.rideRow} ${styles.pastRow}` : styles.rideRow}
+      data-testid="my-ride"
+      data-confirmed={!ride.isPast && ride.role === 'Rider' && ride.status === 'Confirmed' ? true : undefined}
+    >
       <time className={styles.departure} dateTime={ride.start.toISOString()}>
         <strong className={styles.clock}>{clock}<small>{meridiem}</small></strong>
         <span className={styles.day}>{day}</span>
       </time>
-      <div className={styles.faces}>
+      {/* avatars stack on purpose; the layout check in tests/layout-checks.ts skips them */}
+      <div className={styles.faces} data-overlap-ok>
         {faces.length === 0 && (
           <span className={`${styles.face} ${styles.faceEmpty}`} aria-hidden="true">
             {ride.role === 'Driver' ? <CarFrontFill /> : <PersonFill />}
@@ -67,7 +72,7 @@ const RideRow = ({ ride, action }: { ride: MyRide; action: ReactNode }) => {
             {ride.role === 'Driver' ? 'Driving' : 'Riding'}
           </span>
           <span className={styles.detail}>{ride.detail}</span>
-          <span className={styles.code}>Ride #{ride.rideId}</span>
+          <span className="visually-hidden">Ride #{ride.rideId}</span>
         </div>
       </div>
       <div className={styles.actions}>
@@ -106,7 +111,13 @@ const MyRidesPage = async () => {
     <main className={styles.page}>
       <div id="my-rides-page" className={styles.container}>
         <div className={styles.layout}>
-          <RiderPass profile={profile} />
+          <header className={styles.heading}>
+            <h1>My rides</h1>
+            <details>
+              <summary>Rider pass</summary>
+              <RiderPass profile={profile} />
+            </details>
+          </header>
           <div className={styles.board}>
             <section className={styles.card} aria-labelledby="upcoming-heading">
               <h2 id="upcoming-heading" className={styles.boardTitle}>Upcoming rides</h2>

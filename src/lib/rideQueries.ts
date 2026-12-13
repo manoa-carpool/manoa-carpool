@@ -67,6 +67,8 @@ export async function getOpenRides(): Promise<DemoRide[]> {
         arrive: minutes ? rideTime(new Date(ride.departureTime.getTime() + minutes * 60_000)) : '—',
         note: ride.notes || undefined,
         fromPoint: areaPoint(ride.origin),
+        departsAt: ride.departureTime.toISOString(),
+        arrivesAt: new Date(ride.departureTime.getTime() + (minutes ?? 0) * 60_000).toISOString(),
         toPoint: areaPoint(ride.destination),
       };
     })

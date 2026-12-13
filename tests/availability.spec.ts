@@ -45,7 +45,7 @@ test.describe('signed out', () => {
       const target = make(page);
       await target.goto();
       await target.isDisplayed();
-      if (isMobile) await target.hasNoSideScroll();
+      await target.hasCleanLayout(isMobile);
     });
   }
 });
@@ -58,7 +58,7 @@ test.describe('signed in as john@foo.com', () => {
       await target.goto();
       await target.isDisplayed();
       await target.isSignedInAs('john@foo.com');
-      if (isMobile) await target.hasNoSideScroll();
+      await target.hasCleanLayout(isMobile);
     });
   }
 
@@ -68,7 +68,7 @@ test.describe('signed in as john@foo.com', () => {
     const denied = new NotAuthorizedPage(page);
     await denied.isDisplayed();
     await denied.isSignedInAs('john@foo.com');
-    if (isMobile) await denied.hasNoSideScroll();
+    await denied.hasCleanLayout(isMobile);
   });
 });
 
@@ -79,6 +79,6 @@ test.describe('signed in as admin@foo.com', () => {
     await admin.goto();
     await admin.isDisplayed();
     await admin.isSignedInAs('admin@foo.com');
-    if (isMobile) await admin.hasNoSideScroll();
+    await admin.hasCleanLayout(isMobile);
   });
 });

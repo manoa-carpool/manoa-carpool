@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveIntro } from './intro';
 import Link from 'next/link';
 import { type RefObject } from 'react';
 import { type MotionValue, motion, useTransform } from 'motion/react';
@@ -177,7 +178,10 @@ export const CloseScene = () => {
       <div ref={sideRef as RefObject<HTMLDivElement>} className={styles.closeStack}>
         <motion.div className={styles.closeInner} style={reduce ? undefined : inner}>
           <h2 id="close-title">See who’s driving to UH Mānoa for your 8 a.m.</h2>
-          <Link href="/auth/signup" className={styles.primaryButton}>Sign up with your @hawaii.edu email</Link>
+          <div className={styles.actions}>
+            <Link href="/auth/signup" className={styles.primaryButton}>Sign up with your @hawaii.edu email</Link>
+            <button type="button" className={styles.lookAround} onClick={leaveIntro}>Look around</button>
+          </div>
           <p>
             Already have an account? <Link href="/auth/signin">Sign in</Link>
           </p>

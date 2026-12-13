@@ -29,7 +29,19 @@ export class DrivePage extends BasePage {
     await this.page.getByRole('main').getByRole('heading', { level: 1, name: 'Your rides' }).waitFor();
   }
 
+  /** One posted ride under Your rides, found by its "Ride #N" link. */
+  postedRideById(rideId: number): Locator {
+    return this.page.getByRole('main').getByTestId('posted-ride')
+      .filter({ has: this.page.getByRole('link', { name: `Ride #${rideId}`, exact: true }) });
+  }
+
   /** Back to the Offer a Ride steps. */
+  async openClassTimes(): Promise<void> {
+    const summary = this.page.locator('summary').filter({ hasText: 'Use a class time' });
+    await expect(summary).toBeVisible();
+    if (!await this.page.getByRole('group', { name: 'Class days' }).isVisible()) await summary.click();
+  }
+
   async showOfferForm(): Promise<void> {
     await this.page.getByRole('group', { name: 'Drive' }).getByRole('button', { name: 'Offer a ride' }).click();
     await this.page.getByRole('main').getByRole('heading', { level: 1, name: 'Where are you driving?' }).waitFor();
@@ -41,6 +53,15 @@ export class DrivePage extends BasePage {
 
   map(): Locator {
     return this.page.getByRole('region', { name: 'Ride pin map' }).locator('.leaflet-container');
+  }
+
+  async checkRouteLocked(): Promise<void> {
+    const map = this.map();
+    await expect(map).toBeVisible();
+    const pins = map.locator('[title="Your pickup"], [title="Your drop-off"]');
+    await expect(pins).toHaveCount(2);
+    await expect(map.locator('.leaflet-marker-draggable')).toHaveCount(0);
+    await map.click({ position: { x: 100, y: 120 } });
   }
 
   async tapMapFromCenter(x: number, y: number): Promise<void> {

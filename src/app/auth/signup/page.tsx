@@ -57,7 +57,7 @@ const SignUp = () => {
 
   return (
     <AuthShell>
-      <h1>Sign Up</h1>
+      <h1>Make an account</h1>
       <p className={styles.lede}>Join with your <strong>@hawaii.edu</strong> email. Your name shows on rides so drivers and riders can find each other.</p>
       {serverError && (
         <div className={styles.alert} role="alert">

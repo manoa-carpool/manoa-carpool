@@ -63,12 +63,76 @@
   flex-direction: column;
 }
 
+.mapPane {
+  position: relative;
+}
+
 .mapPane[hidden] {
   display: none;
 }
 
+.bigger {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 650;
+}
+
+/* Bigger map: the route map covers the window until closed */
+.mapPane[data-big='true'] {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: var(--paper);
+}
+
+.mapPane[data-big='true'] :global(.ride-route-map) {
+  height: calc(100dvh - 70px);
+}
+
+/* phones: the route estimate rides on the map, so the sheet sits right on top of the map */
+@media (max-width: 899.98px) {
+  .mapPane:not([data-big='true']) :global(.px-4) {
+    position: absolute;
+    bottom: 30px;
+    left: 10px;
+    z-index: 1;
+    max-width: calc(100% - 20px);
+    padding: 6px 10px !important;
+    border-radius: 10px;
+    background: rgb(255 254 251 / 92%) !important;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 15%);
+    font-size: .76rem;
+  }
+}
+
 .mapPane :global(.ride-route-map) {
-  height: clamp(170px, 24dvh, 260px);
+  height: clamp(210px, 35dvh, 380px);
+}
+
+/* phones: the whole route name wraps onto a second line instead of being cut off */
+@media (max-width: 899.98px) {
+  .title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 1.02rem;
+    line-height: 1.25;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
 
 .mapPane :global(.px-4) {
@@ -88,8 +152,8 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px 16px 32px;
+  gap: 10px;
+  padding: 16px 16px 32px;
   border-radius: 20px 20px 0 0;
   background: var(--paper);
 }
@@ -149,14 +213,11 @@
   white-space: pre-line;
 }
 
+/* the driver on one plain row, as in the prototype: name, then rating and car */
 .person {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
 }
 
 .personName {
@@ -171,7 +232,8 @@
 }
 
 .rating {
-  font-size: .78rem;
+  color: var(--ink);
+  font-size: .82rem;
 }
 
 .car {
@@ -200,7 +262,7 @@
   justify-content: center;
   border: 0;
   border-radius: 12px;
-  background: var(--accent);
+  background: var(--pine);
   box-shadow: 0 3px 7px -4px #103c3040;
   color: #fff;
   font-size: 1rem;
@@ -256,6 +318,13 @@
   font-weight: 650;
   cursor: pointer;
 }
+
+.fold summary::after {
+  content: '+';
+  margin-left: auto;
+}
+
+.fold[open] summary::after { content: '−'; }
 
 .foldBody {
   display: grid;
@@ -363,6 +432,15 @@
 
   .mapPane :global(.ride-route-map) {
     height: calc(100dvh - var(--nav) - 65px - 76px);
+  }
+
+  .mapPane[data-big='true'] {
+    position: fixed;
+    top: 0;
+  }
+
+  .mapPane[data-big='true'] :global(.ride-route-map) {
+    height: calc(100dvh - 70px);
   }
 
   .sheet {

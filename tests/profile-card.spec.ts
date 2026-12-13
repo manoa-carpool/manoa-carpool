@@ -1,6 +1,17 @@
 import { test, expect } from './auth-utils';
-import { DrivePage, LandingPage, ProfilePage } from './pages';
+import { DrivePage, LandingPage, ProfilePage, RideDetailsPage } from './pages';
 import { makeTestUser, removeTestUser } from './test-users';
+
+test('the ride page opens a public driver card only for signed-in riders', async ({ page, getUserPage }) => {
+  const guest = new RideDetailsPage(page, 1);
+  await guest.goto();
+  await guest.isDisplayed();
+  await expect(guest.driverProfile()).toHaveCount(0);
+  const rider = new RideDetailsPage(await getUserPage('sam@foo.com', 'changeme'), 1);
+  await rider.goto();
+  await rider.driverProfile().click();
+  await expect(rider.page.getByRole('dialog').getByTestId('profile-card')).toContainText('John');
+});
 
 test('a saved preset avatar appears on the profile pass after reload', async ({ getUserPage }) => {
   const user = await makeTestUser('Aloha', 'avatar');
@@ -8,12 +19,14 @@ test('a saved preset avatar appears on the profile pass after reload', async ({ 
     const profile = new ProfilePage(await getUserPage(user.email, 'changeme'));
     await profile.goto();
     await expect(profile.pass()).toContainText('AT');
+    await profile.openAvatars();
     await profile.avatarChoice('Honu').click();
     const icon = profile.pass().locator('img');
     await expect(icon).toHaveAttribute('src', '/avatars/honu.svg');
     await expect.poll(() => icon.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await profile.page.reload();
     await expect(icon).toHaveAttribute('src', '/avatars/honu.svg');
+    await profile.openAvatars();
     await expect(profile.avatarChoice('Honu')).toHaveAttribute('aria-pressed', 'true');
   } finally {
     await removeTestUser(user.id);

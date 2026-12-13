@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveIntro, rememberIntro } from './intro';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { MotionConfig, type MotionValue, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import type { DemoRide } from '@/app/rides/demoRides';
@@ -126,6 +127,17 @@ function getSimpleModePreference() {
  */
 const SignedOutLanding = (props: Props) => {
   const rootRef = useRef<HTMLElement>(null);
+  const skip = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    rememberIntro();
+    skip.current?.focus({ preventScroll: true });
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) leaveIntro();
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, []);
+
   const systemReduced = useReduce();
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const [simpleModeChoice, setSimpleModeChoice] = useState(getSimpleModePreference);
@@ -201,6 +213,9 @@ const SignedOutLanding = (props: Props) => {
   return (
     <SimpleModeContext.Provider value={simpleMode}>
       <SettledContext.Provider value={context}>
+        <button ref={skip} type="button" className={`${styles.modeButton} ${styles.skip}`} onClick={leaveIntro}>
+          Skip intro
+        </button>
         {!systemReduced && (
           <button type="button" className={styles.modeButton} aria-pressed={simpleMode} onClick={toggleSimpleMode}>
             Simple mode

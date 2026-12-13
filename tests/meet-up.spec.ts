@@ -87,4 +87,8 @@ test('the safety page explains how to ride safely and what we store', async ({ p
   await page.getByRole('link', { name: 'Safety and privacy' }).click();
   await expect(page.getByRole('heading', { name: 'Safety and privacy', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What we store' })).toBeVisible();
+  // the emergency numbers sit at the top, as phone links
+  const emergency = page.getByRole('note', { name: 'Emergency numbers' });
+  await expect(emergency.getByRole('link', { name: '911', exact: true })).toHaveAttribute('href', 'tel:911');
+  await expect(emergency.getByRole('link', { name: '(808) 956-6911' })).toHaveAttribute('href', 'tel:+18089566911');
 });

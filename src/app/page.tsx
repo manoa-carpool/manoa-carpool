@@ -1,9 +1,8 @@
-import { RequestStatus, RideStatus } from '@prisma/client';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { getOpenRides } from '@/lib/rideQueries';
-import { currentLeaderboardSemester, getAreaLeaderboard } from '@/lib/points';
-import SignedOutLanding from '@/components/landing/SignedOutLanding';
+import { getAreaLeaderboard } from '@/lib/points';
 import { formatRideDate } from './my-rides/formatRideDate';
 import { loadMyRides } from './my-rides/loadMyRides';
 import HomeClient, { type Hub } from './HomeClient';
@@ -11,6 +10,7 @@ import HomeClient, { type Hub } from './HomeClient';
 // always read fresh rides, so the map and Rides Leaving Soon show what is open right now
 export const dynamic = 'force-dynamic';
 
+/** Signed in, Home leads with the user's pass and next ride (prototype "hub"); signed out it stays the welcome page. */
 const loadHub = async (email: string | null | undefined): Promise<Hub | null> => {
   if (!email) return null;
   const data = await loadMyRides(email);
@@ -18,6 +18,11 @@ const loadHub = async (email: string | null | undefined): Promise<Hub | null> =>
   const next = data.upcoming.find((ride) => ride.status !== 'Cancelled' && ride.status !== 'Declined');
   return {
     profile: data.profile,
+    recent: data.past.slice(0, 3).map(({ rideId, route, start }) => ({
+      rideId, route, when: formatRideDate(start),
+    })),
+    people: [...new Map(data.past.flatMap((ride) => ride.people.map((person) => [person.id, person] as const)))
+      .values()].slice(0, 6),
     next: next ? {
       rideId: next.rideId,
       role: next.role,
@@ -29,28 +34,10 @@ const loadHub = async (email: string | null | undefined): Promise<Hub | null> =>
   };
 };
 
-const Home = async () => {
+const Home = async ({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) => {
   const session = await auth();
-
-  if (!session) {
-    const semester = currentLeaderboardSemester();
-    const [rides, ridesSharedThisSemester] = await Promise.all([
-      getOpenRides(),
-      prisma.ride.count({
-        where: {
-          status: { not: RideStatus.CANCELLED },
-          departureTime: { gte: semester.start, lt: semester.end },
-          requests: { some: { status: RequestStatus.ACCEPTED } },
-        },
-      }),
-    ]);
-    return (
-      <SignedOutLanding
-        rides={rides}
-        ridesSharedThisSemester={ridesSharedThisSemester}
-        semesterLabel={semester.label}
-      />
-    );
+  if (!session && !(await cookies()).has('introSeen') && (await searchParams).welcome !== '1') {
+    redirect('/intro');
   }
 
   const [rides, areas, hub] = await Promise.all([getOpenRides(), getAreaLeaderboard(), loadHub(session?.user?.email)]);

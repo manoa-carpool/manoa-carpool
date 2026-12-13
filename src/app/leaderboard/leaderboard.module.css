@@ -553,10 +553,10 @@
   .rankTable :is(th, td) { padding-inline: 4px; }
   .rankTable thead th { font-size: .6875rem; }
   .rankTable tbody td { font-size: .75rem; }
-  .driverTable th:nth-child(2) { width: 30%; }
-  .driverTable th:nth-child(3) { width: 13%; }
-  .driverTable th:nth-child(4) { width: 18%; }
-  .driverTable th:nth-child(5) { width: 12%; }
+  .driverTable th:first-child { width: 16%; }
+  .driverTable th:nth-child(2) { width: 52%; }
+  .driverTable thead th:nth-child(n+3):not([aria-sort]),
+  .driverTable tbody td:nth-child(n+3):not(.activeMetric) { display: none; }
   .driverButton { width: 100%; font-size: .8125rem; }
   .driverButton .avatar { display: none; }
 

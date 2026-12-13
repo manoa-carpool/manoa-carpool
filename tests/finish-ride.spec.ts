@@ -167,3 +167,26 @@ test('the Live ride box shows this phone is sending, and the bell list fits a ph
     await removeTestUser(rider.id);
   }
 });
+
+test('a driver cannot start a trip with no accepted riders', async ({ getUserPage }, testInfo) => {
+  const driver = await makeTestUser('Solo', testInfo.project.name);
+  const ride = await prisma.ride.create({
+    data: {
+      driverId: driver.id,
+      origin: 'uh-hamilton',
+      destination: 'manoa-marketplace',
+      seats: 2,
+      departureTime: new Date(Date.now() + 20 * 60 * 1000),
+    },
+  });
+  try {
+    const page = await getUserPage(driver.email, 'changeme');
+    await page.goto(`/rides/${ride.id}`);
+    const trip = page.getByRole('main').getByTestId('trip-card');
+    await expect(trip.getByTestId('trip-now')).toContainText('No accepted riders yet.');
+    await expect(trip.getByRole('button', { name: 'Start trip' })).toHaveCount(0);
+    expect((await prisma.ride.findUniqueOrThrow({ where: { id: ride.id } })).startedAt).toBeNull();
+  } finally {
+    await removeTestUser(driver.id);
+  }
+});

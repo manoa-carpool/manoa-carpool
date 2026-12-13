@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveIntro } from './intro';
 import Image from 'next/image';
 import Link from 'next/link';
 import { type MotionValue, motion, useAnimationFrame, useInView, useMotionValue, useMotionValueEvent, useSpring, useTransform } from 'motion/react';
@@ -86,7 +87,10 @@ export const BrandHero = () => {
         <h1>Find a ride to UH Mānoa.</h1>
         <p className={styles.heroSub}>Sign up with your @hawaii.edu email to find a driver or offer a seat.</p>
         <div className={styles.heroCta}>
-          <Link href="/auth/signup" className={styles.primaryButton}>Sign up</Link>
+          <div className={styles.actions}>
+            <Link href="/auth/signup" className={styles.primaryButton}>Sign up</Link>
+            <button type="button" className={styles.lookAround} onClick={leaveIntro}>Look around</button>
+          </div>
           <p className={styles.heroAccount}>
             Already have an account? <Link href="/auth/signin">Sign in</Link>
           </p>

@@ -1,37 +1,29 @@
 import type { Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 
-/** Landing page (`/`): the scroll story when signed out (#204), the ride home page when signed in. */
+/** Landing page (`/`). */
 export class LandingPage extends BasePage {
   readonly path = '/';
 
+  /** Signed out the welcome hero describes the service; signed in, Home greets the user ("Aloha, John"). */
   heading(): Locator {
-    return this.page.getByRole('heading', { level: 1, name: /^(Manoa Carpool|Aloha(, .+)?|Find a ride to UH Mānoa\.)$/ });
+    return this.page.getByRole('heading', { level: 1, name: /^(Find or share a ride to UH Mānoa|Aloha(, .+)?)$/ });
   }
 
-  /** Signed-out story: the first sign-up button, in the hero. */
-  heroSignUp(): Locator {
-    return this.page.getByRole('region', { name: 'Intro' }).getByRole('link', { name: 'Sign up' });
+  watchIntro(): Locator {
+    return this.page.getByRole('link', { name: 'Watch intro' });
   }
 
-  heroSignIn(): Locator {
-    return this.page.getByRole('region', { name: 'Intro' }).getByRole('link', { name: 'Sign in' });
+  steps(): Locator {
+    return this.page.getByRole('region', { name: 'How it works' });
   }
 
-  simpleMode(): Locator {
-    return this.page.getByRole('button', { name: 'Simple mode' });
+  recentRides(): Locator {
+    return this.page.getByRole('region', { name: 'Recent rides' });
   }
 
-  /** Signed-out story: the last sign-up button, after the reviews. */
-  closingSignUp(): Locator {
-    return this.page.getByRole('link', { name: 'Sign up with your @hawaii.edu email' });
-  }
-
-  /** Signed-out story: scroll to the very end, where the closing sign-up sits. Sections play as they come into view. */
-  async scrollToEnd(): Promise<void> {
-    // Scroll only once the page's scripts have loaded: a scroll made before hydration is lost.
-    await this.page.waitForLoadState('networkidle');
-    await this.page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  people(): Locator {
+    return this.page.getByRole('region', { name: /People you.ve ridden with/ });
   }
 
   nextRide(): Locator {

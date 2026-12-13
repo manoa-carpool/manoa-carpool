@@ -32,6 +32,13 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
     baseURL: BASE_URL,
+    storageState: {
+      cookies: [{
+        name: 'introSeen', value: '1', domain: new URL(BASE_URL).hostname, path: '/',
+        expires: -1, httpOnly: false, secure: false, sameSite: 'Lax',
+      }],
+      origins: [],
+    },
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -56,12 +63,12 @@ export default defineConfig({
 
     {
       name: 'iphone',
-      testMatch: '**/availability.spec.ts',
+      testMatch: ['**/availability.spec.ts', '**/edge-states.spec.ts'],
       use: { ...devices['iPhone 15'] },
     },
     {
       name: 'android',
-      testMatch: '**/availability.spec.ts',
+      testMatch: ['**/availability.spec.ts', '**/edge-states.spec.ts'],
       use: { ...devices['Pixel 7'] },
     },
 

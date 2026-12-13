@@ -6,7 +6,7 @@ export class SignUpPage extends BasePage {
   readonly path = '/auth/signup';
 
   heading(): Locator {
-    return this.page.getByRole('heading', { name: 'Sign Up', exact: true });
+    return this.page.getByRole('heading', { name: 'Make an account', exact: true });
   }
 
   /** Fill in the form without submitting it. */

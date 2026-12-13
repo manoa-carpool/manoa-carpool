@@ -1,14 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
+import ProfileLink from '@/components/ProfileCard';
 import Link from 'next/link';
 import {
   ArrowRight,
   CarFrontFill,
-  GeoAltFill,
-  LeafFill,
-  PeopleFill,
   PersonFill,
   Search,
 } from 'react-bootstrap-icons';
@@ -26,6 +24,8 @@ const HomeActivityMap = dynamic(() => import('@/components/HomeActivityMap'), {
 /* the landing page shows the next few real rides with open seats (#173); searching is on Find a Ride (/rides) */
 export type Hub = {
   profile: React.ComponentProps<typeof RiderPass>['profile'];
+  recent: { rideId: number; route: string; when: string }[];
+  people: { id: number; name: string }[];
   next: {
     rideId: number;
     role: 'Driver' | 'Rider';
@@ -46,7 +46,7 @@ const firstName = (name: string) => (name.includes('@') ? '' : name.split(' ')[0
 
 /** Signed-in top of Home: greeting, next ride (or Find/Offer), and the rider pass. */
 const HubTop = ({ hub }: { hub: Hub }) => {
-  const { next, profile } = hub;
+  const { next, profile, recent, people } = hub;
   const name = firstName(profile.name);
   return (
     <section className={styles.hub} aria-labelledby="hero-title">
@@ -77,79 +77,65 @@ const HubTop = ({ hub }: { hub: Hub }) => {
           </div>
           <Link href="/my-rides" className={styles.hubAll}>All your rides <ArrowRight aria-hidden="true" /></Link>
         </section>
-        <RiderPass profile={profile} />
+        <RiderPass profile={profile} compact />
+        <div className={styles.history}>
+          {recent.length > 0 && (
+            <section aria-labelledby="recent-title">
+              <h2 id="recent-title">Recent rides</h2>
+              {recent.map((ride) => (
+                <Link key={ride.rideId} href={`/rides/${ride.rideId}`} className={styles.recent}>
+                  <strong>{ride.route}</strong>
+                  <span>{ride.when}</span>
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              ))}
+            </section>
+          )}
+          {people.length > 0 && (
+            <section aria-labelledby="people-title">
+              <h2 id="people-title">People you’ve ridden with</h2>
+              <div className={styles.people}>
+                {people.map(({ id, name: label }) => (
+                  <ProfileLink key={id} userId={id} label={label} className={styles.person}>{label}</ProfileLink>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </section>
   );
 };
 
-const HomeClient = ({ rides, topAreas, hub }: Props) => (
-  <main className={styles.home}>
-    {hub ? <HubTop hub={hub} /> : (
-    <section className={styles.hero} aria-labelledby="hero-title">
-      <div className={styles.heroContent}>
-        <h1 id="hero-title">
-          <Image className={styles.heroLogo} src="/logo.svg" alt="" width={72} height={72} priority />
-          Manoa Carpool
-        </h1>
-        <p>
-          Rides to and from UH Mānoa,
-          <br />
-          shared by students with a UH email.
-        </p>
-        <Link className={styles.heroButton} href="/rides">
-          Find a Ride <ArrowRight aria-hidden="true" />
-        </Link>
-      </div>
-      <div className={styles.universityMark} aria-label="University of Hawaiʻi at Mānoa">
-        <span className={styles.universityH}>H</span>
-        <span>UNIVERSITY OF</span>
-        <span>HAWAIʻI</span>
-        <span>MĀNOA</span>
-      </div>
-    </section>
-    )}
-
-    {!hub && (
-    <section className={styles.benefits} aria-label="Benefits of sharing rides">
-      <div className={styles.benefit}>
-        <CarFrontFill aria-hidden="true" />
-        <div><strong>Save Money</strong><span>Split the cost</span></div>
-      </div>
-      <div className={styles.benefit}>
-        <LeafFill aria-hidden="true" />
-        <div><strong>Go Green</strong><span>Reduce your carbon footprint</span></div>
-      </div>
-      <div className={styles.benefit}>
-        <PeopleFill aria-hidden="true" />
-        <div><strong>Meet Fellow ʻOhana</strong><span>Ride with other UH students</span></div>
-      </div>
-      <div className={styles.benefit}>
-        <GeoAltFill aria-hidden="true" />
-        <div><strong>Easy &amp; Convenient</strong><span>Find rides near you</span></div>
-      </div>
-    </section>
-    )}
-
-    <section className={styles.soonContent} aria-label="Rides leaving soon">
-      <div className={styles.availableCard}>
+const Community = ({ rides, topAreas }: Pick<Props, 'rides' | 'topAreas'>) => {
+  const [showMap, setShowMap] = useState(false);
+  return (
+    <>
+      <section className={styles.soonContent} aria-label="Rides leaving soon">
         <div className={styles.ridesHeading}>
           <div>
-            <h2>Rides Leaving Soon</h2>
-            <span className={styles.demoLabel}>Live</span>
+            <h2>Leaving soon</h2>
           </div>
           <Link href="/rides">See all rides <ArrowRight aria-hidden="true" /></Link>
         </div>
         <div className={styles.rideList}>
+          {!rides.length && <p>No open rides right now.</p>}
           {rides.slice(0, 3).map((ride) => (
-            <RideRow ride={ride} key={`${ride.driver}-${ride.time}`} />
+            <RideRow ride={ride} key={ride.id} showDay />
           ))}
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section className={styles.soonContent} aria-labelledby="top-areas-title">
-      <div className={styles.availableCard}>
+      <section className={styles.soonContent} aria-labelledby="steps-title">
+        <h2 id="steps-title">How it works</h2>
+        <ol className={styles.steps}>
+          <li>Sign up with your UH email.</li>
+          <li>Find a ride or offer a seat.</li>
+          <li>Confirm your pickup in ride chat.</li>
+        </ol>
+      </section>
+
+      <section className={styles.soonContent} aria-labelledby="top-areas-title">
         <div className={styles.ridesHeading}>
           <div><h2 id="top-areas-title">Top Areas This Semester</h2></div>
           <Link href="/leaderboard?tab=areas">See area rankings <ArrowRight aria-hidden="true" /></Link>
@@ -166,20 +152,34 @@ const HomeClient = ({ rides, topAreas, hub }: Props) => (
         ) : (
           <p className="text-muted mb-0 p-3">No areas earned points this semester yet.</p>
         )}
-      </div>
-    </section>
+      </section>
 
-    <section className={styles.soonContent} aria-labelledby="activity-title">
-      <div className={styles.availableCard}>
-        <div className={styles.ridesHeading}>
-          <div>
-            <h2 id="activity-title">Ride Activity Across Oʻahu</h2>
-            <span className={styles.demoLabel}>Demo activity</span>
-          </div>
+      <details className={styles.soonContent} onToggle={(event) => setShowMap(event.currentTarget.open)}>
+        <summary>Ride activity across Oʻahu <span className={styles.demoLabel}>Demo activity</span></summary>
+        {showMap && <HomeActivityMap rides={rides} />}
+      </details>
+    </>
+  );
+};
+
+const HomeClient = ({ rides, topAreas, hub }: Props) => (
+  <main className={styles.home}>
+    {hub ? <HubTop hub={hub} /> : (
+      <header className={styles.hero}>
+        <h1 id="hero-title">Find or share a ride to UH Mānoa</h1>
+        <div className={styles.hubActions}>
+          <Link className={styles.hubAction} href="/rides">Find a ride <ArrowRight aria-hidden="true" /></Link>
+          <Link className={styles.hubAction} href="/auth/signup">Make account</Link>
         </div>
-        <HomeActivityMap rides={rides} />
-      </div>
-    </section>
+      </header>
+    )}
+
+    {hub ? (
+      <details className={styles.soonContent}>
+        <summary>Leaving soon and community activity</summary>
+        <Community rides={rides} topAreas={topAreas} />
+      </details>
+    ) : <Community rides={rides} topAreas={topAreas} />}
   </main>
 );
 

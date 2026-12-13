@@ -70,6 +70,8 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await next.click();
+  await drivePage.openClassTimes();
+  if ((page.viewportSize()?.width ?? 0) >= 900) await drivePage.checkRouteLocked();
   for (const pattern of ['Mon/Wed/Fri', 'Tue/Thu']) {
     await page.getByRole('button', { name: pattern, exact: true }).click();
     const allowedDays = pattern === 'Mon/Wed/Fri' ? [1, 3, 5] : [2, 4];
@@ -87,6 +89,7 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'Kailua' });
   await next.click();
+  await drivePage.openClassTimes();
   await page.getByRole('button', { name: 'After 3:00', exact: true }).click();
   await checkDay([2, 4], '15:15');
 
@@ -95,6 +98,7 @@ test('class-time presets select the next class day and save a ride', async ({ ge
   await page.getByLabel('From', { exact: true }).selectOption({ label: 'Kailua' });
   await page.getByLabel('Destination', { exact: true }).selectOption({ label: 'UH Mānoa' });
   await next.click();
+  await drivePage.openClassTimes();
   const selected = await departure.inputValue();
   await departure.fill(`${selected.slice(0, 10)}T23:45`);
   await expect(departure).toHaveValue(`${selected.slice(0, 10)}T23:45`);
@@ -183,7 +187,6 @@ test('a new user can fill in their profile and see it on their pass', async ({ p
   await expect(profilePage.pass()).toContainText('Home area: Kaimukī');
   await expect(profilePage.pass()).toContainText('Silver Toyota Corolla · 2 seats');
   await expect(profilePage.pass()).toContainText('Driver Pass');
-  await profilePage.tab('Driver profile').click();
   await profilePage.removeCar('Silver Toyota Corolla');
   await expect(profilePage.pass()).toContainText('Blue Honda Fit');
   await profilePage.removeCar('Blue Honda Fit');

@@ -1,7 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { rememberIntro } from './landing/intro';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -14,7 +15,7 @@ import {
   Lock,
   PersonCircle,
   PersonFill,
-  PersonPlusFill,
+  ShieldLock,
   List,
   X,
 } from 'react-bootstrap-icons';
@@ -25,6 +26,10 @@ const NavBar: React.FC = () => {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [askSignOut, setAskSignOut] = useState(false);
+
+  useEffect(() => {
+    if (status === 'authenticated') rememberIntro();
+  }, [status]);
 
   if (status === 'loading') return null;
 
@@ -42,7 +47,6 @@ const NavBar: React.FC = () => {
     { name: 'Offer a Ride', href: '/drive', to: signedIn('/drive') },
     { name: 'My Rides', href: '/my-rides', to: signedIn('/my-rides') },
     { name: 'Leaderboard', href: '/leaderboard' },
-    { name: 'Profile', href: '/profile', to: signedIn('/profile') },
   ];
 
   if (currentUser && role === 'ADMIN') {
@@ -68,7 +72,7 @@ const NavBar: React.FC = () => {
             height={44}
             priority
           />
-          <span>
+          <span className="site-brand-words">
             Manoa <span>Carpool</span>
           </span>
         </Link>
@@ -113,13 +117,22 @@ const NavBar: React.FC = () => {
               title={
                 <>
                   <PersonCircle aria-hidden="true" />
-                  <span className="site-account-name">
+                  <span className="visually-hidden">
                     {currentUser}
                   </span>
                 </>
               }
               align="end"
             >
+              <NavDropdown.Header className="text-break">{currentUser}</NavDropdown.Header>
+              <NavDropdown.Item id="login-dropdown-profile" as={Link} href="/profile">
+                <PersonFill aria-hidden="true" /> Profile
+              </NavDropdown.Item>
+              {role === 'ADMIN' && (
+                <NavDropdown.Item id="login-dropdown-admin" className="site-phone-only" as={Link} href="/admin">
+                  <ShieldLock aria-hidden="true" /> Admin
+                </NavDropdown.Item>
+              )}
               <NavDropdown.Item id="login-dropdown-sign-out" as="button" onClick={() => setAskSignOut(true)}>
                 <BoxArrowRight aria-hidden="true" /> Sign Out
               </NavDropdown.Item>
@@ -132,32 +145,10 @@ const NavBar: React.FC = () => {
               </NavDropdown.Item>
             </NavDropdown>
           ) : (
-            <NavDropdown
-              id="login-dropdown"
-              title={
-                <>
-                  <PersonCircle aria-hidden="true" />
-                  <span className="site-account-name">
-                    Log In / Sign Up
-                  </span>
-                </>
-              }
-              align="end"
-            >
-              <NavDropdown.Item
-                id="login-dropdown-sign-in"
-                href="/auth/signin"
-              >
-                <PersonFill aria-hidden="true" /> Sign in
-              </NavDropdown.Item>
-
-              <NavDropdown.Item
-                id="login-dropdown-sign-up"
-                href="/auth/signup"
-              >
-                <PersonPlusFill aria-hidden="true" /> Sign up
-              </NavDropdown.Item>
-            </NavDropdown>
+            <>
+              <Link className="site-sign-in" href="/auth/signin">Sign in</Link>
+              <Link className="site-sign-up" href="/auth/signup">Make account</Link>
+            </>
           )}
         </div>
       </div>

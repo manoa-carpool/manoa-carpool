@@ -24,14 +24,14 @@
 
 .container {
   width: 100%;
-  max-width: 1184px;
+  max-width: 820px;
   margin-inline: auto;
   padding-inline: clamp(16px, 3vw, 28px);
 }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 350px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: clamp(16px, 2vw, 26px);
 }
@@ -43,14 +43,17 @@
 }
 
 .card {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: clamp(16px, 2vw, 24px);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 
 .passShell {
   min-width: 0;
+}
+
+.passShell[data-compact] {
+  grid-area: pass;
 }
 
 .pass {
@@ -63,7 +66,8 @@
   padding: var(--pass-pad);
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: linear-gradient(145deg, #fff 28%, #f5ecdd);
+  background: radial-gradient(circle at top right, #526344, transparent 45%), var(--pine);
+  color: var(--cream);
   box-shadow: 0 10px 22px -16px rgb(16 60 48 / 35%);
 }
 
@@ -77,7 +81,7 @@
 }
 
 .passLabel {
-  color: var(--pine);
+  color: #fce1b3;
   font: 650 0.6875rem var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -153,9 +157,9 @@
   overflow-wrap: anywhere;
 }
 
-.passName h2 {
+.pass .passName h2 {
   margin: 0;
-  color: var(--pine);
+  color: var(--cream);
   font-size: clamp(1.375rem, 2.1vw, 1.75rem);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -164,7 +168,7 @@
 
 .passName p {
   margin: 4px 0 0;
-  color: var(--muted);
+  color: #dbe9df;
   font-size: 0.8125rem;
 }
 
@@ -185,35 +189,12 @@
 .passFacts svg {
   flex: none;
   align-self: center;
-  color: var(--emerald);
+  color: #9fd9bd;
 }
 
 .passStub {
-  position: relative;
-  margin: 3px calc(-1 * var(--pass-pad)) calc(-1 * var(--pass-pad));
-  padding: var(--pass-pad);
-  border-top: 1px dashed rgb(250 248 243 / 50%);
-  background: var(--pine);
-  color: var(--cream);
-}
-
-.passStub::before,
-.passStub::after {
-  position: absolute;
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--cream);
-  content: '';
-}
-
-.passStub::before {
-  left: -7px;
-}
-
-.passStub::after {
-  right: -7px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(250 248 243 / 35%);
 }
 
 .passStats {
@@ -285,21 +266,46 @@
 
 .boardTitle {
   margin: 0;
-  padding-bottom: 14px;
-  border-bottom: 2px solid var(--pine);
   color: var(--pine);
-  font-size: 1.375rem;
+  font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .rideRow {
   display: grid;
-  grid-template-columns: 104px 52px minmax(12rem, 1fr) auto;
+  grid-template-columns: 94px 52px minmax(0, 1fr) auto;
   grid-template-areas: "when face body actions";
   align-items: start;
   gap: 14px;
-  padding: 16px 0 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+
+.rideRow[data-confirmed] {
+  background: #eff8f2;
+  border-inline-start: 4px solid var(--emerald);
+}
+
+.rideRow:not(.pastRow) {
+  position: relative;
+}
+
+.rideRow:not(.pastRow) .detailsLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.rideRow:not(.pastRow) :is(.faceLink, .cancelButton) {
+  position: relative;
+  z-index: 1;
+}
+
+.rideRow:not(.pastRow):has(.detailsLink:hover) .route {
+  text-decoration: underline;
 }
 
 .rideRow > .departure { grid-area: when; }
@@ -310,7 +316,7 @@
 /* Past rides: Verify / Rate / Report and their status line (which can be a long
    sentence) sit on their own row under the route, so they never squeeze it (#207). */
 .pastRow {
-  grid-template-columns: 104px 52px minmax(0, 1fr);
+  grid-template-columns: 94px 52px minmax(0, 1fr);
   grid-template-areas:
     "when face body"
     "when face actions";
@@ -377,20 +383,8 @@
   font-weight: 700;
 }
 
-.code {
-  color: #7a837d;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-}
-
-.rideRow + .rideRow {
-  border-top: 1px solid color-mix(in srgb, var(--pine) 20%, var(--line));
-}
-
 .departure {
   display: block;
-  padding-inline-start: 10px;
-  border-inline-start: 3px solid var(--accent);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
@@ -490,11 +484,6 @@
   color: #824011;
 }
 
-.statusOpen {
-  color: var(--emerald);
-  border-color: #b6d0bf;
-}
-
 .statusMuted {
   background: #f0eee8;
   color: var(--muted);
@@ -537,7 +526,8 @@
   --bs-btn-disabled-bg: #7fb39c;
   --bs-btn-disabled-border-color: #7fb39c;
   min-width: 44px;
-  min-height: 44px;
+  min-height: 36px;
+  padding: 4px 16px;
   font-size: 0.8125rem;
   font-weight: 650;
 }
@@ -566,7 +556,11 @@
 }
 
 .empty {
-  padding: 18px 0 0;
+  padding: 18px;
+  border: 1px dashed #bdb9ac;
+  border-radius: 14px;
+  background: white;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -577,6 +571,7 @@
 .emptyActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px 16px;
 }
 
@@ -615,27 +610,41 @@
   height: 32px;
 }
 
-.skeletonEdit {
-  height: 44px;
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--pine);
 }
 
-@media (max-width: 960px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.heading h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
 
-  .passShell {
-    max-width: 480px;
-  }
+.heading summary {
+  padding-block: 8px;
+  font-weight: 600;
+}
+
+.heading details[open] {
+  width: min(100%, 420px);
+  margin-inline: auto;
 }
 
 @media (max-width: 575px) {
-  .page {
-    padding-block: 16px;
+  .pass {
+    --pass-pad: 12px;
+    gap: 10px;
   }
 
-  .card {
-    padding: 16px;
+  .passStats { margin-bottom: 8px; }
+
+  .page {
+    padding-block: 16px;
   }
 
   .rideRow {
@@ -654,10 +663,6 @@
   }
 
   .faceLink { margin-inline-end: -16px; }
-
-  .departure {
-    padding-inline-start: 6px;
-  }
 
   .clock {
     font-size: 1.0625rem;
@@ -684,18 +689,32 @@
 /* Past ride feedback: confirm, rate, report (#134, #139, #140) */
 .feedbackList {
   display: grid;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
 }
 
+/* #229: Keep each person and their feedback actions together. */
 .feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  padding-block: 4px;
+}
+
+.feedbackWho {
   display: grid;
-  gap: 6px;
-  justify-items: end;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.feedbackWho:empty {
+  display: none;
 }
 
 .feedbackName {
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 650;
 }
 
@@ -704,7 +723,29 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 4px 6px;
+  margin-left: auto;
+}
+
+.feedback > .feedbackForm,
+.feedback > p {
+  flex-basis: 100%;
+}
+
+.feedback > p:empty {
+  display: none;
+}
+
+/* phones: with the name on the line, Report shrinks to its flag (its label names the person) */
+@media (max-width: 575px) {
+  .reportWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
 }
 
 .feedbackNote {
@@ -729,7 +770,7 @@
 
 .reportLink {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 36px;
   align-items: center;
   gap: 4px;
   padding: 0 8px;
@@ -795,4 +836,18 @@
 
 .stars button[data-on='true'] {
   color: #e0a526;
+}
+
+/* #229: on phones a past ride's rating lines use the full row width under the time and faces,
+   so each rider's name, Rate and Report fit on one line */
+@media (max-width: 575px) {
+  .pastRow {
+    grid-template-areas:
+      "when face body"
+      "actions actions actions";
+  }
+
+  .pastRow > .actions {
+    margin-top: 8px;
+  }
 }
