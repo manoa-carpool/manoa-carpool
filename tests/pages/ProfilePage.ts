@@ -42,7 +42,7 @@ export class ProfilePage extends BasePage {
     publicFields: PublicField[];
   }): Promise<void> {
     if (values.homeArea) await this.page.getByLabel('Home area', { exact: true }).selectOption({ label: values.homeArea });
-    await this.page.getByLabel('Pronouns').fill(values.pronouns);
+    await this.page.getByRole('textbox', { name: 'Pronouns', exact: true }).fill(values.pronouns);
     await this.page.getByLabel('Gender').fill(values.gender);
     await this.page.getByLabel('Hobbies').fill(values.hobbies);
     await this.page.getByLabel('Short bio').fill(values.bio);
