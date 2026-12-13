@@ -78,6 +78,13 @@
   font-size: .82rem;
 }
 
+.gasSplit {
+  margin: 4px 0 0;
+  color: var(--muted, #5f675f);
+  font-size: .76rem;
+  line-height: 1.35;
+}
+
 .icon {
   width: 11px;
   transform: rotate(90deg);

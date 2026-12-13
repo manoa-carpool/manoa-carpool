@@ -41,6 +41,7 @@ export type RideDetail = {
   status: string;
   departure: string;
   day: string;
+  gasSplit: number;
   /** estimated arrival time from the route length, or null when unknown */
   arrives: string | null;
   /** the departure time has passed, so requestSeat refuses new requests */
@@ -256,6 +257,9 @@ export default function RideDetailClient({ ride, viewer }: { ride: RideDetail; v
             </p>
           )}
           {main}
+          <p className={styles.muted} data-testid="gas-split">
+            Suggested gas split: about ${ride.gasSplit.toFixed(2)} per rider (pay the driver directly, e.g. Venmo or cash)
+          </p>
           {details}
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { auth } from '@/lib/auth';
-import { getArea } from '@/lib/areas';
+import { getArea, milesBetween } from '@/lib/areas';
+import { suggestedGasSplit } from '@/lib/gas';
 import { prisma } from '@/lib/prisma';
 import { getAverageRating } from '@/lib/ratings';
 import { areaLabel, rideDay, rideTime, tripMinutes } from '@/lib/rideQueries';
@@ -61,6 +62,7 @@ const RideDetailPage = async ({ params }: { params: Promise<{ id: string }> }) =
         status: ride.status,
         departure: rideTime(ride.departureTime),
         day: rideDay(ride.departureTime),
+        gasSplit: suggestedGasSplit(milesBetween(ride.origin, ride.destination), ride.seats),
         arrives: minutes ? rideTime(new Date(ride.departureTime.getTime() + minutes * 60_000)) : null,
         departed: ride.departureTime <= new Date(),
         seats: await seatsLeft(ride.id),

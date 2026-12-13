@@ -1,6 +1,7 @@
 import { RequestStatus, RideStatus } from '@prisma/client';
 import type { DemoRide } from '@/app/rides/demoRides';
-import { getArea, miles } from './areas';
+import { getArea, miles, milesBetween } from './areas';
+import { suggestedGasSplit } from './gas';
 import { prisma } from './prisma';
 import { getAverageRatings } from './ratings';
 
@@ -61,6 +62,7 @@ export async function getOpenRides(): Promise<DemoRide[]> {
         day: rideDay(ride.departureTime),
         time: rideTime(ride.departureTime),
         seats: ride.seats - ride.requests.length,
+        gasSplit: suggestedGasSplit(milesBetween(ride.origin, ride.destination), ride.seats),
         verified: true,
         pickup: areaLabel(ride.origin),
         car: ride.driver.activeCar?.description || 'Not listed',

@@ -63,6 +63,11 @@ const RideRow = ({ ride, match, onPreview, showDay = false, best = false, highli
           {ride.verified && <CheckCircleFill aria-label="Verified driver" />}
           <RatingBadge rating={ride.driverRating} className={styles.rating} />
         </p>
+        {ride.gasSplit !== undefined && (
+          <p className={styles.gasSplit} data-testid="gas-split">
+            Suggested gas split: about ${ride.gasSplit.toFixed(2)} per rider (pay the driver directly, e.g. Venmo or cash)
+          </p>
+        )}
         {match && (match.pickupMiles !== undefined || match.dropoffMiles !== undefined) && (
           <p className={styles.match} data-testid="ride-match">
             {best && <strong className={styles.best}>Best match</strong>}

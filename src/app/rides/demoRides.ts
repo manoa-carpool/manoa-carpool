@@ -15,6 +15,8 @@ export type DemoRide = {
   day: string;
   time: string;
   seats: number;
+  /** Suggested gas contribution per rider, calculated for database rides. */
+  gasSplit?: number;
   verified?: boolean;
   /* Mockup-only detail fields shown when a row is opened (issue #129). */
   id: number;

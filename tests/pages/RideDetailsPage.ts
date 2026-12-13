@@ -20,6 +20,10 @@ export class RideDetailsPage extends BasePage {
     return this.page.getByRole('main').getByTestId('ride-code');
   }
 
+  suggestedGasSplit(): Locator {
+    return this.page.getByRole('main').getByTestId('gas-split');
+  }
+
   /** Opens the "Ride details" fold (car, seats, note, riders). */
   async openDetails(): Promise<void> {
     await this.page.getByRole('main').getByText('Ride details', { exact: true }).click();

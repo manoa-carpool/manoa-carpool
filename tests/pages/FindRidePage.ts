@@ -23,6 +23,10 @@ export class FindRidePage extends BasePage {
     return this.page.locator('#available-rides').getByRole('article');
   }
 
+  suggestedGasSplits(): Locator {
+    return this.rideListings().getByTestId('gas-split');
+  }
+
   ratingBadges(driver: string): Locator {
     return this.rideListings().filter({ hasText: driver }).getByTestId('rating-badge');
   }

@@ -10,6 +10,7 @@ const tips = [
   { icon: PeopleFill, title: 'UH students only', text: 'Every account uses a @hawaii.edu email. Check the driver’s name and car on the ride page before you get in.' },
   { icon: ShieldCheck, title: 'Use the pickup code', text: 'When a driver accepts you, the ride page shows you a 4-digit code. The driver checks it at pickup, so both of you know it’s the right person.' },
   { icon: GeoAltFill, title: 'Meet in public', text: 'Pick public spots: campus parking structures, bus stops, shopping-center lots. Never share or meet at a home address.' },
+  { icon: ShieldCheck, title: 'Gas contributions', text: 'If you choose to chip in for gas, agree on the amount directly with the driver. Payments happen outside the app, e.g. Venmo or cash.' },
   { icon: ChatDots, title: 'Keep it in the ride chat', text: 'Plan the pickup in the ride chat on the ride page. You don’t have to share your phone number.' },
   { icon: ExclamationTriangle, title: 'Report problems', text: 'After a ride, use Report on My Rides for no-shows, unsafe driving, or anything that made you uncomfortable. An admin reviews every report.' },
   { icon: EyeSlash, title: 'Trust your gut', text: 'If something feels off, don’t get in. Cancel the seat on My Rides. In an emergency call 911; on campus, Campus Security is (808) 956-6911.' },
