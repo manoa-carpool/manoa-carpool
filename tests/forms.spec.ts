@@ -38,6 +38,7 @@ test('a driver can post a ride and see it in their posted rides', async ({ getUs
     await findRide.openRideWithNotes(notes, 'Silver Toyota Corolla');
     // the driver's own ride page leads with the trip card; the car is under Ride details (#229)
     const details = new RideDetailsPage(findRide.page);
+    await details.isDisplayed();
     await expect(details.suggestedGasSplit()).toContainText(
       /^Suggested gas split: about \$\d+\.\d{2} per rider \(pay the driver directly, e\.g\. Venmo or cash\)$/,
     );
