@@ -175,12 +175,12 @@ const SignedOutLanding = (props: Props) => {
     }
   }
 
-  const compile = useCallback((parts: readonly string[]) => {
+  const compile = useCallback((parts: readonly string[], keep?: Element) => {
     const fresh = parts.filter((part) => !compiledRef.current.has(part));
     if (fresh.length === 0 || anchor.current || !rootRef.current) return;
     // Hold the first section still on screen where it is while the parts above it come out.
     const sections = [...rootRef.current.querySelectorAll(':scope > [data-tone]')];
-    const onScreen = sections.find((section) => section.getBoundingClientRect().bottom > 0);
+    const onScreen = keep ?? sections.find((section) => section.getBoundingClientRect().bottom > 0);
     if (onScreen) anchor.current = { element: onScreen, top: onScreen.getBoundingClientRect().top };
     compiledRef.current = new Set([...compiledRef.current, ...fresh]);
     setCompiled(compiledRef.current);

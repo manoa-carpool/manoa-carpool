@@ -7,7 +7,7 @@ import { type MotionValue, motion, useAnimationFrame, useInView, useMotionValue,
 import { CheckCircleFill, ChevronDown, Clock, Controller, CupHotFill, ExclamationCircleFill, GeoAltFill, MortarboardFill, PeopleFill, StarFill, CarFrontFill } from 'react-bootstrap-icons';
 import { type CSSProperties, type RefObject, useEffect, useRef } from 'react';
 import Scene from './Scene';
-import { EASE_IN_OUT, EASE_OUT, TRANSITION_SCROLL, useChatStage, useCompileWhenPassed, useLand, useReduce, useReveal, useScene } from './useScene';
+import { EASE_IN_OUT, EASE_OUT, TRANSITION_SCROLL, useChatStage, useSettled, useLand, useReduce, useReveal, useScene } from './useScene';
 import styles from './landing.module.css';
 
 const CREAM = '#f4f2ec';
@@ -284,27 +284,26 @@ const LocationLink = ({ text }: { text: string }) => (
   </span>
 );
 
-/**
- * A short exchange between the bigger sections. It holds still on screen while it plays: it plays
- * by itself, scrolling plays it faster, and it has always finished well before the page moves on,
- * so no text is skipped. It fades as you scroll on, and un-sends if you scroll back up before you
- * have left it. Once you have moved past it and paused, it is taken out of the page.
- */
+/** Play each exchange once, then keep its feature row in place as the chat leaves the page. */
 export const Interlude = ({ part, label, messages, seconds }: { part: string; label: string; messages: readonly Message[]; seconds: number }) => {
-  const { ref, progress, reduce, transition, space } = useChatStage(seconds * TEXT_PACE, { reversible: true });
+  const { ref, progress, reduce, transition, space } = useChatStage(seconds * TEXT_PACE);
   const fade = useTransform(transition, [0, 1], [1, 0], { ease: EASE_IN_OUT });
   const arrive = useTransform(progress, [0, 0.06], [0, 1], { ease: EASE_OUT });
   // It only fades once the last text has landed, however fast the page is moving.
   const opacity = useTransform([fade, arrive, progress] as MotionValue<number>[], ([out, inn, played]: number[]) =>
     (played < 0.99 ? 1 : out) * inn,
   );
-  // Once it has played and you have moved past it, it is taken out: scrolling back finds the plain page.
-  useCompileWhenPassed(part, ref, () => progress.get() > 0.995, reduce);
+  const { compile } = useSettled();
+  useAnimationFrame(() => {
+    const row = ref.current?.nextElementSibling;
+    if (!reduce && row && transition.get() >= 0.99) compile([part], row);
+  });
   return (
     <section
       ref={ref}
       className={reduce ? `${styles.section} ${styles.interlude}` : styles.talk}
       data-tone="light"
+      data-interlude=""
       data-story-section={part}
       data-static={reduce || undefined}
       aria-label={label}

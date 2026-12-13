@@ -163,7 +163,11 @@
 /* Texts between sections get a quiet screen to themselves, held still while they play. */
 .interlude { min-height: 72svh; align-items: center; }
 .talk { position: relative; }
-.talk + .rowTrack[data-scroll] { margin-top: -65svh; }
+/* Reserve the next row's starting position, but reveal it only after the chat exits. */
+.talk + .rowTrack {
+  margin-top: -65svh;
+  visibility: hidden;
+}
 
 .nextHint {
   position: fixed;

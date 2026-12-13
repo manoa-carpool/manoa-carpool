@@ -182,13 +182,35 @@ test.describe('signed-out landing story', () => {
     expect(await email.evaluate((element) => element.getBoundingClientRect().bottom)).toBeGreaterThan(100);
   });
 
+  test('on phones the points chat exits before the podium and stays gone on scroll back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 734 });
+    const landing = new IntroPage(page);
+    await landing.goto();
+    await page.waitForLoadState('networkidle');
+    const chat = page.getByRole('region', { name: 'Points', exact: true });
+    const podium = page.getByRole('region', { name: 'Leaderboard', exact: true });
+    // Let the skipped feature rows release their scroll space before playing Points.
+    await chat.evaluate((section) => window.scrollBy({ top: section.getBoundingClientRect().top - 350, behavior: 'instant' }));
+    await expect(page.locator('[data-story-section="find-offer"]')).not.toHaveAttribute('data-scroll');
+    await chat.evaluate((section) => window.scrollBy({ top: section.getBoundingClientRect().top + 250, behavior: 'instant' }));
+    await expect(chat.getByRole('list')).toHaveAttribute('data-story-finished', '', { timeout: 12_000 });
+    await expect(podium).toBeHidden();
+    await page.evaluate(() => window.scrollBy({ top: 150, behavior: 'instant' }));
+    await expect(chat).toHaveCount(0);
+    await expect(podium).toBeInViewport();
+    await page.evaluate(() => window.scrollBy({ top: 320, behavior: 'instant' }));
+    await page.evaluate(() => window.scrollBy({ top: -460, behavior: 'instant' }));
+    await expect(chat).toHaveCount(0);
+    await expect(podium).toBeInViewport();
+  });
+
   test('the pickup demo retires the ETA when the driver arrives', async ({ page }) => {
     const landing = new IntroPage(page);
     await landing.goto();
     await page.waitForLoadState('networkidle');
     const pickup = page.getByRole('region', { name: 'Pickup', exact: true });
-    await pickup.evaluate((element) => {
-      element.closest('[data-scroll]')!.scrollIntoView({ behavior: 'instant' });
+    await page.locator('[data-story-section="pickup-ratings"]').evaluate((row) => {
+      row.scrollIntoView({ behavior: 'instant' });
     });
     const eta = pickup.getByText('Kai is 2 min away');
     await expect(eta).toBeVisible();

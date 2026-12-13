@@ -69,6 +69,7 @@ export const ChatToMapScene = ({ rides, headline }: { rides: DemoRide[]; headlin
       className={story ? styles.runway : styles.section}
       data-tone="light"
       data-story-section="Ride map"
+      data-story-finished={settled || undefined}
       data-static={reduce || undefined}
       aria-label="Ride map"
     >
